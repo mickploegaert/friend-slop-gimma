@@ -15,6 +15,8 @@ const BEHAVIORS := {
 	"scripted": preload("res://systems/npc/behaviors/scripted.gd"),
 	"guard": preload("res://systems/npc/behaviors/guard.gd"),
 }
+const VOICE := preload("res://systems/npc/components/npc_voice.gd")
+const ANIMATOR := preload("res://systems/npc/components/npc_animator.gd")
 const THINK_NEAR := 0.25
 const THINK_FAR := 1.0
 const FAR_DISTANCE := 50.0
@@ -36,7 +38,12 @@ var behavior: NpcBehavior
 var threat: Node3D
 var help_called := false
 var pose := ""  # "", cower, phone
-var last_bark := ""
+var voice: RefCounted  ## NpcVoice component: barks and E-dialogue (A1 split)
+var animator: RefCounted  ## NpcAnimator component: walk cycle, poses, gestures (A1 split)
+## The last thing this NPC said (read by tests).
+var last_bark: String:
+	get:
+		return voice.last_bark if voice else ""
 var home: Vector3
 var far := false
 var thinks := 0  # brain ticks so far (performance tests)
@@ -54,12 +61,9 @@ var _face: Node3D
 var _face_time := 0.0
 var _threat_pos := Vector3.ZERO
 var _calm_at := 0.0
-var _bark_at := -10.0
 var _greet_at := -30.0
 var _aim_warned_at := -30.0
 var _crowded := 0.0
-var _talk_i := 0
-var _walk_phase := 0.0
 var _size := 1.0  ## body height factor from the look
 var _gun: Node3D
 var _hidden := false
@@ -68,12 +72,15 @@ var _shirt: StandardMaterial3D
 var _flinch: Tween
 var _stuck := 0.0
 var _last_pos := Vector3.ZERO
-var _gesture := 0.0
-var _gesture_until := -1.0
 var _home_step: RoutineStep
 
 @onready var agent: NavigationAgent3D = $NavigationAgent3D
 @onready var body: Node3D = $Body
+
+
+func _init() -> void:
+	voice = VOICE.new(self)
+	animator = ANIMATOR.new(self)
 
 
 func _ready() -> void:
@@ -368,39 +375,16 @@ func set_hidden(on: bool) -> void:
 
 ## Chatter (greetings, idle) is throttled; important reactions pass with force.
 func say(text: String, color := Color.WHITE, force := false) -> void:
-	if text == "" or _hidden:
-		return
-	var now := _now()
-	if not force and now - _bark_at < 2.0:
-		return
-	_bark_at = now
-	last_bark = text
-	Sfx.play_at("voice", global_position + Vector3(0, 1.7, 0), 0.85 + float(hash(npc_name) % 40) / 100.0)
-	WeaponFx.float_text(get_tree(), global_position + Vector3(0, 2.2, 0), text, color)
+	voice.say(text, color, force)
 
 
 func say_random(pool: PackedStringArray, color := Color.WHITE, force := false) -> void:
-	if not pool.is_empty():
-		say(pool[randi() % pool.size()], color, force)
+	voice.say_random(pool, color, force)
 
 
 ## What we say when the player presses E: depends on our mood.
 func dialogue_line() -> String:
-	match state:
-		"flee", "cower", "call_help":
-			if not profile.lines_scared.is_empty():
-				return profile.lines_scared[randi() % profile.lines_scared.size()]
-		"attack", "respond":
-			if not profile.lines_angry.is_empty():
-				return profile.lines_angry[randi() % profile.lines_angry.size()]
-	var pool := lines if not lines.is_empty() else profile.lines_talk
-	if pool.is_empty():
-		return "..."
-	var line := pool[_talk_i % pool.size()]
-	_talk_i += 1
-	if state == "routine":
-		set_behavior("talk")
-	return line
+	return voice.dialogue_line()
 
 
 func display_name() -> String:
@@ -457,40 +441,12 @@ func _physics_process(delta: float) -> void:
 
 
 func _animate(delta: float) -> void:
-	if far:
-		return
-	var speed := Vector2(velocity.x, velocity.z).length()
-	_walk_phase += speed * delta * 3.2
-	var bob := absf(sin(_walk_phase)) * 0.05 * clampf(speed / 1.4, 0.0, 1.5)
-	var target_scale := (Vector3(1.1, 0.72, 1.1) if pose == "cower" else Vector3.ONE) * _size
-	body.scale = body.scale.lerp(target_scale, 1.0 - exp(-10.0 * delta))
-	body.position.y = bob
-	body.rotation.x = lerpf(body.rotation.x, 0.25 if speed > 3.0 else 0.0, 1.0 - exp(-8.0 * delta))
-	if pose == "cower":
-		body.position.x = sin(_now() * 40.0) * 0.012  # shivering
-	else:
-		body.position.x = 0.0
-	var arm := body.get_node_or_null("ArmR") as Node3D
-	if arm:
-		var swing := sin(_walk_phase) * 0.6 * clampf(speed / 1.4, 0.0, 1.2)
-		var raise := -2.4 if pose == "phone" else (-1.5 if _gun and _gun.visible else swing)
-		if _now() < _gesture_until:
-			raise = _gesture
-		arm.rotation.x = lerpf(arm.rotation.x, raise, 1.0 - exp(-12.0 * delta))
-		var arm_l := body.get_node_or_null("ArmL") as Node3D
-		if arm_l:
-			arm_l.rotation.x = lerpf(arm_l.rotation.x, -swing if pose == "" else -2.6 if pose == "cower" else 0.0, 1.0 - exp(-12.0 * delta))
-		var stride := sin(_walk_phase) * 0.55 * clampf(speed / 1.4, 0.0, 1.3)
-		for leg in [["LegL", stride], ["LegR", -stride]]:
-			var n := body.get_node_or_null(leg[0]) as Node3D
-			if n:
-				n.rotation.x = lerpf(n.rotation.x, leg[1], 1.0 - exp(-14.0 * delta))
+	animator.animate(delta)
 
 
 ## Reach out with the right arm (dealing a card, pushing chips). Negative = forward.
 func gesture(angle := -1.2, seconds := 0.35) -> void:
-	_gesture = angle
-	_gesture_until = _now() + seconds
+	animator.gesture(angle, seconds)
 
 
 func _punch() -> void:
