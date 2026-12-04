@@ -103,6 +103,45 @@ func hogtie() -> bool:
 	return true
 
 
+## E on a surrendered target: hogtie, or - if they're the bribing kind - choose.
+func _capture_pressed() -> void:
+	if active == null or active.bribe <= 0:
+		hogtie()
+		return
+	var dialogs := get_tree().get_nodes_in_group("choice_dialog")
+	if dialogs.is_empty():
+		hogtie()
+		return
+	var b := active
+	dialogs[0].ask(b.target_name, tr("\"$%d in gold. Nobody needs to know. Just let me ride.\"") % b.bribe,
+		[tr("Hogtie him"), tr("Take the $%d") % b.bribe], func(choice: int) -> void:
+			if active != b:
+				return
+			if choice == 0:
+				hogtie()
+			elif choice == 1:
+				take_bribe())
+
+
+## A corrupt target paid you off (GDD: corrupt targets bribe). Money now, but
+## honour and the law's trust drop, the outlaws like you more, and the poster
+## counts as done ("bribed") - it never comes back.
+func take_bribe() -> int:
+	if active == null or status != "hunting" or active.bribe <= 0 or target == null or not target.get_meta("surrendered", false):
+		return 0
+	var b := active
+	var paid := b.bribe
+	Economy.earn(paid, tr("Bribe from %s") % b.target_name, "bribe")
+	honor -= 2
+	Factions.change(Factions.OUTLAWS, 3)
+	Factions.change(Factions.LAW, -2)
+	completed[b.id] = "bribed"
+	_clear()
+	Notify.push(tr("You let %s ride") % b.target_name, tr("$%d richer. The law won't forget.") % paid, Notify.BAD)
+	changed.emit()
+	return paid
+
+
 ## The finale: every poster done. Shows the ending your choices earned.
 func all_done() -> bool:
 	return not posters.is_empty() and completed.size() >= posters.size()
@@ -182,7 +221,10 @@ func _on_target_damaged(_amount: int, info: Dictionary) -> void:
 		var lines := active.surrender_lines if not active.surrender_lines.is_empty() else PackedStringArray([tr("Don't shoot! I give up!")])
 		target.say(lines[randi() % lines.size()], Color(1, 0.9, 0.6), true)
 		_set_target_prompt(tr("Hogtie %s") % active.target_name, true)
-		Notify.push(tr("%s surrenders") % active.target_name, tr("Press E to hogtie - alive pays full."), Notify.INFO)
+		if active.bribe > 0:
+			Notify.push(tr("%s surrenders") % active.target_name, tr("He offers $%d to let him ride. Press E to decide.") % active.bribe, Notify.INFO)
+		else:
+			Notify.push(tr("%s surrenders") % active.target_name, tr("Press E to hogtie - alive pays full."), Notify.INFO)
 		changed.emit()
 
 
@@ -206,7 +248,7 @@ func _set_target_prompt(text: String, on: bool) -> void:
 				c.queue_free()
 		cap = CallbackInteractable.new()
 		cap.name = "Capture"
-		cap.action = func(_i: Interactor) -> void: hogtie()
+		cap.action = func(_i: Interactor) -> void: _capture_pressed()
 		target.add_child(cap)
 	cap.prompt = text
 	cap.enabled = on

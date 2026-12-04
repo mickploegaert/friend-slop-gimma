@@ -16,6 +16,7 @@ extends Resource
 @export var taunts: PackedStringArray = []  ## shouted in the fight
 @export var surrender_lines: PackedStringArray = []
 @export var fame := 10  ## reputation on hand-in
+@export var bribe := 0  ## a corrupt target offers this to be let go once they surrender (0 = never)
 
 
 func alive_reward() -> int:

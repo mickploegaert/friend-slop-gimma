@@ -12,6 +12,7 @@ danger = 4
 health = 200
 hint = "holed up in Blackstone Canyon, east past the creek"
 hideout = "BlackstoneCanyon"
+bribe = 450
 taunts = PackedStringArray("Nobody stops the Morrow gang!")
 surrender_lines = PackedStringArray("Fine. Take me in, but I'll hang proud.")
 fame = 45

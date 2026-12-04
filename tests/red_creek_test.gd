@@ -149,6 +149,19 @@ func _ready() -> void:
 	check("finished posters are gone", Bounties.available().size() == 2)
 	check("title", Bounties.title() != "")
 
+	# Bribe: the bank robber surrenders and pays you to let him ride
+	check("accept bank robber", Bounties.accept("bank_robber"))
+	await secs(0.3)
+	var robber: Node3D = Bounties.target
+	check("bank robber in the silver mine", robber.global_position.distance_to((town.get_node("SilverMine") as Node3D).global_position) < 8.0)
+	check("his gang stands guard", Bounties.gang.size() > 0 and Bounties.gang[0].state == "guard")
+	Combat.hit(robber, robber.health.max_health - 20, {"source": player})
+	await frames(2)
+	var cash_b: int = Economy.cash
+	var honor_b: int = Bounties.honor
+	check("bribe taken", Bounties.take_bribe() == 300 and Economy.cash == cash_b + 300)
+	check("bribe costs honour, poster done", Bounties.honor == honor_b - 2 and Bounties.completed.get("bank_robber") == "bribed" and Bounties.active == null)
+
 	# Horses
 	var horse: Horse = town.get_node("Horses/Ghost")
 	horse.global_position = Vector3(-60, 0.05, 32)  # open desert south-west of town
