@@ -31,6 +31,7 @@ Open `project.godot` in Godot 4.7.2 and press **F5**. The main scene is now `sce
 - **Train robberies:** every third train that arrives brings outlaws to the station. Stop them all and the railroad pays you.
 - **Horses:** at the stables and the saloon's hitching post, plus one at your camp once you buy the hitching-post upgrade.
 - **Camp (west of town):** a ledger with upgrades: bedroll (sleep and respawn at camp), ammo crate, trophy wall (+15% on bounties), your own horse.
+- **Factions & endings:** the law, the outlaws and the railroad keep track of what you do. Once every poster is done, the board shows your ending: Marshal of Red Creek, The Railroad's Gun, or King of the Badlands.
 - **Story:** 6 missions starting with "A Stranger in Red Creek". Missions now have a `region`, so each map only offers its own.
 - **Gunsmith Gus:** revolver, lever-action rifle, shotgun, Bowie knife, ammunition.
 

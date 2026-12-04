@@ -84,7 +84,19 @@ func open() -> void:
 			_button(row, tr("Take this bounty"), func() -> void:
 				Bounties.accept(b.id)
 				close())
-		if Bounties.available().is_empty():
+		if Bounties.all_done():
+			var end := Label.new()
+			var e: Array = Factions.ENDINGS[Factions.ending()]
+			end.text = tr("Every outlaw on the board is accounted for.") + "
+
+%s
+%s" % [tr(e[0]), tr(e[1])]
+			end.autowrap_mode = TextServer.AUTOWRAP_WORD
+			box.add_child(end)
+			_button(box, tr("Ride into the sunset"), func() -> void:
+				Bounties.finale()
+				close())
+		elif Bounties.available().is_empty():
 			var none := Label.new()
 			none.text = tr("No posters left. The territory is quiet - for now.")
 			box.add_child(none)

@@ -154,6 +154,7 @@ func test_smg() -> void:
 
 func test_shotgun() -> void:
 	var w := buy("shotgun", "shell_box", 2)
+	holder._rng.seed = 12345  # fixed pellet pattern: the check is about pellets, not luck
 	await aim_at_dummy()
 	await press("weapon_4")
 	await secs(0.4)

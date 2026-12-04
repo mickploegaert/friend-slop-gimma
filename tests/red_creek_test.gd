@@ -231,6 +231,11 @@ func _ready() -> void:
 	await secs(1.5)
 	check("train stops at the station", train.state == "stopped" and absf(train.x - train.station_x) < 1.0, "%s %.1f" % [train.state, train.x])
 
+	# Factions & endings
+	check("law likes live captures", Factions.standing(Factions.LAW) >= 3)
+	var ending_before := Factions.ending()
+	check("an ending is chosen", ending_before in Factions.ENDINGS)
+
 	# Train robbery
 	check("robbers jump the train", town.start_robbery() == 3 and town.robbers.size() == 3)
 	await frames(2)
@@ -240,6 +245,12 @@ func _ready() -> void:
 		Combat.hit(r, 9999, {"source": player})
 	await frames(2)
 	check("railroad pays for stopping them", Economy.cash == cash_r + town.ROBBERY_REWARD)
+	check("railroad standing", Factions.standing(Factions.RAILROAD) >= 4)
+	Bounties.honor = -3
+	check("dishonour leads to the badlands", Factions.ending() == "badlands")
+	Bounties.honor = 2
+	Factions.change(Factions.RAILROAD, 50)
+	check("railroad loyalty leads to the baron ending", Factions.ending() == "baron")
 
 	print("RED CREEK TEST: %s" % ("ALL OK" if failures == 0 else "%d FAILED" % failures))
 	get_tree().quit(failures)

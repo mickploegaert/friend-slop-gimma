@@ -74,6 +74,7 @@ func claim() -> int:
 	Economy.earn(paid, tr("Bounty: %s") % active.target_name, "bounty")
 	Progression.add_reputation(active.fame if alive else active.fame / 2, tr("Bounty brought in"))
 	honor += 1 if alive else -1
+	Factions.on_bounty(alive)
 	completed[active.id] = "alive" if alive else "dead"
 	var b := active
 	_clear()
@@ -100,6 +101,17 @@ func hogtie() -> bool:
 	_set_target_prompt(tr("Hogtied - collect at the sheriff"), false)
 	changed.emit()
 	return true
+
+
+## The finale: every poster done. Shows the ending your choices earned.
+func all_done() -> bool:
+	return not posters.is_empty() and completed.size() >= posters.size()
+
+
+func finale() -> String:
+	var e: Array = Factions.ENDINGS[Factions.ending()]
+	Notify.push(tr(e[0]), tr(e[1]), Notify.GOLD)
+	return Factions.ending()
 
 
 ## Fame tier name (GDD reputation: the 500 tier is named by alignment).

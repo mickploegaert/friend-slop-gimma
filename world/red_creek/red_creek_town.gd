@@ -586,6 +586,7 @@ func _on_robber_down(_info: Dictionary) -> void:
 		if is_instance_valid(r) and not r.is_dead():
 			return
 	robbers.clear()
+	Factions.on_robbery_stopped()
 	Economy.earn(ROBBERY_REWARD, tr("Railroad reward"), "bounty")
 	Progression.add_reputation(8, tr("Stopped a train robbery"))
 	Notify.push(tr("Robbery stopped"), tr("The railroad pays $%d.") % ROBBERY_REWARD, Notify.GOLD)
