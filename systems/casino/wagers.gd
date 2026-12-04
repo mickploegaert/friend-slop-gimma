@@ -1,7 +1,7 @@
 class_name Wagers
 extends RefCounted
-## One way for every saloon game to take and pay bets (dice, poker; blackjack
-## and roulette next), so stakes, winnings and per-game totals are handled in
+## One way for every saloon game to take and pay bets (dice, poker, blackjack,
+## roulette), so stakes, winnings and per-game totals are handled in
 ## one place. In co-op this is what the host runs. Totals are Progression stats
 ## ("wager_net_<game>"), so they are saved and missions/achievements can read them.
 
@@ -13,6 +13,14 @@ static func place(game: String, amount: int, reason := "") -> bool:
 	Economy.spend(amount, reason if reason != "" else "%s stake" % game, game)
 	Progression.add_stat("wager_net_" + game, -amount)
 	return true
+
+
+## Like place(), but returns Economy's Result (blackjack and roulette branch on it).
+static func take(game: String, amount: int, reason: String) -> Economy.Result:
+	var r: Economy.Result = Economy.spend(amount, reason, game)
+	if r == Economy.Result.OK:
+		Progression.add_stat("wager_net_" + game, -amount)
+	return r
 
 
 ## Pays out `amount` (stake included) to the player.

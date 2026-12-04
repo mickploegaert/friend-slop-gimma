@@ -208,7 +208,7 @@ func deal(bets: Array) -> Result:
 			return Result.INVALID_AMOUNT
 		used[i] = true
 		total += int(b.bet) + int(b.get("pairs", 0)) + int(b.get("trips", 0))
-	var paid: Result = Economy.spend(total, "Blackjack inzet", "casino_blackjack")
+	var paid: Result = Wagers.take("casino_blackjack", total, "Blackjack inzet")
 	if paid != Result.OK:
 		return paid
 	if shoe.size() < RESHUFFLE_BELOW and not _stacked:
@@ -256,7 +256,7 @@ func insurance(insure: bool) -> Result:
 		var cost := 0
 		for s: Spot in spots:
 			cost += s.bet / 2
-		var paid: Result = Economy.spend(cost, "Blackjack verzekering", "casino_blackjack")
+		var paid: Result = Wagers.take("casino_blackjack", cost, "Blackjack verzekering")
 		if paid != Result.OK:
 			return paid
 		for s: Spot in spots:
@@ -295,7 +295,7 @@ func double_down() -> Result:
 	var h := hand()
 	if h == null or h.cards.size() != 2 or h.doubled or (h.split and h.cards[0] % 13 == 0):
 		return Result.INVALID_AMOUNT
-	var paid: Result = Economy.spend(h.bet, "Blackjack verdubbeling", "casino_blackjack")
+	var paid: Result = Wagers.take("casino_blackjack", h.bet, "Blackjack verdubbeling")
 	if paid != Result.OK:
 		return paid
 	h.bet *= 2
@@ -313,7 +313,7 @@ func split() -> Result:
 	if h == null or h.cards.size() != 2 or card_value(h.cards[0]) != card_value(h.cards[1]) \
 			or spots[active_spot].hands.size() >= MAX_HANDS:
 		return Result.INVALID_AMOUNT
-	var paid: Result = Economy.spend(h.bet, "Blackjack splitsen", "casino_blackjack")
+	var paid: Result = Wagers.take("casino_blackjack", h.bet, "Blackjack splitsen")
 	if paid != Result.OK:
 		return paid
 	var s: Spot = spots[active_spot]
@@ -376,7 +376,7 @@ func _settle_side_bets() -> void:
 			events.append({"type": "side", "spot": s.index, "pairs": s.pairs_result, "trips": s.trips_result,
 				"won": s.side_payout, "staked": s.pairs_bet + s.trips_bet})
 		if s.side_payout > 0:
-			Economy.earn(s.side_payout, "Blackjack side bet", "casino_blackjack")
+			Wagers.pay("casino_blackjack", s.side_payout, "Blackjack side bet")
 
 
 ## Dealer checks the hole card (only with an ace or a ten showing).
@@ -388,7 +388,7 @@ func _peek() -> void:
 		if s.insurance > 0 and dbj:
 			insurance_payout += s.insurance * 3
 	if insurance_payout > 0:
-		Economy.earn(insurance_payout, "Blackjack verzekering uitbetaald", "casino_blackjack")
+		Wagers.pay("casino_blackjack", insurance_payout, "Blackjack verzekering uitbetaald")
 	if dbj:
 		_finish()
 		return
@@ -470,7 +470,7 @@ func _finish() -> void:
 					h.payout = 0
 			paid += h.payout
 	if paid > 0:
-		Economy.earn(paid, "Blackjack uitbetaling", "casino_blackjack")
+		Wagers.pay("casino_blackjack", paid, "Blackjack uitbetaling")
 	events.append({"type": "settle"})
 
 

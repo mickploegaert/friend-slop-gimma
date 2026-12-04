@@ -433,7 +433,7 @@ res://
 > - Phase 3 (part): revolver + lasso + knife MVP kit, plus the rifle. Dynamite (G) and binoculars (B) are in.
 > - Phase 5 (bounty loop with dead/alive, honour and fame titles) is done.
 > - Phase 6 (Red Creek, saloon, townsfolk, built from the Low Poly Wild West kit) is done.
-> - Phase 7 (part): Liar's Dice, whiskey and the quick-draw duel. Five-card draw poker is in too (ante $10, bet $20, draw up to 3). The shared `Wagers` service is in for dice and poker; blackjack and roulette still use their own code.
+> - Phase 7 (part): Liar's Dice, whiskey and the quick-draw duel. Five-card draw poker is in too (ante $10, bet $20, draw up to 3). All four saloon games (dice, poker, blackjack, roulette) take and pay bets through the shared `Wagers` service, which keeps per-game totals.
 > - Phase 8 (part): horses and the camp. Two more places outside town: the silver mine and the Dry Gulch ranch, linked by wagon trails. Each bounty has a fixed hideout. There is still no real terrain (hills or canyons), and no Pine Ridge.
 > - Phase 9 (part): station and a shuttle train. Train robberies are in: every third arrival, outlaws hit the station and the railroad pays $120 to stop them.
 > - Phase 10 (part): a 6-mission Red Creek story arc. Factions (law, outlaws, railroad) and three endings (Marshal, Railroad's Gun, King of the Badlands) are in, shown at the bounty board once every poster is done.

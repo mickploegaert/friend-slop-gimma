@@ -139,7 +139,7 @@ func spin(forced_number := -1) -> Result:
 	var total := total_bet()
 	if total <= 0:
 		return Result.INVALID_AMOUNT
-	var paid: Result = Economy.spend(total, "Roulette inzet", "casino_roulette")
+	var paid: Result = Wagers.take("casino_roulette", total, "Roulette inzet")
 	if paid != Result.OK:
 		return paid
 	var n := forced_number if forced_number >= 0 else rng.roll(37)
@@ -153,7 +153,7 @@ func spin(forced_number := -1) -> Result:
 	if history.size() > 12:
 		history.pop_back()
 	if win > 0:
-		Economy.earn(win, "Roulette uitbetaling (%d)" % n, "casino_roulette")
+		Wagers.pay("casino_roulette", win, "Roulette uitbetaling (%d)" % n)
 	bets.clear()
 	changed.emit()
 	return Result.OK
