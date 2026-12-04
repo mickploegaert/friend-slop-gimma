@@ -120,6 +120,20 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 	check("the hand settles once the partner has played", poker._stage == "done" and poker.game.pot >= 30)
 	await get_tree().create_timer(1.0).timeout  # let the partner read the showdown
 	poker.leave()
+	# Roulette: one wheel. We sit with a bet down; the partner's spin turns it.
+	var wheel: RouletteSeat = main.find_child("RouletteTable", true, false).get_node("Game")
+	me.global_position = wheel.global_position + Vector3(0, 0.2, 1.4)
+	me.reset_physics_interpolation()
+	await get_tree().create_timer(0.5).timeout
+	wheel.speed = 10.0
+	check("we sit at the roulette wheel", wheel.sit() and wheel.bet_on("red", 5) == RouletteGame.Result.OK)
+	var cash: int = Economy.cash
+	await _wait_until(func() -> bool: return wheel.game.last_number >= 0, 30.0)
+	print("  host wheel number: %d" % wheel.game.last_number)
+	check("the partner's spin turned our wheel too", wheel.game.last_number >= 0 and wheel.game.bets.is_empty()
+		and Economy.cash == cash - 5 + wheel.game.last_payout)
+	await _wait_until(func() -> bool: return not wheel.busy, 15.0)
+	wheel.stand_up()
 	await get_tree().create_timer(3.0).timeout
 
 
@@ -209,6 +223,21 @@ func _client(main: Node, me: CharacterBody3D) -> void:
 	await _wait_until(func() -> bool: return poker._stage == "done", 10.0)
 	check("we see the showdown", poker.last_text.contains("Hank") and poker.last_text.contains("pot"))
 	await _wait_until(func() -> bool: return not poker._remote, 15.0)
+	var wheel: RouletteSeat = main.find_child("RouletteTable", true, false).get_node("Game")
+	await _wait_until(func() -> bool: return host_body.global_position.distance_to(wheel.global_position) < 3.0, 15.0)
+	await get_tree().create_timer(1.5).timeout  # the host sits down and bets
+	me.global_position = wheel.global_position + Vector3(1.2, 0.2, 1.4)
+	me.reset_physics_interpolation()
+	wheel.speed = 10.0
+	check("we sit at the same wheel", wheel.sit() and wheel.bet_on("black", 5) == RouletteGame.Result.OK)
+	var cash: int = Economy.cash
+	wheel.spin()
+	check("the host spins for the table", wheel.game.last_number < 0 and Economy.cash == cash)
+	await _wait_until(func() -> bool: return wheel.game.last_number >= 0, 10.0)
+	print("  partner wheel number: %d" % wheel.game.last_number)
+	check("our bet rode on the host's number", wheel.game.last_number >= 0 and Economy.cash == cash - 5 + wheel.game.last_payout)
+	await _wait_until(func() -> bool: return not wheel.busy, 15.0)
+	wheel.stand_up()
 
 
 func _wait_until(cond: Callable, timeout: float) -> void:

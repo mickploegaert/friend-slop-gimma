@@ -506,9 +506,43 @@ func bet_on(key: String, amount := -1) -> Result:
 
 # ---------------------------------------------------------------- the spin
 
+## Co-op: one wheel for the whole table. The host picks every number and sends
+## it to all partners; whoever is seated with bets down plays that spin (each
+## from their own wallet). A forced number (tests, events) stays local.
 func spin(forced := -1) -> Result:
 	if busy:
 		return Result.INVALID_AMOUNT
+	if forced < 0 and Coop.is_online() and game.total_bet() > 0:
+		if not multiplayer.is_server():
+			_request_spin.rpc_id(1)
+			message(tr("The croupier spins for the whole table..."))
+			return Result.OK
+		forced = game.rng.roll(37)
+		_shared_spin.rpc(forced)
+	return _spin_local(forced)
+
+
+@rpc("any_peer", "reliable")
+func _request_spin() -> void:
+	if not multiplayer.is_server():
+		return
+	var n := game.rng.roll(37)
+	_shared_spin.rpc(n)
+	_join_spin(n)
+
+
+@rpc("authority", "reliable")
+func _shared_spin(n: int) -> void:
+	_join_spin(n)
+
+
+## Someone at the table spun: if we're seated with bets down, they ride on it.
+func _join_spin(n: int) -> void:
+	if active and not busy and game.total_bet() > 0 and n >= 0 and n <= 36:
+		_spin_local(n)
+
+
+func _spin_local(forced: int) -> Result:
 	var bets := game.bets.duplicate()
 	var r: Result = game.spin(forced)
 	if r != Result.OK:
