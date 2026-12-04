@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/missions/mission_data.gd" id="1_m"]
+
+[resource]
+script = ExtResource("1_m")
+id = "rc_whistle"
+title = "Wet Your Whistle"
+objective = "Visit the saloon"
+description = "\"Saloon's where the talk is,\" says the sheriff. \"And where half my bounties start their day.\""
+kind = 5
+giver = "Sheriff Hollis"
+region = "red_creek"
+after_mission = "rc_stranger"
+goal = 0
+target = "casino_floor"
+count = 1
+reward_cash = 10
+reward_reputation = 2

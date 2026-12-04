@@ -93,6 +93,8 @@ func completed_ids() -> Array:
 ## Empty when it can be accepted, otherwise why not.
 func why_unavailable(id: String) -> String:
 	var m: MissionData = _data[id]
+	if (m.region if m.region != "" else "palm_bay") != current_region():
+		return tr("Not in this part of the world.")
 	if _active.has(id):
 		return "Al bezig."
 	if _completed.has(id) and not m.repeatable:
@@ -100,6 +102,12 @@ func why_unavailable(id: String) -> String:
 	if m.after_mission != "" and not _completed.has(m.after_mission):
 		return "Eerst: %s" % _data[m.after_mission].title
 	return Progression.meets(m.min_level, m.contact, m.required_unlock)
+
+
+## The map we're on: the "world_region" node's region_id (Palm Bay without one).
+func current_region() -> String:
+	var r := get_tree().get_first_node_in_group("world_region") if is_inside_tree() else null
+	return String(r.get("region_id")) if r and r.get("region_id") else "palm_bay"
 
 
 ## Missions you can start now (journal "Beschikbaar").

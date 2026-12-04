@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/missions/mission_data.gd" id="1_m"]
+
+[resource]
+script = ExtResource("1_m")
+id = "rc_pete"
+title = "Old Pete's Story"
+objective = "Ask Old Pete about the rider he saw"
+description = "Pete sits on the porch all day. He sees everything. Most of it even happened."
+kind = 5
+giver = "Miss Kitty"
+region = "red_creek"
+after_mission = "rc_whistle"
+goal = 3
+target = "old_pete"
+count = 1
+reward_cash = 15
+reward_reputation = 3

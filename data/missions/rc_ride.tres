@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/missions/mission_data.gd" id="1_m"]
+
+[resource]
+script = ExtResource("1_m")
+id = "rc_ride"
+title = "Ride Out"
+objective = "Ride to the welcome sign at the west edge of town"
+description = "Eli at the stables says every hunter needs a horse. Saddle up and get a feel for the open country."
+kind = 4
+giver = "Stable boy Eli"
+region = "red_creek"
+after_mission = "rc_pete"
+goal = 0
+target = "mirador"
+count = 1
+reward_cash = 20
+reward_reputation = 3

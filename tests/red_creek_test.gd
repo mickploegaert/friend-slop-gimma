@@ -27,6 +27,16 @@ func _ready() -> void:
 	var nav: NavigationRegion3D = town.get_node("Navigation")
 	check("navmesh baked", nav.navigation_mesh.get_polygon_count() > 20, str(nav.navigation_mesh.get_polygon_count()))
 
+	# Story missions: only Red Creek's are offered here
+	check("red creek region", Missions.current_region() == "red_creek")
+	check("first story mission offered", "rc_stranger" in Missions.available() and not "lupe_message" in Missions.available())
+	check("accept story mission", Missions.accept("rc_stranger") == "" and Missions.is_active("rc_stranger"))
+	var sheriff: Node3D = NpcDirector.find_npc("sheriff_hollis")
+	Interactable.find_on(sheriff).interact(player.get_node("Head/Camera3D/Interactor"))
+	await frames(3)
+	check("talking to the sheriff completes it", "rc_stranger" in Missions.completed_ids())
+	check("next chapter unlocks", "rc_whistle" in Missions.available())
+
 	# Liar's Dice rules
 	var g := LiarsDiceGame.new(["A", "B"], 7)
 	g.dice = [[1, 3, 3, 5, 6], [2, 3, 4, 4, 1]]

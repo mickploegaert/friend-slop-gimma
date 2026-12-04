@@ -31,12 +31,15 @@ const BUILDINGS := [
 	["Stables", 27.0, 1, 3, 3, 1, "signs/sign_c", "walls/wall_door_a"],
 ]
 
+const region_id := "red_creek"  ## Missions only offers red_creek missions here
+
 var _scenes := {}
 var _rng := RandomNumberGenerator.new()
 
 
 func _enter_tree() -> void:
 	NpcModel.western = true  # townsfolk dress for the frontier
+	add_to_group("world_region")
 
 
 func _exit_tree() -> void:

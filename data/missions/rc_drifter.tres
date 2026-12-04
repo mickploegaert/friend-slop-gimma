@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/missions/mission_data.gd" id="1_m"]
+
+[resource]
+script = ExtResource("1_m")
+id = "rc_drifter"
+title = "Trouble on Main Street"
+objective = "Deal with the drifter bothering folks east of town"
+description = "A drifter has been pushing people around near the water tank. The sheriff wants it handled - quietly."
+kind = 3
+giver = "Sheriff Hollis"
+region = "red_creek"
+after_mission = "rc_pete"
+goal = 5
+target = "drifter"
+count = 1
+reward_cash = 80
+reward_reputation = 8

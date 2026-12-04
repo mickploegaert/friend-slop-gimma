@@ -25,6 +25,7 @@ const KIND_COLORS := {Kind.DELIVERY: Color(0.45, 0.75, 1), Kind.TRADE: Color(1, 
 @export_multiline var description := ""
 @export var kind := Kind.REQUEST
 @export var giver := ""  ## who asks, for flavour
+@export var region := ""  ## map it belongs to ("" = palm_bay, "red_creek"...); other maps don't offer it
 @export_group("Availability")
 @export var min_level := 0
 @export var contact := ""  ## needs this contact to be offered
