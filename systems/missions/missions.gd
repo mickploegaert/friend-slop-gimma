@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 	if _check > 0.0:
 		return
 	_check = 0.25
-	var player := NpcDirector.player()
+	var player := Players.local()
 	if player == null or _active.is_empty():
 		_update_beacon(null)
 		return
@@ -55,7 +55,7 @@ func _process(delta: float) -> void:
 		var m: MissionData = _data[id]
 		if m.goal == G.REACH or m.goal == G.DELIVER:
 			var p = target_position(id)
-			if p != null and player.global_position.distance_to(p) <= REACH_RADIUS:
+			if p != null and Players.distance_to_nearest(p) <= REACH_RADIUS:  # any player arriving counts
 				if m.goal == G.DELIVER:
 					if not PlayerInventory.remove_item(m.provide_item, m.provide_count):
 						Notify.push("Waar is het pakket?", "Je bent er, maar je hebt %s niet meer." % m.provide_item.display_name, Notify.BAD)
@@ -153,7 +153,7 @@ func progress_text(id: String) -> String:
 ## Where the tracked marker points, or null.
 func target_position(id: String):
 	var m: MissionData = _data[id]
-	var player := NpcDirector.player()
+	var player := Players.local()  # the tracker points from this machine's player
 	match m.goal:
 		G.REACH, G.DELIVER:
 			var best = null
@@ -251,7 +251,7 @@ func track(id: String) -> void:
 func on_talk(npc: Node) -> String:
 	for id in _active.keys():
 		var m: MissionData = _data[id]
-		if m.target != String(npc.name):
+		if m.target != _id_of(npc):
 			continue
 		if m.goal == G.TALK:
 			complete(id)
@@ -270,7 +270,7 @@ func on_talk(npc: Node) -> String:
 func talk_prompt(npc: Node) -> String:
 	for id in _active.keys():
 		var m: MissionData = _data[id]
-		if m.target == String(npc.name):
+		if m.target == _id_of(npc):
 			if m.goal == G.BRING:
 				return "%s afgeven (%d/%d)" % [m.item.display_name, progress(id), m.count]
 			if m.goal == G.TALK:
@@ -286,11 +286,11 @@ func _on_transaction(tx: Dictionary) -> void:
 
 
 func _on_knockout(npc: Node3D, by: Node3D) -> void:
-	if by == null or not by.is_in_group("player"):
+	if not Players.is_player(by):
 		return
 	for id in _active.keys():
 		var m: MissionData = _data[id]
-		if m.goal == G.KNOCKOUT and (m.target == String(npc.name) or (npc.get("profile") and npc.profile.id == m.target)):
+		if m.goal == G.KNOCKOUT and (m.target == _id_of(npc) or (npc.get("profile") and npc.profile.id == m.target)):
 			_active[id].progress += 1
 			_after_progress(id)
 
@@ -319,16 +319,19 @@ func _cleanup(id: String) -> void:
 		tracked = _active.keys()[0] if not _active.is_empty() else ""
 
 
-func _find_npc(node_name: String) -> Node3D:
-	for n in get_tree().get_nodes_in_group("npcs"):
-		if n.name == node_name and not n.is_dead():
-			return n
-	return null
+## Mission targets name NPCs by npc_id (defaults to the node name, e.g. "Manny").
+static func _id_of(npc: Node) -> String:
+	var id = npc.get("npc_id")
+	return str(id) if id != null and str(id) != "" else String(npc.name)
 
 
-func _npc_label(node_name: String) -> String:
-	var npc := _find_npc(node_name)
-	return npc.npc_name if npc else node_name
+func _find_npc(npc_id: String) -> Node3D:
+	return NpcDirector.find_npc(npc_id)
+
+
+func _npc_label(npc_id: String) -> String:
+	var npc := NpcDirector.find_npc(npc_id, true)
+	return npc.npc_name if npc else npc_id
 
 
 # ---------------------------------------------------------------- world marker

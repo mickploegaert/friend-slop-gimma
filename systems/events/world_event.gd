@@ -65,7 +65,7 @@ func _cleanup() -> void:
 # ---------------------------------------------------------------- helpers for subclasses
 
 func player() -> Node3D:
-	return NpcDirector.player()
+	return Players.local()
 
 
 func claim(npc: Node3D) -> void:

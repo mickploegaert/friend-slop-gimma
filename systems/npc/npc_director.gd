@@ -10,6 +10,7 @@ signal help_requested(caller: Node3D, position: Vector3, threat: Node3D)
 signal npc_knocked_out(npc: Node3D, by: Node3D)  ## missions, events, reputation
 
 var _places := {}  # tag -> Array[Vector3]
+var _by_id := {}  # npc_id -> NPC
 
 
 ## kind: gunshot, fight, assault, murder. Everyone within radius perceives it.
@@ -38,6 +39,25 @@ func request_help(caller: Node3D, position: Vector3, threat: Node3D) -> int:
 	return sent
 
 
+## NPCs register themselves (npc.gd _ready) under their npc_id.
+func register(npc: Node3D) -> void:
+	var id: String = npc.npc_id
+	if _by_id.has(id) and is_instance_valid(_by_id[id]) and _by_id[id] != npc:
+		push_warning("NpcDirector: two NPCs share npc_id '%s'" % id)
+	_by_id[id] = npc
+	npc.tree_exiting.connect(func() -> void:
+		if _by_id.get(id) == npc:
+			_by_id.erase(id))
+
+
+## The NPC with this npc_id (see npc.gd), or null. Dead NPCs only if `include_dead`.
+func find_npc(id: String, include_dead := false) -> Node3D:
+	var npc: Node3D = _by_id.get(id)
+	if not is_instance_valid(npc) or (not include_dead and npc.is_dead()):
+		return null
+	return npc
+
+
 func places(tag: String) -> Array:
 	if _places.is_empty():
 		for p in get_tree().get_nodes_in_group("npc_places"):
@@ -52,8 +72,9 @@ func hour() -> float:
 	return cycle.hour if cycle else 12.0
 
 
+## Deprecated: use Players.local() / Players.nearest(). Kept so old calls keep working.
 func player() -> Node3D:
-	return get_tree().get_first_node_in_group("player")
+	return Players.local()
 
 
 func _ready() -> void:

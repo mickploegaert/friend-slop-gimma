@@ -31,7 +31,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build()
-	player = get_tree().get_first_node_in_group("player")
+	player = Players.local()
 	if player == null:
 		return
 	weapons = player.weapons

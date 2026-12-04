@@ -53,6 +53,7 @@ var _spawn: Transform3D
 @onready var camera: Camera3D = $Head/Camera3D
 @onready var health: Health = $Health
 @onready var weapons: WeaponHolder = $Head/Camera3D/WeaponHolder
+@onready var input: PlayerInput = $PlayerInput
 
 signal respawned(fee: int)
 
@@ -156,11 +157,11 @@ func respawn() -> int:
 func get_move_input() -> Vector2:
 	if not controls_enabled:
 		return Vector2.ZERO
-	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	return input.move()
 
 
 func is_sprinting() -> bool:
-	return controls_enabled and Input.is_action_pressed("sprint") and get_move_input().y < 0.0
+	return controls_enabled and input.held("sprint") and get_move_input().y < 0.0
 
 
 func _apply_gravity(delta: float) -> void:
@@ -173,13 +174,13 @@ func _handle_jump(delta: float) -> void:
 	_jump_buffer -= delta
 	if not controls_enabled:
 		return
-	if Input.is_action_just_pressed("jump"):
+	if input.pressed("jump"):
 		_jump_buffer = jump_buffer_time
 	if _jump_buffer > 0.0 and _coyote > 0.0:
 		velocity.y = jump_velocity
 		_jump_buffer = 0.0
 		_coyote = 0.0
-	elif Input.is_action_just_released("jump") and velocity.y > 0.0:
+	elif input.released("jump") and velocity.y > 0.0:
 		velocity.y *= jump_cut
 
 
@@ -217,11 +218,8 @@ func surface_sound() -> String:
 			if "pier" in n or "dock" in n or "deck" in n or "boat" in n or "jetty" in n or "tiki" in n:
 				return "step_wood"
 			break
-	if AudioDirector.in_casino(global_position):
-		return "step_carpet"
-	if global_position.z > 13.5 and global_position.x < 34.0:
-		return "step_sand"
-	return "step_stone"
+	var zone := AudioZone.at(get_tree(), global_position, "footstep")  # carpet in the casino, sand on the beach...
+	return "step_" + zone.footstep if zone else "step_stone"
 
 
 func _update_camera(delta: float) -> void:

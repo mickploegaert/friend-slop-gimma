@@ -20,6 +20,7 @@ const FAR_DISTANCE := 50.0
 const GUN_PATH := "res://world/weapons/pistol.tscn"
 
 @export var profile: NpcProfile
+@export var npc_id := ""  ## stable id for missions/bounties (NpcDirector.find_npc); empty = the node name
 @export var npc_name := ""  ## empty = random from the profile
 @export var lines: PackedStringArray = []  ## own talk lines; empty = the profile's
 @export var shirt_color := Color(0, 0, 0, 0)  ## alpha 0 = the profile's
@@ -77,6 +78,9 @@ func _ready() -> void:
 		set_physics_process(false)
 		return  # inside the world builder (navmesh bake): don't touch the scene
 	add_to_group("npcs")
+	if npc_id == "":
+		npc_id = String(name)
+	NpcDirector.register(self)
 	if profile == null:
 		profile = NpcProfile.new()
 	home = global_position
@@ -120,7 +124,7 @@ func _process(delta: float) -> void:
 	if _think > 0.0:
 		_animate(delta)
 		return
-	var p := NpcDirector.player()
+	var p := Players.nearest(global_position)
 	far = p != null and global_position.distance_to(p.global_position) > FAR_DISTANCE
 	var dt := (THINK_FAR if far else THINK_NEAR) - _think
 	_think = THINK_FAR if far else THINK_NEAR
@@ -138,10 +142,10 @@ func _process(delta: float) -> void:
 func perceive(event: Dictionary) -> void:
 	if is_dead() or _hidden and event.kind != "attacked":
 		return
-	var who: Node3D = event.get("instigator")
+	var who: Node3D = event.get("instigator") if is_instance_valid(event.get("instigator")) else null
 	var kind: String = event.kind
 	if profile.responder:
-		if who and who.is_in_group("player"):
+		if Players.is_player(who):
 			if kind == "threat" and Time.get_ticks_msec() / 1000.0 - _aim_warned_at > 6.0:
 				_aim_warned_at = Time.get_ticks_msec() / 1000.0
 				say_random(profile.lines_weapon, Color(0.6, 0.8, 1), true)  # first a warning
@@ -311,7 +315,7 @@ func attack(target: Node3D) -> void:
 		Sfx.play("swing", 0.1)
 		_punch()
 		if randf() < 0.8:
-			h.take_damage(profile.damage, info)
+			Combat.hit(target, profile.damage, info)
 			Sfx.play("melee_hit", 0.1)
 		return
 	# ranged: hit chance drops with distance
@@ -323,7 +327,7 @@ func attack(target: Node3D) -> void:
 	var chance := profile.accuracy * clampf(1.2 - dist / 30.0, 0.2, 1.0)
 	var aim := target.global_position + Vector3(0, 1.2, 0)
 	if randf() < chance:
-		h.take_damage(profile.damage, info)
+		Combat.hit(target, profile.damage, info)
 	else:
 		aim += Vector3(randf_range(-1.5, 1.5), randf_range(-0.5, 1.0), randf_range(-1.5, 1.5))
 	WeaponFx.tracer(get_tree(), muzzle.global_position if muzzle else global_position + Vector3(0, 1.4, 0), aim)
@@ -377,10 +381,14 @@ func say_random(pool: PackedStringArray, color := Color.WHITE, force := false) -
 func dialogue_line() -> String:
 	match state:
 		"flee", "cower", "call_help":
-			return profile.lines_scared[randi() % profile.lines_scared.size()]
+			if not profile.lines_scared.is_empty():
+				return profile.lines_scared[randi() % profile.lines_scared.size()]
 		"attack", "respond":
-			return profile.lines_angry[randi() % profile.lines_angry.size()]
+			if not profile.lines_angry.is_empty():
+				return profile.lines_angry[randi() % profile.lines_angry.size()]
 	var pool := lines if not lines.is_empty() else profile.lines_talk
+	if pool.is_empty():
+		return "..."
 	var line := pool[_talk_i % pool.size()]
 	_talk_i += 1
 	if state == "routine":
@@ -486,7 +494,7 @@ func _on_damaged(amount: int, info: Dictionary) -> void:
 	var text: String = "HEADSHOT!" if info.get("headshot", false) else "AU!"
 	WeaponFx.float_text(get_tree(), global_position + Vector3(0, 2.1, 0), "%s  -%d" % [text, amount], Color(1, 0.85, 0.3))
 	_flash()
-	var src: Node3D = info.get("source")
+	var src: Node3D = info.get("source") if is_instance_valid(info.get("source")) else null  # the shooter may be gone
 	NpcDirector.report("assault", global_position, src, 18.0)
 	perceive({"kind": "attacked", "position": src.global_position if src else global_position, "instigator": src})
 
@@ -502,8 +510,9 @@ func _on_died(info: Dictionary) -> void:
 	stop()
 	Sfx.play("death", 0.1)
 	WeaponFx.float_text(get_tree(), global_position + Vector3(0, 2.0, 0), "%s is knock-out" % npc_name, Color(1, 0.4, 0.4))
-	NpcDirector.report("murder", global_position, info.get("source"), 25.0)
-	NpcDirector.npc_knocked_out.emit(self, info.get("source"))
+	var by: Node3D = info.get("source") if is_instance_valid(info.get("source")) else null
+	NpcDirector.report("murder", global_position, by, 25.0)
+	NpcDirector.npc_knocked_out.emit(self, by)
 	collision_layer = 0
 	_set_interactable(false, "%s ligt even uit te rusten." % npc_name)
 	var away: Vector3 = info.get("direction", -global_basis.z)

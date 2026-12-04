@@ -6,5 +6,5 @@ func enter(npc: Node) -> void:
 
 
 func tick(npc: Node, _dt: float) -> String:
-	npc.face(NpcDirector.player())
+	npc.face(Players.nearest(npc.global_position))
 	return "routine" if time > 5.0 else ""

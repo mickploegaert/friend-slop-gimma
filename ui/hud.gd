@@ -18,7 +18,7 @@ func _ready() -> void:
 	add_to_group("hud")
 	pause_overlay.visible = GameManager.is_paused
 	GameManager.paused_changed.connect(func(p: bool) -> void: pause_overlay.visible = p)
-	var player := get_tree().get_first_node_in_group("player")
+	var player := Players.local()
 	if player and player.has_node("Head/Camera3D/Interactor"):
 		var interactor: Interactor = player.get_node("Head/Camera3D/Interactor")
 		interactor.prompt_changed.connect(_on_prompt_changed)

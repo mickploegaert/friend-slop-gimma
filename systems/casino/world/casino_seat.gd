@@ -15,6 +15,8 @@ const GOLD := Color(1, 0.82, 0.3)
 @export var view_position := Vector3(0, 1.6, 1.2)
 @export var view_target := Vector3(0, 0.9, 0)
 @export var view_fov := 55.0
+## The dealer/croupier NPC. Empty = the nearest casino staff NPC behind the table.
+@export var staff: NodePath
 
 var active := false
 var busy := false  ## an animation is running: input locked, balance not yet updated
@@ -36,7 +38,7 @@ func sit() -> bool:
 	if active or overlay == null or _player_cam == null or not overlay.attach(self):
 		return false
 	active = true
-	_player = get_tree().get_first_node_in_group("player") as Node3D
+	_player = Players.local()
 	if _player:
 		_player.visible = false  # its body/gun would float in front of the table camera
 	camera = Camera3D.new()
@@ -249,13 +251,18 @@ static func chip_stack(parent: Node, amount: int, pos: Vector3) -> Node3D:
 	return CasinoProps.chip_stack(parent, amount, pos)
 
 
-## The casino staff NPC behind this table whose name contains `word`.
-func _find_staff(word: String) -> Node:
+## The staff NPC of this table: `staff` if set, otherwise the nearest casino
+## staff member within 2.8 m. (`_word` is unused; kept so existing calls work.)
+func _find_staff(_word := "") -> Node:
+	if not staff.is_empty():
+		return get_node_or_null(staff)
 	var best: Node = null
 	var best_d := 2.8
 	for n in get_tree().get_nodes_in_group("npcs"):
+		if n.profile == null or n.profile.role != NpcProfile.Role.CASINO_STAFF:
+			continue
 		var d := (n as Node3D).global_position.distance_to(global_position)
-		if d < best_d and word in str(n.name):
+		if d < best_d:
 			best = n
 			best_d = d
 	return best

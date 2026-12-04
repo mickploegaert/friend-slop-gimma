@@ -65,7 +65,7 @@ func _caught() -> void:
 
 
 func _on_knockout(n: Node3D, by: Node3D) -> void:
-	if n == thief and by and by.is_in_group("player"):
+	if n == thief and Players.is_player(by):
 		_caught()
 
 

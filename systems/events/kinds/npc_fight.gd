@@ -58,7 +58,7 @@ func tick(dt: float) -> void:
 
 func _on_knockout(npc: Node3D, by: Node3D) -> void:
 	if npc == aggressor:
-		if by and by.is_in_group("player"):
+		if Players.is_player(by):
 			Economy.earn(reward, "Beloning van %s" % victim.npc_name, "event_fight")
 			Progression.add_reputation(3)
 			if not victim.is_dead():

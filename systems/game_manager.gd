@@ -77,6 +77,6 @@ func _update_mouse() -> void:
 
 
 func _set_player_controls(enabled: bool) -> void:
-	var player := get_tree().get_first_node_in_group("player")
+	var player := Players.local()
 	if player and "controls_enabled" in player:
 		player.controls_enabled = enabled

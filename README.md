@@ -38,6 +38,7 @@ Elke feature-map bevat zijn eigen scene + script samen.
 | `systems/missions`, `data/missions` | `Missions`: 7 soorten (levering, handel, casino, gevecht, ontdekking, verzoek, zaken), voortgang, tijdslimiet, beloning, baken. Nieuwe missie = nieuwe `.tres` |
 | `systems/events` | `WorldEvents`: planner (max 1 tegelijk, ≥120 s rust, cooldown per soort) + 6 events in `kinds/` |
 | `systems/save/save_game.gd` | Save-voorbereiding: `SaveGame.collect()/apply()/save_file()/load_file()` (JSON, versie 1) |
+| `systems/core/players.gd`, `player/player_input.gd`, `systems/combat/combat.gd`, `systems/audio/audio_zone.gd` | BOUNTY-fundament: `Players.local()/all()/nearest()` i.p.v. de groep "player"; `PlayerInput` (intentie i.p.v. direct `Input`); `Combat.hit()` = enige plek waar schade wordt gedaan (PvP optioneel); `AudioZone` = muziek/voetstappen per gebied i.p.v. coördinaten in code. NPC's hebben een `npc_id` (`NpcDirector.find_npc`) |
 | `systems/render/mesh_kit.gd` | Low-poly mesh-helpers (driehoeken met vertex-kleuren), gebruikt door de builders én door runtime-visuals (casinotafels, kaarten, fiches) |
 | `tools/build_palm_bay.gd` | Genereert Palm Bay, props, gebouwen (incl. casino-interieur). Wapenmodellen: `tools/build_weapons.gd` (bewegende delen: Slide, Magazine, Cylinder, Hammer, Pump, Bolt). Audio: `tools/build_audio.gd` (muziek, ambience, voetstappen → `assets/audio`). Kaart: dorpsplan (kustweg, Plaza del Flamenco, terras met Calle Alta, hellingen, trap, mirador, steeg) bovenaan `build_palm_bay.gd`. Foto's: `tools/screenshot.gd` (JSON met camera/speler/casino-shots, optioneel `hide`) en `tools/npc_lineup.gd` |
 | `world/props/sign_fit.gd` | `SignFit`: laat bordtekst altijd binnen het bord passen |
@@ -49,7 +50,7 @@ Elke test draait via de runner (vanuit de map met de Godot-exe):
 ```
 Godot_v4.7.2-stable_win64_console.exe --headless --path <projectmap> --script res://tests/run.gd -- <test>
 ```
-Tests: `smoke_test`, `player_test`, `palm_bay_walk_test`, `interaction_test`, `economy_test`, `shop_test`, `casino_test`, `casino_world_test`, `weapon_test`, `npc_test`, `progression_test`, `mission_test`, `event_test`. Random events staan in tests uit (behalve `event_test`).
+Tests: `smoke_test`, `player_test`, `palm_bay_walk_test`, `interaction_test`, `economy_test`, `shop_test`, `casino_test`, `casino_world_test`, `weapon_test`, `npc_test`, `progression_test`, `mission_test`, `event_test`, `players_test`. Random events staan in tests uit (behalve `event_test`).
 
 ## Besturing (combat)
 LMB schieten/slaan · R herladen · 1-4 wapenslot (nogmaals = volgende in slot) · muiswiel wisselen · X holster.

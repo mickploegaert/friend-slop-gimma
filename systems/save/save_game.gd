@@ -44,7 +44,7 @@ static func apply(d: Dictionary) -> bool:
 
 
 static func _weapons() -> WeaponHolder:
-	var p := (Engine.get_main_loop() as SceneTree).get_first_node_in_group("player")
+	var p := Players.local()
 	return p.get("weapons") if p else null
 
 

@@ -134,7 +134,7 @@ func reset() -> void:
 
 ## A free NPC of one of `roles` between min_d and max_d metres from the player.
 func pick_npc(roles: Array, min_d: float, max_d: float, near: Vector3 = Vector3.INF, exclude: Array = []) -> Node3D:
-	var p := NpcDirector.player()
+	var p := Players.local()
 	if p == null:
 		return null
 	var center := p.global_position if near == Vector3.INF else near
@@ -177,5 +177,5 @@ func _begin(ev: WorldEvent) -> WorldEvent:
 
 
 func _blocked() -> bool:
-	var p := NpcDirector.player()
+	var p := Players.local()
 	return p == null or p.dead or GameManager.current_menu != null

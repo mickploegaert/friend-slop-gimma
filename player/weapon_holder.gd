@@ -46,7 +46,8 @@ var _rng := RandomNumberGenerator.new()
 
 @onready var player: CharacterBody3D = owner
 @onready var camera: Camera3D = get_parent()
-@onready var inventory: Inventory = get_node("/root/PlayerInventory")
+@onready var input: PlayerInput = PlayerInput.of(owner)
+@onready var inventory: Inventory = PlayerInventory  # per player once co-op exists (Phase 5b)
 
 
 func _ready() -> void:
@@ -237,7 +238,7 @@ func _process(delta: float) -> void:
 		_reload_left -= delta
 		if _reload_left <= 0.0:
 			_reload_step()
-	if can_use():
+	if input and can_use():
 		_handle_input()
 	else:
 		_armed = false
@@ -245,23 +246,23 @@ func _process(delta: float) -> void:
 
 
 func _handle_input() -> void:
-	if not Input.is_action_pressed("primary_action"):
+	if not input.held("primary_action"):
 		_armed = true
 	elif _armed and current and fire():
 		# semi-auto: one shot per click; automatic and melee keep going while held
 		_armed = current != null and (current.automatic or current.is_melee())
-	if Input.is_action_just_pressed("reload"):
+	if input.pressed("reload"):
 		start_reload()
-	if Input.is_action_just_pressed("inspect"):
+	if input.pressed("inspect"):
 		inspect()
 	for s in 4:
-		if Input.is_action_just_pressed("weapon_%d" % (s + 1)):
+		if input.pressed("weapon_%d" % (s + 1)):
 			select_slot(s + 1)
-	if Input.is_action_just_pressed("weapon_next"):
+	if input.pressed("weapon_next"):
 		cycle(1)
-	if Input.is_action_just_pressed("weapon_prev"):
+	if input.pressed("weapon_prev"):
 		cycle(-1)
-	if Input.is_action_just_pressed("holster"):
+	if input.pressed("holster"):
 		equip(null)
 
 
@@ -532,7 +533,11 @@ func _melee(weapon: WeaponData) -> void:
 	_cooldown = 1.0 / weapon.fire_rate
 	_swing = 0.0
 	Sfx.play("swing", 0.1)
-	await get_tree().create_timer(weapon.melee_hit_delay).timeout
+	# A connection (unlike await) is dropped safely if we are freed mid-swing.
+	get_tree().create_timer(weapon.melee_hit_delay).timeout.connect(_melee_hit.bind(weapon))
+
+
+func _melee_hit(weapon: WeaponData) -> void:
 	if current != weapon:
 		return
 	var origin := camera.global_position
@@ -556,7 +561,7 @@ func _apply_hit(weapon: WeaponData, collider: Object, pos: Vector3, normal: Vect
 	WeaponFx.impact(get_tree(), pos, normal, health != null, melee)
 	if health:
 		var info := {"position": pos, "direction": dir, "source": player, "weapon": weapon}
-		var dealt := health.take_damage(weapon.damage, info)
+		var dealt := Combat.hit(collider, weapon.damage, info)
 		if dealt > 0:
 			hit_landed.emit(dealt, health.is_dead(), info.get("headshot", false))
 			Sfx.play("hitmarker")
@@ -567,10 +572,11 @@ func _on_inventory_changed() -> void:
 	for id in magazines.keys():
 		var still_owned := owned().any(func(w: WeaponData) -> bool: return w.item.id == id)
 		if not still_owned:
-			var w: WeaponData = WeaponData.all().filter(func(x: WeaponData) -> bool: return x.item.id == id).front()
+			var found := WeaponData.all().filter(func(x: WeaponData) -> bool: return x.item.id == id)
+			var w: WeaponData = found.front() if not found.is_empty() else null  # null: weapon data renamed/removed
 			var rounds: int = magazines[id]
 			magazines.erase(id)
-			if rounds > 0 and w.ammo:
+			if rounds > 0 and w and w.ammo:
 				if w.reload_per_round:
 					inventory.add_rounds(w.ammo, rounds)
 				else:

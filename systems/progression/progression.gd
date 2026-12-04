@@ -167,7 +167,7 @@ func _on_transaction(tx: Dictionary) -> void:
 
 
 func _on_knockout(npc: Node3D, by: Node3D) -> void:
-	if by == null or not by.is_in_group("player"):
+	if not Players.is_player(by):
 		return
 	var p: NpcProfile = npc.get("profile")
 	if p and p.role in [NpcProfile.Role.CRIMINAL]:

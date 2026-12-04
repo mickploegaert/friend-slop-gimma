@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 GameManager="*res://systems/game_manager.gd"
+Players="*res://systems/core/players.gd"
 Economy="*res://systems/economy/economy.gd"
 PlayerInventory="*res://systems/inventory/inventory.gd"
 Sfx="*res://systems/audio/sfx.gd"

@@ -11,10 +11,27 @@
 [ext_resource type="Script" path="res://ui/journal/journal_ui.gd" id="11_journal"]
 [ext_resource type="Script" path="res://ui/business/business_ui.gd" id="12_business"]
 [ext_resource type="Script" path="res://ui/choice_dialog.gd" id="13_choice"]
+[ext_resource type="Script" path="res://systems/audio/audio_zone.gd" id="14_zone"]
 
 [node name="Main" type="Node3D"]
 
 [node name="World" parent="." instance=ExtResource("1_world")]
+
+[node name="AudioZones" type="Node3D" parent="."]
+
+[node name="Casino" type="Node3D" parent="AudioZones"]
+position = Vector3(0, 3.5, -21.3)
+script = ExtResource("14_zone")
+kind = "casino"
+footstep = "carpet"
+size = Vector3(23, 9, 19.4)
+priority = 1
+
+[node name="Beach" type="Node3D" parent="AudioZones"]
+position = Vector3(-83, 0, 106.75)
+script = ExtResource("14_zone")
+footstep = "sand"
+size = Vector3(234, 40, 186.5)
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 position = Vector3(0, 0.2, 10)

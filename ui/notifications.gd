@@ -83,7 +83,7 @@ func _process(delta: float) -> void:
 		_m_objective.text = m.objective
 		var line := Missions.progress_text(id)
 		var pos = Missions.target_position(id)
-		var player := NpcDirector.player()
+		var player := Players.local()
 		if pos != null and player:
 			line += "  ·  %d m" % int(player.global_position.distance_to(pos))
 		if Missions.time_left(id) > 0.0:

@@ -6,8 +6,6 @@ extends Node
 
 const DIR := "res://assets/audio/"
 const FADE := 1.5  ## seconds for a full cross-fade
-const CASINO_MIN := Vector3(-11.5, -1.0, -31.0)  ## casino interior bounds (world)
-const CASINO_MAX := Vector3(11.5, 8.0, -11.6)
 
 var music_enabled := true
 var _music := {}  # name -> AudioStreamPlayer
@@ -51,12 +49,14 @@ func _process(delta: float) -> void:
 	_seagulls(delta)
 
 
+## Inside an AudioZone of kind "casino" (placed in the level, see AudioZone).
 func in_casino(pos: Vector3) -> bool:
-	return pos.x > CASINO_MIN.x and pos.x < CASINO_MAX.x and pos.z > CASINO_MIN.z and pos.z < CASINO_MAX.z and pos.y < CASINO_MAX.y
+	var zone := AudioZone.at(get_tree(), pos, "kind")
+	return zone != null and zone.kind == "casino"
 
 
 func _update_targets() -> void:
-	var player := get_tree().get_first_node_in_group("player") as Node3D
+	var player := Players.local()
 	var cam := get_viewport().get_camera_3d()
 	for p in _targets:
 		_targets[p] = 0.0
