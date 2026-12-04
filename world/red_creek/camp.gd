@@ -45,6 +45,7 @@ func _ready() -> void:
 	var lm := MeshInstance3D.new()
 	lm.mesh = logs.commit()
 	add_child(lm)
+	_dressing()
 	_ledger()
 	Progression.changed.connect(_refresh)  # loading a save builds the bought upgrades
 	_refresh()
@@ -133,6 +134,31 @@ func _refresh() -> void:
 		add_child(horse)
 		horse.position = Vector3(4.0, 0.05, 2.0)
 		horse.owner_player = Players.local()
+
+
+## What the camp has before any upgrade: a covered wagon, supplies, log seats.
+func _dressing() -> void:
+	var kit := "res://assets/models/wild_west/"
+	for d in [["transportation/cart_c", Vector3(-6.0, 0.91, 3.5), 0.9, true],
+			["clutter/crate", Vector3(-4.6, 0.0, 5.6), 0.3, true],
+			["clutter/barrel_b", Vector3(-3.8, 0.5, 5.9), 0.0, true],
+			["clutter/bucket", Vector3(-1.4, 0.0, -1.1), 0.0, false],
+			["clutter/lantern", Vector3(-5.2, 0.0, 1.6), 0.0, false],
+			["clutter/pickaxe", Vector3(-4.2, 0.05, 4.9), 1.2, false]]:
+		var n := (load(kit + String(d[0]) + ".fbx") as PackedScene).instantiate() as Node3D
+		n.position = d[1]
+		n.rotation.y = d[2]
+		add_child(n)
+		if d[3]:
+			for m in n.find_children("*", "MeshInstance3D", true, false):
+				(m as MeshInstance3D).create_trimesh_collision()
+	var seats := NpcModel.Parts.new()  # two logs to sit on by the fire
+	var bark := NpcModel.mat(Color(0.36, 0.23, 0.13))
+	seats.box(bark, Vector3(-1.5, 0.2, 0.3), Vector3(0.36, 0.36, 1.6), Basis(Vector3.UP, 0.2))
+	seats.box(bark, Vector3(0.2, 0.2, -1.6), Vector3(1.6, 0.36, 0.36), Basis(Vector3.UP, -0.15))
+	var sm := MeshInstance3D.new()
+	sm.mesh = seats.commit()
+	add_child(sm)
 
 
 func _ledger() -> void:

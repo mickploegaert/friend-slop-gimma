@@ -434,10 +434,12 @@ res://
 > - Phase 5 (bounty loop with dead/alive, honour and fame titles) is done.
 > - Phase 6 (Red Creek, saloon, townsfolk, built from the Low Poly Wild West kit) is done.
 > - Phase 7 (part): Liar's Dice, whiskey and the quick-draw duel. Five-card draw poker is in too (ante $10, bet $20, draw up to 3). The shared `Wagers` service is in for dice and poker; blackjack and roulette still use their own code.
-> - Phase 8 (part): horses and the camp. Terrain and regions beyond the desert ring are still open.
+> - Phase 8 (part): horses and the camp. Two more places outside town: the silver mine and the Dry Gulch ranch, linked by wagon trails. Each bounty has a fixed hideout. There is still no real terrain (hills or canyons), and no Pine Ridge.
 > - Phase 9 (part): station and a shuttle train. Train robberies are in: every third arrival, outlaws hit the station and the railroad pays $120 to stop them.
 > - Phase 10 (part): a 6-mission Red Creek story arc. Factions (law, outlaws, railroad) and three endings (Marshal, Railroad's Gun, King of the Badlands) are in, shown at the bounty board once every poster is done.
-> - Still open: Phase 4 (NPC component split; NPCs got a western wardrobe instead). Phase 5b (co-op): an UNTESTED draft is in `systems/net/coop.gd` (written after the testing window closed). It is host-authoritative, with ENet, transform sync and hits that go to the host. Nothing uses it yet; add a `Coop` node and call `host()`/`join()` to try it.
+> - Phase 5b (part): co-op is in, as the `Coop` autoload, started with `--host` or `--join=IP`. It is host-authoritative over ENet. Player positions are synced, and clients' hits are applied by the host (friendly fire follows `Combat.pvp_enabled`). Tested with two processes (`coop_test host` + `coop_test client`). Next: sync NPCs and bounties from the host, plus per-player wallets.
+> - Red Creek NPCs speak English Western lines (`WesternBarks`), not the island's Dutch ones. Shop signs face the street (checked on screenshots).
+> - Still open: Phase 4 (NPC component split; NPCs got a western wardrobe instead).
 > - Decided along the way: the MVP weapon scope is revolver + lasso + knife (+ rifle, since the model already existed). Missions carry a `region`. Red Creek is built at runtime from data tables instead of a generated .tscn.
 
 Every phase ends with the game **playable** and the test suite green. Nothing is deleted before its replacement works.

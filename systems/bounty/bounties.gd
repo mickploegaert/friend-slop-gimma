@@ -51,7 +51,7 @@ func accept(id: String) -> bool:
 	var b := find(id)
 	if b == null or active != null or completed.has(id):
 		return false
-	var camp := _camp()
+	var camp := _camp(b)
 	if camp == null:
 		return false
 	active = b
@@ -136,14 +136,17 @@ func load_data(d: Dictionary) -> void:
 
 
 # ------------------------------------------------------------------ internals
-func _camp() -> Node3D:
+func _camp(b: BountyData = null) -> Node3D:
 	var camps := get_tree().get_nodes_in_group("bounty_camps")
+	for c in camps:
+		if b and c.name == b.hideout:
+			return c as Node3D
 	return camps[randi() % camps.size()] as Node3D if not camps.is_empty() else null
 
 
 func _spawn_outlaw(camp: Node3D, b: BountyData, display: String, index: int, leader: bool) -> Node3D:
 	var npc := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
-	npc.profile = load("res://data/npcs/criminal.tres")
+	npc.profile = WesternBarks.profile("criminal")
 	npc.npc_name = display
 	npc.npc_id = "bounty_%s_%d" % [b.id, index]
 	npc.stay_home = true

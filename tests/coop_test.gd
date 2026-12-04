@@ -1,0 +1,102 @@
+extends Node
+## Co-op over the network: run a host and a client at the same time (two processes).
+##   Godot_console.exe --headless --path . --script res://tests/run.gd -- coop_test host
+##   Godot_console.exe --headless --path . --script res://tests/run.gd -- coop_test client
+## The host stands at HOST_POS, the client walks to CLIENT_POS; each checks it sees
+## the other there. The client then shoots at the host (friendly fire: blocked) and
+## at the deputy (applied by the host), and the host checks the results.
+
+const PORT := 24999
+const HOST_POS := Vector3(4, 0.2, 2)
+const CLIENT_POS := Vector3(-6, 0.2, -3)
+
+var failures := 0
+
+
+func _ready() -> void:
+	var role: String = OS.get_cmdline_user_args()[1] if OS.get_cmdline_user_args().size() > 1 else "host"
+	await get_tree().process_frame
+	var main: Node = load("res://scenes/red_creek_main.tscn").instantiate()
+	get_tree().root.add_child(main)
+	var me: CharacterBody3D = main.get_node("Player")
+	for npc in get_tree().get_nodes_in_group("npcs"):
+		npc.set_process(false)
+		npc.set_physics_process(false)
+	await get_tree().create_timer(0.5).timeout
+	if role == "host":
+		await _host(main, me)
+	else:
+		await _client(main, me)
+	print("TEST coop_test %s: %s" % [role, "PASS" if failures == 0 else "FAIL (%d)" % failures])
+	await get_tree().create_timer(1.0).timeout  # let the last packets go out
+	get_tree().quit(1 if failures else 0)
+
+
+func _host(main: Node, me: CharacterBody3D) -> void:
+	me.global_position = HOST_POS
+	var deputy: Node = main.find_child("deputy_ruth", true, false)
+	var dep_health := Health.find_on(deputy)
+	var dep_before := dep_health.health
+	var my_before: int = me.health.health
+	check("hosting works", Coop.host(PORT) == OK)
+	check("host player renamed", me.name == "Player_1")
+	var t := 0.0
+	while Coop.peer_count() == 0 and t < 40.0:
+		await get_tree().create_timer(0.25).timeout
+		t += 0.25
+	check("a client joined", Coop.peer_count() == 1)
+	if Coop.peer_count() == 0:
+		return
+	var id: int = Coop.multiplayer.get_peers()[0]
+	var partner := main.get_node_or_null("Player_%d" % id) as Node3D
+	check("partner body spawned", partner != null)
+	check("Players.all() counts both", Players.all().size() == 2)
+	check("still our own camera", (me.get_node("Head/Camera3D") as Camera3D).current)
+	await _wait_until(func() -> bool: return partner.global_position.distance_to(CLIENT_POS) < 0.5, 10.0)
+	check("partner walked to where the client is", partner.global_position.distance_to(CLIENT_POS) < 0.5,
+		str(partner.global_position))
+	# The client shoots us (blocked: no PvP) and the deputy (counts).
+	await _wait_until(func() -> bool: return dep_health.health < dep_before, 10.0)
+	check("client's shot hurt the deputy (applied by the host)", dep_health.health == dep_before - 25,
+		"%d -> %d" % [dep_before, dep_health.health])
+	check("friendly fire blocked", me.health.health == my_before)
+	await get_tree().create_timer(2.0).timeout  # let the client finish its checks
+
+
+func _client(main: Node, me: CharacterBody3D) -> void:
+	me.global_position = CLIENT_POS
+	check("join started", Coop.join("127.0.0.1", PORT) == OK)
+	await _wait_until(func() -> bool: return Coop.is_online(), 20.0)
+	check("connected to the host", Coop.is_client())
+	if not Coop.is_client():
+		return
+	check("client player renamed", me.name == "Player_%d" % Coop.multiplayer.get_unique_id())
+	await _wait_until(func() -> bool: return main.get_node_or_null("Player_1") != null, 5.0)
+	var host_body := main.get_node_or_null("Player_1") as Node3D
+	check("host body spawned", host_body != null)
+	if host_body == null:
+		return
+	check("host body ignores our keys", not host_body.get_node("PlayerInput").is_local)
+	check("host body shows its cowboy", host_body.get("avatar").visible)
+	await _wait_until(func() -> bool: return host_body.global_position.distance_to(HOST_POS) < 0.5, 10.0)
+	check("host is where the host stands", host_body.global_position.distance_to(HOST_POS) < 0.5,
+		str(host_body.global_position))
+	Coop.hit(host_body, 25)  # friendly fire: the host should refuse
+	var deputy: Node = main.find_child("deputy_ruth", true, false)
+	Coop.hit(deputy, 25)
+	await get_tree().create_timer(4.0).timeout
+
+
+func _wait_until(cond: Callable, timeout: float) -> void:
+	var t := 0.0
+	while not cond.call() and t < timeout:
+		await get_tree().create_timer(0.1).timeout
+		t += 0.1
+
+
+func check(what: String, ok: bool, detail := "") -> void:
+	if ok:
+		print("  ok   ", what)
+	else:
+		failures += 1
+		print("  FAIL ", what, "  ", detail)

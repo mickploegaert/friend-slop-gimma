@@ -111,6 +111,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not input.is_local:  # a co-op partner's body: their mouse, not ours
+		return
 	if controls_enabled and input.is_local and event.is_action_pressed("whistle"):
 		whistle()
 		return
@@ -413,12 +415,12 @@ func _on_weapon_changed(weapon: WeaponData) -> void:
 func _update_avatar(delta: float) -> void:
 	if avatar == null:
 		return
-	avatar.visible = third_person
+	avatar.visible = third_person or not input.is_local
 	var move := get_move_input()
 	var speed := Vector2(velocity.x, velocity.z).length()
 	var armed := weapons.current != null and not weapons.current.is_melee()
 	var target := _avatar_yaw
-	if aiming or (armed and weapons.is_busy()):
+	if aiming or (armed and weapons.is_busy()) or not input.is_local:
 		target = rotation.y + PI
 	elif mount:
 		target = mount.rotation.y

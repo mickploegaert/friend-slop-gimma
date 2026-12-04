@@ -12,6 +12,7 @@ extends Resource
 @export_range(1, 5) var danger := 1  ## stars on the poster; also the gang size
 @export var health := 120
 @export var hint := ""  ## where the target was last seen
+@export var hideout := ""  ## camp node name (OutlawCamp, SilverMine, DryGulchRanch); "" = any
 @export var taunts: PackedStringArray = []  ## shouted in the fight
 @export var surrender_lines: PackedStringArray = []
 @export var fame := 10  ## reputation on hand-in

@@ -1,16 +1,16 @@
-class_name Coop
 extends Node
-## BOUNTY co-op (Phase 5b, GDD: 1-4 players). UNTESTED DRAFT - written after
-## the session's Godot testing window closed. Nothing in the game uses it yet;
-## add a Coop node to the main scene and call host()/join() to try it.
+## Coop autoload: BOUNTY online co-op (GDD: 1-4 players), first step.
+## Start from the command line:
+##   Godot.exe --path . -- --host            (host on port 24873)
+##   Godot.exe --path . -- --join=127.0.0.1  (join a host)
 ##
-## Model: host-authoritative, built on the Phase 1 foundations.
-## - The host runs the world (NPCs, bounties, Combat.hit). Clients send intents.
-## - Every peer gets a Player body named "Player_<peer id>". Only the owner's
-##   PlayerInput.is_local is true, so the other bodies ignore this machine's keys.
-## - Owners send their transform ~20x a second (unreliable); others interpolate.
-## - Damage on a client goes to the host via request_hit(); the host applies
-##   Combat.hit so the PvP rule (Combat.pvp_enabled) lives in one place.
+## What is shared today: every player sees the others walk, ride and look around
+## (positions ~20x a second), and shots fired by a client are applied by the host,
+## so damage and the friendly-fire rule (Combat.pvp_enabled) live in one place.
+## Not shared yet: NPCs, bounties, horses and money each run on their own machine.
+##
+## Every peer gets a Player body named "Player_<peer id>". Only the owner's
+## PlayerInput.is_local is true, so the other bodies ignore this machine's keys.
 
 signal joined(peer_id: int)
 signal left(peer_id: int)
@@ -25,6 +25,14 @@ var _send_timer := 0.0
 var _targets := {}  ## peer id -> {"pos": Vector3, "yaw": float, "pitch": float}
 
 
+func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg == "--host":
+			host.call_deferred()
+		elif arg.begins_with("--join="):
+			join.call_deferred(arg.trim_prefix("--join="))
+
+
 func host(port := PORT) -> Error:
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_server(port, MAX_PLAYERS - 1)
@@ -34,6 +42,7 @@ func host(port := PORT) -> Error:
 	multiplayer.multiplayer_peer = peer
 	_connect_signals()
 	_adopt_local_player(1)
+	Notify.push(tr("Co-op"), tr("Hosting on port %d. Friends can join now.") % port)
 	return OK
 
 
@@ -49,14 +58,27 @@ func join(address: String, port := PORT) -> Error:
 
 
 func leave() -> void:
-	for p in Players.all():
-		if p.name.begins_with("Player_") and not p.get_node("PlayerInput").is_local:
+	for id in _targets.keys():
+		var p := _body(id)
+		if p:
 			p.queue_free()
-	multiplayer.multiplayer_peer = null
+	_targets.clear()
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 
 
 func is_online() -> bool:
-	return multiplayer.multiplayer_peer != null and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer)
+	var peer := multiplayer.multiplayer_peer
+	return peer != null and not (peer is OfflineMultiplayerPeer) \
+		and peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+
+
+## True on a connected client (not the host, not single-player).
+func is_client() -> bool:
+	return is_online() and not multiplayer.is_server()
+
+
+func peer_count() -> int:
+	return multiplayer.get_peers().size() if is_online() else 0
 
 
 func _connect_signals() -> void:
@@ -65,6 +87,9 @@ func _connect_signals() -> void:
 		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 		multiplayer.connected_to_server.connect(_on_connected)
 		multiplayer.connection_failed.connect(func() -> void: failed.emit("Connection failed"))
+		multiplayer.server_disconnected.connect(func() -> void:
+			Notify.push(tr("Co-op"), tr("The host left the game."))
+			leave())
 
 
 ## The player already in the scene becomes ours, renamed to our peer id.
@@ -78,11 +103,13 @@ func _adopt_local_player(id: int) -> void:
 
 func _on_connected() -> void:
 	_adopt_local_player(multiplayer.get_unique_id())
+	Notify.push(tr("Co-op"), tr("Joined the game."))
 
 
 func _on_peer_connected(id: int) -> void:
 	_spawn_remote(id)
 	joined.emit(id)
+	Notify.push(tr("Co-op"), tr("A partner rode into town."))
 
 
 func _on_peer_disconnected(id: int) -> void:
@@ -91,29 +118,43 @@ func _on_peer_disconnected(id: int) -> void:
 		p.queue_free()
 	_targets.erase(id)
 	left.emit(id)
+	Notify.push(tr("Co-op"), tr("A partner left."))
+
+
+## The node the players live in (the main scene).
+func _world() -> Node:
+	var me := Players.local()
+	if me and me.get_parent():
+		return me.get_parent()
+	return get_tree().current_scene
 
 
 ## A body for someone else's player: no input from this machine, no camera,
 ## no physics of its own (it follows what its owner sends).
 func _spawn_remote(id: int) -> Node3D:
-	if _body(id):
-		return _body(id)
+	var existing := _body(id)
+	if existing:
+		return existing
+	var world := _world()
+	if world == null:
+		return null
+	var me := Players.local()
 	var p := (load(PLAYER_SCENE) as PackedScene).instantiate() as Node3D
 	p.name = "Player_%d" % id
 	p.get_node("PlayerInput").is_local = false
-	p.get_node("Head/Camera3D").current = false
+	p.set("third_person", true)
 	p.set_multiplayer_authority(id)
-	var world := get_tree().current_scene
 	world.add_child(p)
+	(p.get_node("Head/Camera3D") as Camera3D).current = false
+	if me:
+		(me.get_node("Head/Camera3D") as Camera3D).make_current()
+		p.global_position = me.global_position + Vector3(2.0, 0, 2.0)
 	p.set_physics_process(false)
-	var spawn := Players.local()
-	if spawn:
-		p.global_position = spawn.global_position + Vector3(2.0 * (id % 4), 0, 2.0)
 	return p
 
 
 func _body(id: int) -> Node3D:
-	var world := get_tree().current_scene
+	var world := _world()
 	return world.get_node_or_null("Player_%d" % id) as Node3D if world else null
 
 
@@ -124,12 +165,14 @@ func _process(delta: float) -> void:
 	var me := Players.local()
 	if me and _send_timer <= 0.0:
 		_send_timer = 1.0 / SEND_RATE
-		_state.rpc(me.global_position, me.rotation.y, me.get("pitch"))
+		_state.rpc(me.global_position, me.rotation.y, float(me.get("pitch")))
 	var k := 1.0 - exp(-15.0 * delta)
 	for id in _targets:
 		var p := _body(id)
 		if p == null:
 			p = _spawn_remote(id)
+			if p == null:
+				continue
 		var t: Dictionary = _targets[id]
 		p.global_position = p.global_position.lerp(t.pos, k)
 		p.rotation.y = lerp_angle(p.rotation.y, t.yaw, k)
@@ -142,19 +185,23 @@ func _state(pos: Vector3, yaw: float, pitch: float) -> void:
 	_targets[id] = {"pos": pos, "yaw": yaw, "pitch": pitch}
 
 
-## Clients call this instead of Combat.hit; the host decides.
-func hit(target: Node, amount: int, info := {}) -> void:
-	if not is_online() or multiplayer.is_server():
-		Combat.hit(target, amount, info)
-	else:
-		_request_hit.rpc_id(1, get_tree().current_scene.get_path_to(target), amount)
+## Damage from this machine's player. The host applies it; a client asks the host.
+func hit(target: Node, amount: int) -> void:
+	var me := Players.local()
+	if not is_client():
+		Combat.hit(target, amount, {"source": me})
+		return
+	var world := _world()
+	if target and world and world.is_ancestor_of(target):
+		_request_hit.rpc_id(1, world.get_path_to(target), amount)
 
 
 @rpc("any_peer", "reliable")
 func _request_hit(target_path: NodePath, amount: int) -> void:
 	if not multiplayer.is_server():
 		return
-	var target := get_tree().current_scene.get_node_or_null(target_path)
+	var world := _world()
+	var target := world.get_node_or_null(target_path) if world else null
 	var source := _body(multiplayer.get_remote_sender_id())
-	if target and amount > 0 and amount <= 500:  # sanity cap: never trust a client
+	if target and source and amount > 0 and amount <= 500:  # sanity cap: never trust a client
 		Combat.hit(target, amount, {"source": source})

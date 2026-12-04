@@ -55,6 +55,9 @@ func _ready() -> void:
 	_saloon_interior()
 	_desert()
 	_outlaw_camp()
+	_silver_mine()
+	_ranch()
+	_trails()
 	_boards()
 	_places()
 	_townsfolk()
@@ -177,7 +180,7 @@ func _building(node_name: String, x: float, side: int, w: int, d: int, storeys: 
 	for i in w:
 		place("walls/wall_a", root, Vector3(-hw + MODULE * (i + 0.5), top, hd), PI / 2, Vector3(1, 0.7, 1), false)
 	if sign_path != "":
-		place(sign_path, root, Vector3(0, top + 0.05, hd + 0.05), -PI / 2, Vector3.ONE * minf(1.0, w * 0.45), false)
+		place(sign_path, root, Vector3(0, top + 0.05, hd + 0.12), PI / 2, Vector3.ONE * minf(1.0, w * 0.45), false)
 	# Porch with posts and a shade roof, raised boardwalk in front.
 	var porch_z := hd + 1.6
 	for i in w:
@@ -269,7 +272,7 @@ func _table(parent: Node3D, scene: String, pos: Vector3, dealer: String) -> void
 	t.position = pos
 	parent.add_child(t)
 	var npc := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
-	npc.profile = load("res://data/npcs/casino_staff.tres")
+	npc.profile = WesternBarks.profile("casino_staff")
 	npc.npc_name = dealer
 	npc.npc_id = dealer
 	npc.outfit = "dealer"
@@ -322,6 +325,100 @@ func _outlaw_camp() -> void:
 		m.name = "Spawn%d" % i
 		m.position = Vector3(cos(i * 1.6) * 3.5, 0.1, sin(i * 1.6) * 3.5)
 		camp.add_child(m)
+
+
+## A bounty hideout: camp node in group bounty_camps, a fire, Spawn0-3 markers.
+func _hideout(node_name: String, pos: Vector3, rot := 0.0) -> Node3D:
+	var camp := group(node_name, self, pos, rot)
+	camp.add_to_group("bounty_camps")
+	var fire := OmniLight3D.new()
+	fire.light_color = Color(1.0, 0.55, 0.2)
+	fire.light_energy = 2.5
+	fire.omni_range = 9.0
+	fire.position = Vector3(0, 0.6, 0)
+	camp.add_child(fire)
+	for i in 4:
+		var m := Marker3D.new()
+		m.name = "Spawn%d" % i
+		m.position = Vector3(cos(i * 1.6) * 3.5, 0.1, sin(i * 1.6) * 3.5)
+		camp.add_child(m)
+	return camp
+
+
+## Abandoned silver mine north-west of town: a rock hill with a shaft, rails
+## running out of it, ore carts and the foreman's shack. Bank robbers hide here.
+func _silver_mine() -> void:
+	var mine := _hideout("SilverMine", Vector3(-135, 0, -105), 0.4)
+	var rock := Color(0.58, 0.4, 0.3)
+	_slab("Hill", Vector3(26, 12, 16), Vector3(0, 5.5, -14), rock, mine)
+	_slab("HillLeft", Vector3(12, 8, 12), Vector3(-15, 3.5, -10), rock.darkened(0.1), mine).rotation.y = 0.4
+	_slab("HillRight", Vector3(14, 9, 12), Vector3(14, 4, -11), rock.lightened(0.05), mine).rotation.y = -0.3
+	var shaft := MeshInstance3D.new()  # the dark mouth of the mine
+	var sm := BoxMesh.new()
+	sm.size = Vector3(3.2, 3.4, 0.2)
+	sm.material = ground_material(Color(0.05, 0.04, 0.04))
+	shaft.mesh = sm
+	shaft.position = Vector3(0, 1.7, -5.9)
+	mine.add_child(shaft)
+	for x in [-1.8, 1.8]:  # timber frame
+		place("balconies/post", mine, Vector3(x, 0.72 * 2.5, -5.7), 0.0, Vector3(1.3, 2.5, 1.3))
+	_slab("Lintel", Vector3(4.2, 0.35, 0.4), Vector3(0, 3.6, -5.7), Color(0.35, 0.22, 0.12), mine)
+	for i in 6:
+		place("miscellaneous/rail", mine, Vector3(0, 0.08, -4.5 + i * 3.45), 0.0, Vector3.ONE, false)
+	place("transportation/cart_a", mine, Vector3(0.0, 0.53, 0.5), 0.0)
+	place("transportation/cart_b", mine, Vector3(6, 0.91, 4), 1.1)
+	for p in [Vector3(4, 0, -3), Vector3(4.6, 0, -2), Vector3(-5, 0, 6)]:
+		place("clutter/crate", mine, p, _rng.randf() * TAU)
+	place("clutter/pickaxe", mine, Vector3(-2.5, 0.05, -4.2), 0.7, Vector3.ONE, false)
+	place("clutter/ladder", mine, Vector3(-9, 0, -4.2), 0.0, Vector3.ONE, false)
+	place("clutter/gold_bar", mine, Vector3(4.3, 0.55, -2.6), 0.3, Vector3.ONE, false)
+	place("miscellaneous/water_tank", mine, Vector3(-10, 0, 3))
+	var shack := _building("MineShack", 0.0, 1, 2, 2, 1, "", "walls/small_door_a")
+	shack.reparent(mine, false)
+	shack.position = Vector3(11, 0, 6)
+	shack.rotation.y = -PI / 2
+
+
+## Dry Gulch ranch south of the creek: burned-out house, corral fences, a
+## windmill and a barn. Horse thieves keep their stolen stock here.
+func _ranch() -> void:
+	var ranch := _hideout("DryGulchRanch", Vector3(-30, 0, 135), PI)
+	var house := _building("RanchHouse", 0.0, 1, 3, 2, 1, "", "walls/wall_door_a")
+	house.reparent(ranch, false)
+	house.position = Vector3(-12, 0, -4)
+	house.rotation.y = PI / 2
+	var barn := _building("Barn", 0.0, 1, 3, 3, 2, "signs/sign_c", "walls/wall_door_d")
+	barn.reparent(ranch, false)
+	barn.position = Vector3(12, 0, -10)
+	barn.rotation.y = 0.0
+	for i in 7:  # the corral
+		var a := i * TAU / 7.0
+		place("clutter/fence_a", ranch, Vector3(cos(a) * 7.0, 0, 9 + sin(a) * 7.0), -a + PI / 2)
+	place("miscellaneous/windmill", ranch, Vector3(-4, 0, 16), 1.2)
+	place("clutter/trough_b", ranch, Vector3(2, 0.26, 9), 0.3)
+	place("clutter/hitching_post", ranch, Vector3(-4, 0.55, 2), 0.0)
+	place("transportation/cart_a", ranch, Vector3(5, 0.53, 1), -0.6)
+	place("clutter/wheel_a", ranch, Vector3(-7, 0.0, 3), 0.5)
+	for p in [Vector3(2, 0.5, -2), Vector3(-1, 0.5, -3)]:
+		place("clutter/barrel_a", ranch, p)
+
+
+## Wagon trails from town out to each place, so you can find your way.
+func _trails() -> void:
+	var trail_color := Color(0.68, 0.5, 0.33)
+	for target in [Vector3(-135, 0, -105), Vector3(-30, 0, 135), Vector3(95, 0, -85), Vector3(-62, 0, 20)]:
+		var from := Vector3(-50.0 if target.x < 0 else 50.0, 0, 0)
+		var d: Vector3 = target - from
+		var t := MeshInstance3D.new()  # painted on the ground: no collision, nothing to trip on
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(3.0, d.length())
+		pm.material = ground_material(trail_color)
+		t.mesh = pm
+		t.name = "Trail"
+		add_child(t)
+		t.position = from + d / 2.0 + Vector3(0, 0.012, 0)
+		t.rotation.y = atan2(d.x, d.z)
+	place("signs/small_sign", self, Vector3(-52, 0, 3), PI / 2)
 
 
 # ------------------------------------------------------------------ people
@@ -385,9 +482,10 @@ func _townsfolk() -> void:
 	var root := group("Townsfolk")
 	for t in TOWNSFOLK:
 		var npc := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
-		npc.profile = load("res://data/npcs/%s.tres" % t[1])
+		npc.profile = WesternBarks.profile(t[1])
 		npc.npc_name = t[0]
 		npc.npc_id = String(t[0]).to_snake_case().replace(" ", "_")
+		npc.name = npc.npc_id  # same path on every co-op machine
 		npc.lines = PackedStringArray(t[4].map(func(l: String) -> String: return tr(l)))
 		npc.stay_home = t[2] != "" or t[1] == "police"
 		if t[5] != "":
@@ -460,7 +558,7 @@ func _bar_and_duels() -> void:
 	duel.name = "Duel"
 	add_child(duel)
 	var slim := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
-	slim.profile = load("res://data/npcs/criminal.tres")
+	slim.profile = WesternBarks.profile("criminal")
 	slim.npc_name = "Slim Calloway"
 	slim.npc_id = "slim_calloway"
 	slim.stay_home = true
@@ -521,7 +619,7 @@ func _station() -> void:
 	for px in [-4.5, 4.5]:
 		for pz in [-1.3, 1.3]:
 			place("balconies/post", st, Vector3(px, 0.72 * 2.25, pz), 0.0, Vector3(1, 2.25, 1))
-	place("signs/sign_a", st, Vector3(0, STOREY + 0.2, 1.4), -PI / 2, Vector3.ONE * 0.6, false)
+	place("signs/sign_a", st, Vector3(0, STOREY + 0.2, 1.4), PI / 2, Vector3.ONE * 0.6, false)
 	place("clutter/crate", st, Vector3(6.0, 0.17, 0.3), 0.4)
 	place("clutter/barrel_b", st, Vector3(-6.5, 0.67, 0.4))
 	var bench := place("clutter/chair", st, Vector3(-2.0, 0.78, 0.8), PI)
@@ -560,7 +658,7 @@ func start_robbery(count := 3) -> int:
 	var player := Players.local()
 	for i in count:
 		var npc := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
-		npc.profile = load("res://data/npcs/criminal.tres")
+		npc.profile = WesternBarks.profile("criminal")
 		npc.npc_name = tr("Train robber")
 		npc.npc_id = "train_robber_%d" % i
 		npc.stay_home = true

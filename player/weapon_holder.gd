@@ -576,7 +576,12 @@ func _apply_hit(weapon: WeaponData, collider: Object, pos: Vector3, normal: Vect
 	WeaponFx.impact(get_tree(), pos, normal, health != null, melee)
 	if health:
 		var info := {"position": pos, "direction": dir, "source": player, "weapon": weapon}
-		var dealt := Combat.hit(collider, weapon.damage, info)
+		var dealt := 0
+		if Coop.is_client():  # co-op: the host applies damage, we only show the marker
+			Coop.hit(collider as Node, weapon.damage)
+			dealt = weapon.damage if Combat.can_damage(player, collider as Node) else 0
+		else:
+			dealt = Combat.hit(collider, weapon.damage, info)
 		if dealt > 0:
 			hit_landed.emit(dealt, health.is_dead(), info.get("headshot", false))
 			Sfx.play("hitmarker")

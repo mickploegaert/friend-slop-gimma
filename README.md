@@ -23,7 +23,7 @@ Open `project.godot` in Godot 4.7.2 and press **F5**. The main scene is now `sce
 | J | journal (missions) |
 
 **What's in Red Creek**
-- **Buildings:** sheriff, bank, saloon (2 storeys), hotel, doctor, general store, gunsmith, bounty office, house and stables. They're built from the Low Poly Wild West kit (`assets/models/wild_west`, itch.io, free use) by `world/red_creek/red_creek_town.gd`. Around town: a station and a steam train, a creek, desert and mesas, an outlaw camp, and your own camp.
+- **Buildings:** sheriff, bank, saloon (2 storeys), hotel, doctor, general store, gunsmith, bounty office, house and stables. They're built from the Low Poly Wild West kit (`assets/models/wild_west`, itch.io, free use) by `world/red_creek/red_creek_town.gd`. Around town: a station and a steam train, a creek, desert and mesas, and wagon trails out to an outlaw camp (north-east), the old silver mine (north-west), the burned-out Dry Gulch ranch (south) and your own camp (west). Each outlaw has a fixed hideout, named on their poster.
 - **Bounties:** wanted posters at the bounty office or the sheriff's porch (5 targets). Wear a target down until they surrender, then hogtie them with E or the lasso for the full reward and +honour. Killing them pays 50% and costs honour. Collect your reward at the board. Fame plus honour gives you a title: Drifter → Known Gun → Seasoned Hunter → Hero of Red Creek / Notorious Outlaw.
 - **Saloon:** blackjack (with side bets) and roulette with dealers, Liar's Dice ($25 buy-in, ones are wild, the AI bluffs),
   five-card draw poker, and whiskey ($2: you get a little health back but the view sways).
@@ -34,8 +34,10 @@ Open `project.godot` in Godot 4.7.2 and press **F5**. The main scene is now `sce
 - **Factions & endings:** the law, the outlaws and the railroad keep track of what you do. Once every poster is done, the board shows your ending: Marshal of Red Creek, The Railroad's Gun, or King of the Badlands.
 - **Story:** 6 missions starting with "A Stranger in Red Creek". Missions now have a `region`, so each map only offers its own.
 - **Gunsmith Gus:** revolver, lever-action rifle, shotgun, Bowie knife, ammunition.
+- **Townsfolk talk Western now:** deputies, drifters, shopkeepers, dealers and visitors from back East each have their own English lines (`systems/npc/western_barks.gd`). Palm Bay keeps its old Dutch lines.
+- **Co-op (first step, 2-4 players over LAN or the internet):** one player starts the game with `-- --host`, the others with `-- --join=<host IP>` (port 24873), e.g. `Godot.exe --path . -- --host`. You see each other walk, ride and look around, and your shots land through the host, with friendly fire off. **Not shared yet:** NPCs, bounties, horses and money still run separately on each machine.
 
-Tests for BOUNTY: `third_person_test`, `red_creek_test` (town, bounties, Liar's Dice, horses, duel, lasso, camp, train, story).
+Tests for BOUNTY: `third_person_test`, `red_creek_test` (town, bounties, Liar's Dice, horses, duel, lasso, camp, train, story), and `coop_test`, which needs two processes at once: run it with `host`, then with `client` (see the top of `tests/coop_test.gd`). `tests/screenshot.gd` saves pictures of the town from a real window (no `--headless`).
 
 ## Starten (Palm Bay)
 Open `project.godot` in Godot 4.7.2. Palm Bay: `scenes/main.tscn`.

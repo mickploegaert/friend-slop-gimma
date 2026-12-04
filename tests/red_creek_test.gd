@@ -16,7 +16,8 @@ func _ready() -> void:
 
 	# Town
 	var town: Node = main.get_node("World")
-	check("ten buildings", get_tree().get_nodes_in_group("buildings").size() == 10)
+	check("ten town buildings + mine shack, ranch house, barn", get_tree().get_nodes_in_group("buildings").size() == 13)
+	check("three hideouts (camp, mine, ranch)", get_tree().get_nodes_in_group("bounty_camps").size() == 3)
 	check("player stands on the street", player.is_on_floor() and absf(player.global_position.y) < 0.5, str(player.global_position))
 	check("townsfolk", town.get_node("Townsfolk").get_child_count() >= 10)
 	check("sheriff by id", NpcDirector.find_npc("sheriff_hollis") != null)
@@ -122,6 +123,7 @@ func _ready() -> void:
 	check("accept snake oil", Bounties.accept("snake_oil"))
 	await secs(0.3)
 	var doc: Node3D = Bounties.target
+	check("snake oil doc at the ranch too", doc.global_position.distance_to((town.get_node("DryGulchRanch") as Node3D).global_position) < 8.0)
 	Combat.hit(doc, int(doc.health.max_health * 0.5), {"source": player})
 	player.global_position = doc.global_position + Vector3(0, 0, 8)
 	player.rotation.y = 0.0  # facing -z, towards him
@@ -135,6 +137,8 @@ func _ready() -> void:
 
 	# Bounty: dead, with a gang
 	check("accept horse thief", Bounties.accept("horse_thief") and Bounties.gang.size() == 1)
+	var ranch := town.get_node("DryGulchRanch") as Node3D
+	check("horse thief hides at Dry Gulch ranch", Bounties.target.global_position.distance_to(ranch.global_position) < 8.0)
 	await secs(0.3)
 	Combat.hit(Bounties.target, 9999, {"source": player, "headshot": true})
 	await frames(2)
@@ -175,7 +179,7 @@ func _ready() -> void:
 	check("whistle calls your horse", player.whistle() == horse)
 	await secs(4.0)
 	check("horse comes over", horse.global_position.distance_to(player.global_position) < d0 - 5.0,
-		"%.1f -> %.1f" % [d0, horse.global_position.distance_to(player.global_position)])
+		"%.1f -> %.1f (horse %s, player %s, path %d)" % [d0, horse.global_position.distance_to(player.global_position), horse.global_position, player.global_position, horse._path.size()])
 
 	# Saloon whiskey
 	var sober: float = player.drunk
