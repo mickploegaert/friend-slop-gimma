@@ -61,6 +61,7 @@ func _ready() -> void:
 	_horses()
 	_bar_and_duels()
 	_station()
+	_camp()
 	_navigation()
 
 
@@ -524,3 +525,14 @@ func _station() -> void:
 	train = Train.new()
 	train.name = "Train"
 	add_child(train)
+
+
+var camp: HunterCamp
+
+
+## The hunter's camp on the creek west of town.
+func _camp() -> void:
+	camp = HunterCamp.new()
+	camp.name = "Camp"
+	add_child(camp)
+	camp.position = Vector3(-62, 0, 20)

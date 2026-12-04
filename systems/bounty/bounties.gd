@@ -70,6 +70,7 @@ func claim() -> int:
 		return 0
 	var alive := status == "captured"
 	var paid := active.alive_reward() if alive else active.dead_reward()
+	paid = roundi(paid * (1.0 + HunterCamp.reward_bonus()))  # camp trophy wall
 	Economy.earn(paid, tr("Bounty: %s") % active.target_name, "bounty")
 	Progression.add_reputation(active.fame if alive else active.fame / 2, tr("Bounty brought in"))
 	honor += 1 if alive else -1

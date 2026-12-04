@@ -178,6 +178,17 @@ func _ready() -> void:
 	town.duel.player_shoots()
 	check("faster draw wins double", town.duel.phase == Duel.Phase.DONE and Economy.cash == c1 + 50, str(Economy.cash - c1))
 
+	# Camp upgrades
+	var camp: HunterCamp = town.camp
+	Economy.earn(2000, "test")
+	check("buy bedroll", camp.buy("camp_bedroll") and camp.has_node("Tent"))
+	check("can't buy twice", not camp.buy("camp_bedroll"))
+	player.health.take_damage(50)
+	check("sleep heals", camp.sleep() and player.health.health == player.health.max_health)
+	check("buy ammo crate", camp.buy("camp_ammo") and camp.take_ammo() and not camp.take_ammo())
+	check("trophy wall bonus", camp.buy("camp_trophy") and is_equal_approx(HunterCamp.reward_bonus(), 0.15))
+	check("own horse at camp", camp.buy("camp_hitch") and camp.has_node("CampHorse"))
+
 	# The train
 	var train: Train = town.train
 	train.x = -60.0
