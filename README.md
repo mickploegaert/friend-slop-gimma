@@ -27,6 +27,7 @@ Open `project.godot` in Godot 4.7.2 and press **F5**. The main scene is now `sce
 - **Bounties:** wanted posters at the bounty office or the sheriff's porch (5 targets). Wear a target down until they surrender, then hogtie them with E or the lasso for the full reward and +honour. Killing them pays 50% and costs honour. Collect your reward at the board. Fame plus honour gives you a title: Drifter → Known Gun → Seasoned Hunter → Hero of Red Creek / Notorious Outlaw.
 - **Saloon:** blackjack (with side bets) and roulette with dealers, Liar's Dice ($25 buy-in, ones are wild, the AI bluffs), and whiskey ($2: you get a little health back but the view sways).
 - **Duel:** challenge Slim Calloway on Main Street ($50). Fire only after "DRAW!". Drawing early is a foul.
+- **Train robberies:** every third train that arrives brings outlaws to the station. Stop them all and the railroad pays you.
 - **Horses:** at the stables and the saloon's hitching post, plus one at your camp once you buy the hitching-post upgrade.
 - **Camp (west of town):** a ledger with upgrades: bedroll (sleep and respawn at camp), ammo crate, trophy wall (+15% on bounties), your own horse.
 - **Story:** 6 missions starting with "A Stranger in Red Creek". Missions now have a `region`, so each map only offers its own.

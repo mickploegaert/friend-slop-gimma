@@ -435,7 +435,7 @@ res://
 > - Phase 6 (Red Creek, saloon, townsfolk, built from the Low Poly Wild West kit) is done.
 > - Phase 7 (part): Liar's Dice, whiskey and the quick-draw duel. The `Wagers` service and poker are still open.
 > - Phase 8 (part): horses and the camp. Terrain and regions beyond the desert ring are still open.
-> - Phase 9 (part): station and a shuttle train. Robberies hook into `Train.arrived` and are still open.
+> - Phase 9 (part): station and a shuttle train. Train robberies are in: every third arrival, outlaws hit the station and the railroad pays $120 to stop them.
 > - Phase 10 (part): a 6-mission Red Creek story arc. Factions and endings are still open.
 > - Still open: Phase 4 (NPC component split; NPCs got a western wardrobe instead) and Phase 5b (co-op).
 > - Decided along the way: the MVP weapon scope is revolver + lasso + knife (+ rifle, since the model already existed). Missions carry a `region`. Red Creek is built at runtime from data tables instead of a generated .tscn.

@@ -525,6 +525,10 @@ func _station() -> void:
 	train = Train.new()
 	train.name = "Train"
 	add_child(train)
+	train.arrived.connect(func(_station: String) -> void:
+		_arrivals += 1
+		if _arrivals % 3 == 0:  # every third train draws robbers
+			start_robbery())
 
 
 var camp: HunterCamp
@@ -536,3 +540,48 @@ func _camp() -> void:
 	camp.name = "Camp"
 	add_child(camp)
 	camp.position = Vector3(-62, 0, 20)
+
+
+## Train robbery (GDD Rail Line): outlaws jump the train at the station.
+## Stop them all (dead or tied up) and the railroad pays a reward.
+const ROBBERY_REWARD := 120
+var robbers: Array[Node3D] = []
+var _arrivals := 0
+
+
+func start_robbery(count := 3) -> int:
+	if robbers.any(func(r: Node3D) -> bool: return is_instance_valid(r) and not r.is_dead()):
+		return 0
+	robbers.clear()
+	var player := Players.local()
+	for i in count:
+		var npc := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
+		npc.profile = load("res://data/npcs/criminal.tres")
+		npc.npc_name = tr("Train robber")
+		npc.npc_id = "train_robber_%d" % i
+		npc.stay_home = true
+		npc.respawn_time = 1.0e9
+		npc.lines = PackedStringArray([tr("Nobody move! This is a robbery!")])
+		get_node("Station").add_child(npc)
+		npc.global_position = Vector3(-6.0 + i * 6.0, 0.2, -43.0)
+		npc.combat_override = NpcProfile.Combat.RANGED
+		npc.add_to_group("outlaws")
+		npc.health.died.connect(_on_robber_down)
+		if player:
+			npc.threat = player
+			npc.set_behavior("attack")
+		robbers.append(npc)
+	Notify.push(tr("Train robbery!"), tr("Outlaws are hitting the train at the station. The railroad pays $%d to stop them.") % ROBBERY_REWARD, Notify.EVENT)
+	return count
+
+
+func _on_robber_down(_info: Dictionary) -> void:
+	if robbers.is_empty():
+		return
+	for r in robbers:
+		if is_instance_valid(r) and not r.is_dead():
+			return
+	robbers.clear()
+	Economy.earn(ROBBERY_REWARD, tr("Railroad reward"), "bounty")
+	Progression.add_reputation(8, tr("Stopped a train robbery"))
+	Notify.push(tr("Robbery stopped"), tr("The railroad pays $%d.") % ROBBERY_REWARD, Notify.GOLD)

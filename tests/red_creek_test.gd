@@ -217,6 +217,16 @@ func _ready() -> void:
 	await secs(1.5)
 	check("train stops at the station", train.state == "stopped" and absf(train.x - train.station_x) < 1.0, "%s %.1f" % [train.state, train.x])
 
+	# Train robbery
+	check("robbers jump the train", town.start_robbery() == 3 and town.robbers.size() == 3)
+	await frames(2)
+	check("robbers come for you", town.robbers.all(func(r: Node3D) -> bool: return r.state == "attack" or r.state == "routine" or r.threat == player))
+	var cash_r: int = Economy.cash
+	for r in town.robbers.duplicate():
+		Combat.hit(r, 9999, {"source": player})
+	await frames(2)
+	check("railroad pays for stopping them", Economy.cash == cash_r + town.ROBBERY_REWARD)
+
 	print("RED CREEK TEST: %s" % ("ALL OK" if failures == 0 else "%d FAILED" % failures))
 	get_tree().quit(failures)
 
