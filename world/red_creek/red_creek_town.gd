@@ -295,6 +295,8 @@ func _desert() -> void:
 		var a := _rng.randf() * TAU
 		var r := _rng.randf_range(120.0, 260.0)
 		var size := Vector3(_rng.randf_range(10, 26), _rng.randf_range(5, 16), _rng.randf_range(10, 26))
+		if not _clear_of_places(Vector3(cos(a) * r, 0, sin(a) * r), maxf(size.x, size.z) * 0.85):
+			continue  # would land on a hideout, the camp, a hill or the canyon
 		var mesa := group("Mesa%d" % i, nature, Vector3(cos(a) * r, 0, sin(a) * r), _rng.randf() * TAU)
 		var tiers := 2 + _rng.randi() % 2  # stepped, banded rock: wide base, narrower cap
 		var y := -0.5
@@ -428,6 +430,28 @@ func _trails() -> void:
 		t.position = from + d / 2.0 + Vector3(0, 0.012, 0)
 		t.rotation.y = atan2(d.x, d.z)
 	place("signs/small_sign", self, Vector3(-52, 0, 3), PI / 2)
+
+## Places the random desert (mesas) must keep away from: centre, radius.
+const KEEP_CLEAR := [
+	[Vector3(95, 0, -85), 14.0],  # outlaw camp
+	[Vector3(-135, 0, -105), 30.0],  # silver mine (hill behind it)
+	[Vector3(-30, 0, 135), 28.0],  # Dry Gulch ranch
+	[Vector3(-62, 0, 20), 12.0],  # your camp
+	[Vector3(175, 0, 40), 50.0],  # Blackstone Canyon
+	[Vector3(-215, 0, 10), 66.0],  # Pine Ridge
+]
+
+
+## True if something `radius` big at `p` overlaps no place, hill or trail end.
+func _clear_of_places(p: Vector3, radius: float) -> bool:
+	for c in KEEP_CLEAR:
+		if p.distance_to(c[0]) < radius + float(c[1]):
+			return false
+	for h in HILLS:
+		if p.distance_to(h[0]) < radius + maxf(h[1], h[2]):
+			return false
+	return true
+
 
 # ------------------------------------------------------------------ terrain
 const CANYON := Vector3(175, 0, 40)  ## middle of Blackstone Canyon (runs west-east)
