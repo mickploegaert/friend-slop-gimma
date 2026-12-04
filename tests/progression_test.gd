@@ -56,7 +56,7 @@ func test_setup() -> void:
 func test_contacts_and_locks() -> void:
 	fresh()
 	var err := Businesses.buy("fruit_stand")
-	check("fruit stand locked without Don Ramón contact", err.begins_with("Vereist contact") and Economy.cash == 500, err)
+	check("fruit stand locked without Don Ramón contact", err.begins_with("Requires contact") and Economy.cash == 500, err)
 	check("tiki bar needs level Hustler", Businesses.buy("tiki_bar").contains("Hustler"))
 	check("ramon mission available", "ramon_order" in Missions.available())
 	Missions.accept("ramon_order")

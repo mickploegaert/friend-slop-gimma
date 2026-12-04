@@ -14,6 +14,7 @@ const MAX_ACTIVE := 3
 const REACH_RADIUS := 4.0
 const G := MissionData.Goal
 
+const DONE := "Completed."  ## why_unavailable() for a finished mission (the journal hides it)
 var tracked := ""
 var _data := {}  # id -> MissionData
 var _active := {}  # id -> {progress: int, time_left: float}
@@ -42,7 +43,7 @@ func _process(delta: float) -> void:
 		if a.time_left > 0.0:
 			a.time_left -= delta
 			if a.time_left <= 0.0:
-				fail(id, "De tijd is om.")
+				fail(id, tr("Time's up."))
 	_check -= delta
 	if _check > 0.0:
 		return
@@ -58,7 +59,7 @@ func _process(delta: float) -> void:
 			if p != null and Players.distance_to_nearest(p) <= REACH_RADIUS:  # any player arriving counts
 				if m.goal == G.DELIVER:
 					if not PlayerInventory.remove_item(m.provide_item, m.provide_count):
-						Notify.push("Waar is het pakket?", "Je bent er, maar je hebt %s niet meer." % m.provide_item.display_name, Notify.BAD)
+						Notify.push(tr("Where's the package?"), tr("You made it, but you don't have the %s any more.") % m.provide_item.display_name, Notify.BAD)
 						continue
 				complete(id)
 	_update_beacon(player)
@@ -96,11 +97,11 @@ func why_unavailable(id: String) -> String:
 	if (m.region if m.region != "" else "palm_bay") != current_region():
 		return tr("Not in this part of the world.")
 	if _active.has(id):
-		return "Al bezig."
+		return tr("Already underway.")
 	if _completed.has(id) and not m.repeatable:
-		return "Voltooid."
+		return DONE
 	if m.after_mission != "" and not _completed.has(m.after_mission):
-		return "Eerst: %s" % _data[m.after_mission].title
+		return tr("First: %s") % _data[m.after_mission].title
 	return Progression.meets(m.min_level, m.contact, m.required_unlock)
 
 
@@ -110,7 +111,7 @@ func current_region() -> String:
 	return String(r.get("region_id")) if r and r.get("region_id") else "palm_bay"
 
 
-## Missions you can start now (journal "Beschikbaar").
+## Missions you can start now (journal "Available").
 func available() -> Array:
 	return _data.keys().filter(func(id: String) -> bool: return why_unavailable(id) == "")
 
@@ -142,19 +143,19 @@ func progress_text(id: String) -> String:
 		G.BRING:
 			t = "%s: %d/%d" % [m.item.display_name, progress(id), m.count]
 			if progress(id) >= m.count:
-				t += " — breng ze naar %s" % _npc_label(m.target)
+				t += tr(" — bring them to %s") % _npc_label(m.target)
 		G.CASINO_WINS:
-			t = "Gewonnen: %d/%d" % [progress(id), m.count]
+			t = tr("Won: %d/%d") % [progress(id), m.count]
 		G.KNOCKOUT:
-			t = "Uitgeschakeld: %d/%d" % [progress(id), m.count]
+			t = tr("Knocked out: %d/%d") % [progress(id), m.count]
 		G.OWN_BUSINESSES:
-			t = "Zaken: %d/%d" % [progress(id), m.count]
+			t = tr("Businesses: %d/%d") % [progress(id), m.count]
 		G.DELIVER:
-			t = "Lever %s af" % m.provide_item.display_name
+			t = tr("Deliver the %s") % m.provide_item.display_name
 		G.TALK:
-			t = "Praat met %s" % _npc_label(m.target)
+			t = tr("Talk to %s") % _npc_label(m.target)
 		G.REACH:
-			t = "Ga naar de gemarkeerde plek"
+			t = tr("Go to the marked spot")
 	return t
 
 
@@ -181,12 +182,12 @@ func target_position(id: String):
 
 func accept(id: String) -> String:
 	if not _data.has(id):
-		return "Onbekende missie."
+		return tr("Unknown mission.")
 	var why := why_unavailable(id)
 	if why != "":
 		return why
 	if _active.size() >= MAX_ACTIVE:
-		return "Je hebt al %d missies lopen." % MAX_ACTIVE
+		return tr("You already have %d missions going.") % MAX_ACTIVE
 	var m: MissionData = _data[id]
 	if m.provide_item:
 		if not PlayerInventory.can_add(m.provide_item, m.provide_count):
@@ -195,7 +196,7 @@ func accept(id: String) -> String:
 	_active[id] = {"progress": 0, "time_left": m.time_limit}
 	if tracked == "" or not _active.has(tracked):
 		tracked = id
-	Notify.push("Missie gestart: %s" % m.title, m.objective, m.kind_color())
+	Notify.push(tr("Mission started: %s") % m.title, m.objective, m.kind_color())
 	Sfx.play("notify")
 	mission_accepted.emit(id)
 	changed.emit()
@@ -206,8 +207,8 @@ func abandon(id: String) -> void:
 	if not _active.has(id):
 		return
 	_cleanup(id)
-	Notify.push("Missie gestopt", _data[id].title, Notify.BAD)
-	mission_failed.emit(id, "Gestopt.")
+	Notify.push(tr("Mission dropped"), _data[id].title, Notify.BAD)
+	mission_failed.emit(id, tr("Dropped."))
 	changed.emit()
 
 
@@ -215,7 +216,7 @@ func fail(id: String, reason: String) -> void:
 	if not _active.has(id):
 		return
 	_cleanup(id)
-	Notify.push("Missie mislukt: %s" % _data[id].title, reason, Notify.BAD)
+	Notify.push(tr("Mission failed: %s") % _data[id].title, reason, Notify.BAD)
 	Sfx.play("fail")
 	mission_failed.emit(id, reason)
 	changed.emit()
@@ -228,7 +229,7 @@ func complete(id: String) -> void:
 	_active.erase(id)
 	_completed[id] = times_completed(id) + 1
 	if m.reward_cash > 0:
-		Economy.earn(m.reward_cash, "Missie: %s" % m.title, "mission_" + id)
+		Economy.earn(m.reward_cash, "Mission: %s" % m.title, "mission_" + id)
 	if m.reward_item:
 		PlayerInventory.add_item(m.reward_item, 1)
 	Progression.add_reputation(m.reward_reputation)
@@ -240,8 +241,8 @@ func complete(id: String) -> void:
 	Progression.add_stat("missions_done")
 	var reward := Economy.format_money(m.reward_cash) if m.reward_cash > 0 else ""
 	if m.reward_reputation > 0:
-		reward += ("  " if reward != "" else "") + "+%d reputatie" % m.reward_reputation
-	Notify.push("MISSIE VOLTOOID: %s" % m.title, reward, Notify.GOLD)
+		reward += ("  " if reward != "" else "") + tr("+%d reputation") % m.reward_reputation
+	Notify.push(tr("MISSION COMPLETE: %s") % m.title, reward, Notify.GOLD)
 	Sfx.play("mission")
 	if tracked == id:
 		tracked = _active.keys()[0] if not _active.is_empty() else ""
@@ -263,26 +264,26 @@ func on_talk(npc: Node) -> String:
 			continue
 		if m.goal == G.TALK:
 			complete(id)
-			return "Ah, daar ben je. Goed. Hier, voor de moeite."
+			return tr("Ah, there you are. Good. Here, for your trouble.")
 		if m.goal == G.BRING:
 			var have := PlayerInventory.count(m.item)
 			if have < m.count:
-				return "Ik wacht nog op %d× %s. Je hebt er %d." % [m.count, m.item.display_name, have]
+				return tr("Still waiting on %d× %s. You have %d.") % [m.count, m.item.display_name, have]
 			PlayerInventory.remove_item(m.item, m.count)
 			complete(id)
-			return "¡Perfecto! Precies wat ik nodig had."
+			return tr("Perfect! Just what I needed.")
 	return ""
 
 
-## For the interaction prompt: "Kokosnoten afgeven" etc.
+## For the interaction prompt: "Hand over Coconut" etc.
 func talk_prompt(npc: Node) -> String:
 	for id in _active.keys():
 		var m: MissionData = _data[id]
 		if m.target == _id_of(npc):
 			if m.goal == G.BRING:
-				return "%s afgeven (%d/%d)" % [m.item.display_name, progress(id), m.count]
+				return tr("Hand over %s (%d/%d)") % [m.item.display_name, progress(id), m.count]
 			if m.goal == G.TALK:
-				return "Praten (missie)"
+				return tr("Talk (mission)")
 	return ""
 
 

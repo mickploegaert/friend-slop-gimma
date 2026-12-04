@@ -53,18 +53,18 @@ func test_catalogue() -> void:
 func test_availability() -> void:
 	var av := Missions.available()
 	check("starter missions offered", "tito_coconuts" in av and "pepe_vision" in av and "esteban_luck" in av and "own_boss" in av)
-	check("chain: express parcel after Tito", not "express_parcel" in av and Missions.why_unavailable("express_parcel").begins_with("Eerst"))
+	check("chain: express parcel after Tito", not "express_parcel" in av and Missions.why_unavailable("express_parcel").begins_with("First"))
 	check("contact-gated: El Topo's crate", Missions.why_unavailable("topo_crate").contains("El Topo"))
 	check("level-gated: high roller", Missions.why_unavailable("high_roller").contains("Established"))
 	check("accept", Missions.accept("tito_coconuts") == "" and Missions.is_active("tito_coconuts") and Missions.tracked == "tito_coconuts")
 	check("no double accept", Missions.accept("tito_coconuts") != "")
 	Missions.accept("pepe_vision")
 	Missions.accept("gerrit_snack")
-	check("max 3 active", Missions.accept("lupe_wallet").begins_with("Je hebt al 3"))
+	check("max 3 active", Missions.accept("lupe_wallet").begins_with("You already have 3"))
 	Missions.abandon("gerrit_snack")
 	check("abandon frees a slot", not Missions.is_active("gerrit_snack") and Missions.accept("lupe_wallet") == "")
 	Missions.abandon("pepe_vision")
-	check("notification on start", notes.history.any(func(n: Dictionary) -> bool: return n.title.begins_with("Missie gestart")))
+	check("notification on start", notes.history.any(func(n: Dictionary) -> bool: return n.title.begins_with("Mission started")))
 
 
 func test_trade_and_request() -> void:
@@ -73,7 +73,7 @@ func test_trade_and_request() -> void:
 	inv.add_item(ItemData.find("coconut"), 4)
 	check("progress follows the inventory (4/6)", Missions.progress("tito_coconuts") == 4 and Missions.progress_text("tito_coconuts").begins_with("Coconut: 4/6"),
 		Missions.progress_text("tito_coconuts"))
-	check("NPC prompt shows the hand-in", talk.get_prompt().contains("afgeven (4/6)"), talk.get_prompt())
+	check("NPC prompt shows the hand-in", talk.get_prompt().begins_with("Hand over") and talk.get_prompt().contains("(4/6)"), talk.get_prompt())
 	talk.interact(interactor)
 	check("not enough: NPC says what's missing", Missions.is_active("tito_coconuts") and messages.back().contains("6"), messages.back())
 	inv.add_item(ItemData.find("coconut"), 3)
@@ -82,8 +82,8 @@ func test_trade_and_request() -> void:
 	talk.interact(interactor)
 	check("TRADE done: 6 coconuts handed over", not Missions.is_active("tito_coconuts") and inv.count(ItemData.find("coconut")) == 1)
 	check("reward: cash, reputation, contact", Economy.cash == cash + 60 and Progression.reputation == rep + 4 and Progression.has_contact("tito"))
-	check("completion notification", notes.history.back().title.begins_with("MISSIE VOLTOOID") or notes.history.any(
-		func(n: Dictionary) -> bool: return n.title == "MISSIE VOLTOOID: Kokosnoten voor Tito"))
+	check("completion notification", notes.history.back().title.begins_with("MISSION COMPLETE") or notes.history.any(
+		func(n: Dictionary) -> bool: return n.title == "MISSION COMPLETE: Kokosnoten voor Tito"))
 	check("tracking moves to the next active mission", Missions.tracked == "lupe_wallet")
 	# REQUEST: Lupe's wallet, picked up from the bench next to her
 	var wallet: Node = main.get_node("World/Interactables/PickupWallet")
@@ -119,7 +119,7 @@ func test_time_limit() -> void:
 	var failed := []
 	Missions.mission_failed.connect(func(id: String, r: String) -> void: failed.append([id, r]), CONNECT_ONE_SHOT)
 	await secs(0.6)
-	check("time limit fails the mission", not Missions.is_active("express_parcel") and failed.size() == 1 and failed[0][1].contains("tijd"))
+	check("time limit fails the mission", not Missions.is_active("express_parcel") and failed.size() == 1 and failed[0][1].contains("Time"))
 	check("failed: package taken back, no reward", inv.count(ItemData.find("parcel")) == 0 and Missions.times_completed("express_parcel") == 1)
 
 
@@ -147,7 +147,7 @@ func test_combat() -> void:
 	check("COMBAT done: Manny knocked out", Missions.times_completed("ruiz_manny") == 1 and Economy.cash == cash + 350 and Progression.has_contact("ruiz"))
 	Missions.accept("gang_war")
 	chucho.health.take_damage(1000, {"source": player})
-	check("progress counts per profile (1/3)", Missions.progress("gang_war") == 1 and Missions.progress_text("gang_war") == "Uitgeschakeld: 1/3")
+	check("progress counts per profile (1/3)", Missions.progress("gang_war") == 1 and Missions.progress_text("gang_war") == "Knocked out: 1/3")
 	Missions.abandon("gang_war")
 	manny.respawn()
 	chucho.respawn()
@@ -167,7 +167,7 @@ func test_discovery() -> void:
 func test_talk_and_business() -> void:
 	check("Lupe's message unlocked by her wallet", Missions.accept("lupe_message") == "")
 	var pepe: Node = npcs.get_node("Pepe")
-	check("talk prompt", Interactable.find_on(pepe).get_prompt() == "Praten (missie)")
+	check("talk prompt", Interactable.find_on(pepe).get_prompt() == "Talk (mission)")
 	Interactable.find_on(pepe).interact(interactor)
 	check("TALK done", Missions.times_completed("lupe_message") == 1)
 	Missions.accept("own_boss")

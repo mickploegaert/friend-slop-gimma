@@ -151,7 +151,7 @@ func _refresh_detail() -> void:
 		buttons.add_child(button("Stoppen", func() -> void: Missions.abandon(selected), &"PinkButton"))
 	else:
 		var why := Missions.why_unavailable(selected)
-		if why != "" and why != "Voltooid.":
+		if why != "" and why != Missions.DONE:
 			_detail.add_child(label("🔒 " + why, 16, &"", Color(1, 0.55, 0.45)))
 		buttons.add_child(button(tr("Accept"), _accept, &"GoldButton", why != ""))
 
