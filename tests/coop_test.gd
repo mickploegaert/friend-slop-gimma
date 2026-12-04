@@ -96,7 +96,18 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 	await _wait_until(func() -> bool: return not me.dead, 10.0)
 	check("partner picked us up", not me.dead and me.health.health > 0)
 	check("still where we fell (not respawned)", me.global_position.distance_to(fell_at) < 1.0)
-	await get_tree().create_timer(2.0).timeout
+	# Liar's Dice together: the partner walks to the table, we sit down and deal them in.
+	var table: DiceTable = main.find_child("LiarsDiceTable", true, false)
+	await _wait_until(func() -> bool: return partner.global_position.distance_to(table.global_position) < DiceTable.SEAT_RANGE, 15.0)
+	get_tree().root.set_meta("instant_ai", true)
+	check("we sit down at the dice table", table.sit_down())
+	check("partner dealt in", table.remote_seats.size() == 1 and table.pot() == 100)
+	await get_tree().create_timer(1.0).timeout
+	check("our opening bid", table.player_bid(1, 2))
+	await _wait_until(func() -> bool: return table.game != null and table.game.bid_quantity >= 2, 10.0)
+	check("the partner's bid reached our game", table.game != null and table.game.bid_quantity >= 2)
+	table.leave()
+	await get_tree().create_timer(3.0).timeout
 
 
 func _client(main: Node, me: CharacterBody3D) -> void:
@@ -159,7 +170,20 @@ func _client(main: Node, me: CharacterBody3D) -> void:
 	revive.action.call(null)
 	await _wait_until(func() -> bool: return not revive.enabled, 6.0)
 	check("host stands again on our screen", not revive.enabled)
-	await get_tree().create_timer(1.0).timeout
+	# Liar's Dice together: stand at the table and wait to be dealt in.
+	var table: DiceTable = main.find_child("LiarsDiceTable", true, false)
+	if biscuit and biscuit.rider == me:
+		biscuit.dismount()
+	me.global_position = table.global_position + Vector3(1.6, 0.2, 0)
+	me.reset_physics_interpolation()
+	await _wait_until(func() -> bool: return table._remote and table.game != null, 20.0)
+	check("dealt in at the host's dice table", table._remote and table.game != null and table.game.names.size() == 4)
+	await _wait_until(func() -> bool: return table.game != null and table.game.turn == 0 and table.game.bidder >= 0, 10.0)
+	check("our five dice, our turn", table.game != null and table.game.dice[0].size() == 5 and table.game.turn == 0)
+	if table.game:
+		check("we raise the bid", table.player_bid(table.game.bid_quantity + 1, 2))
+	await _wait_until(func() -> bool: return not table._remote, 15.0)
+	check("host left: our game closes too", not table._remote and table.game == null)
 
 
 func _wait_until(cond: Callable, timeout: float) -> void:
