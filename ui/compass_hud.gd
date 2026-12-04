@@ -18,7 +18,7 @@ var heading := 0.0  ## degrees, 0 = north (-z), 90 = east (+x)
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_CENTER_TOP)
-	custom_minimum_size = Vector2(W, H + 18)
+	custom_minimum_size = Vector2(W, H + 30)
 	size = custom_minimum_size
 	position = Vector2(-W / 2.0, 10)
 	Bounties.lead_changed.connect(queue_redraw)
@@ -30,7 +30,9 @@ func _process(_delta: float) -> void:
 		return
 	var fwd := -cam.global_basis.z
 	var h := rad_to_deg(atan2(fwd.x, -fwd.z))
-	if absf(wrapf(h - heading, -180.0, 180.0)) > 0.2 or Bounties.lead != Vector3.INF:
+	var me := Players.local()
+	var riding: bool = me != null and me.get("mount") != null
+	if absf(wrapf(h - heading, -180.0, 180.0)) > 0.2 or Bounties.lead != Vector3.INF or riding:
 		heading = h
 		queue_redraw()
 
@@ -66,6 +68,12 @@ func _draw() -> void:
 				Color(1, 0.45, 0.35) if label == "N" else Color(0.95, 0.9, 0.8))
 	draw_line(Vector2(W / 2.0, 0), Vector2(W / 2.0, 6), Color.WHITE, 2.0)
 	var me := Players.local()
+	var horse: Node3D = me.get("mount") if me else null
+	if horse and "stamina" in horse:  # riding: the horse's wind under the compass
+		var bw := 120.0
+		var y := H + 22.0
+		draw_rect(Rect2(W / 2.0 - bw / 2.0, y, bw, 5), Color(0, 0, 0, 0.5))
+		draw_rect(Rect2(W / 2.0 - bw / 2.0, y, bw * horse.stamina, 5), Color(0.9, 0.35, 0.25) if horse.blown else Color(0.85, 0.75, 0.5))
 	if Bounties.lead == Vector3.INF or me == null:
 		return
 	var b := bearing(me.global_position, Bounties.lead)

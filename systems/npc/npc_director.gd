@@ -20,6 +20,11 @@ func report(kind: String, position: Vector3, instigator: Node3D, radius: float) 
 	for npc in get_tree().get_nodes_in_group("npcs"):
 		if npc != instigator and npc.global_position.distance_squared_to(position) <= r2:
 			npc.perceive(event)
+	if kind == "gunshot":  # horses shy at bangs close by (a blast carries further)
+		var blast := radius >= 50.0
+		for h in get_tree().get_nodes_in_group("horses"):
+			if h.has_method("spook") and h.global_position.distance_to(position) <= (25.0 if blast else 15.0):
+				h.spook(position, blast)
 
 
 ## Sends the nearest available responders to `position`. Returns how many came.

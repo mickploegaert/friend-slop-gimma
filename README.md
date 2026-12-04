@@ -32,7 +32,7 @@ Open `project.godot` in Godot 4.7.2 and press **F5**. The main scene is now `sce
 - **Kitty's rumours:** the tip jar on the bar ($5). With a bounty out, Kitty tells you roughly where your target is (direction and distance); otherwise you get town gossip. In co-op your partners hear the tip too.
 - **Duel:** challenge Slim Calloway on Main Street ($50). Fire only after "DRAW!". Drawing early is a foul.
 - **Train robberies:** every third train that arrives brings outlaws to the station. Stop them all and the railroad pays you.
-- **Horses:** at the stables and the saloon's hitching post, plus one at your camp once you buy the hitching-post upgrade.
+- **Horses:** at the stables and the saloon's hitching post, plus one at your camp once you buy the hitching-post upgrade. A gallop lasts about 12 seconds before the horse is blown (the bar under the compass shows its wind); it only trots until it has caught its breath. Horses shy at gunshots, and a close blast makes a ridden one rear.
 - **Camp (west of town):** a ledger with upgrades: bedroll (sleep and respawn at camp), ammo crate, trophy wall (+15% on bounties), your own horse.
 - **Factions & endings:** the law, the outlaws and the railroad keep track of what you do. Once every poster is done, the board shows your ending: Marshal of Red Creek, The Railroad's Gun, or King of the Badlands.
 - **Story:** 6 missions starting with "A Stranger in Red Creek". Missions now have a `region`, so each map only offers its own.

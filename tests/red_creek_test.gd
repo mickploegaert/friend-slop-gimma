@@ -206,6 +206,18 @@ func _ready() -> void:
 	Input.action_release("move_forward")
 	var ridden := horse.global_position.distance_to(start)
 	check("gallops forward", ridden > 8.0, "%.1f m" % ridden)
+	check("galloping costs wind", horse.stamina < 1.0)
+	horse.stamina = 0.05  # nearly blown: keep galloping
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	await secs(1.5)
+	check("a blown horse only trots", horse.blown and horse.speed() <= horse.trot_speed + 0.1, "%.1f" % horse.speed())
+	Input.action_release("sprint")
+	Input.action_release("move_forward")
+	await secs(1.0)
+	check("catches its breath standing", horse.stamina > 0.1)
+	horse.stamina = 1.0
+	horse.blown = false
 	check("rider stays in the saddle", player.global_position.distance_to(horse.global_position + Vector3(0, 0.8, 0)) < 0.6)
 	var ev := InputEventAction.new()
 	ev.action = "interact"
@@ -221,6 +233,13 @@ func _ready() -> void:
 	await secs(4.0)
 	check("horse comes over", horse.global_position.distance_to(player.global_position) < d0 - 5.0,
 		"%.1f -> %.1f (horse %s, player %s, path %d)" % [d0, horse.global_position.distance_to(player.global_position), horse.global_position, player.global_position, horse._path.size()])
+	horse._called_to = null
+	await secs(0.3)
+	var hp0 := horse.global_position
+	NpcDirector.report("gunshot", hp0 + Vector3(4, 0, 0), player, 35.0)
+	await secs(1.2)
+	check("a riderless horse shies away from a shot", horse.global_position.distance_to(hp0 + Vector3(4, 0, 0)) > 4.0 + 2.0,
+		"%.1f" % horse.global_position.distance_to(hp0 + Vector3(4, 0, 0)))
 
 	# Saloon whiskey
 	var sober: float = player.drunk

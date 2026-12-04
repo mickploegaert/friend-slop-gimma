@@ -34,6 +34,15 @@ var _called_time := 0.0
 var _path: PackedVector3Array = []
 var _repath := 0.0
 var puppet := false  ## co-op: someone on another machine rides this horse; Coop moves it
+## Stamina (GDD: speed, stamina, control): a gallop drains it in about 12 s;
+## a blown horse won't gallop again until it has its breath back (35%).
+const GALLOP_SECONDS := 12.0
+const BREATH_BACK := 0.35
+var stamina := 1.0
+var blown := false
+var _rear := 0.0  ## seconds left rearing (spooked under a rider)
+var _shy := 0.0  ## seconds left shying away (spooked, riderless)
+var _shy_dir := Vector3.ZERO
 var puppet_speed := 0.0
 
 
@@ -117,7 +126,7 @@ func _physics_process(delta: float) -> void:
 		var input: PlayerInput = rider.input
 		var move: Vector2 = rider.get_move_input()
 		if move.y < -0.1:
-			target_speed = gallop_speed if input.held("sprint") else trot_speed
+			target_speed = gallop_speed if input.held("sprint") and not blown else trot_speed
 		elif move.y > 0.1:
 			target_speed = -walk_speed * 0.6
 		if absf(move.x) > 0.1 and move.y >= -0.1 and move.y <= 0.1:
@@ -127,6 +136,10 @@ func _physics_process(delta: float) -> void:
 		steer = clampf(wrapf(want + PI - rotation.y, -PI, PI), -1.0, 1.0) if target_speed > 0.0 else -move.x
 		if input.pressed("jump") and is_on_floor():
 			velocity.y = jump_velocity
+	elif _shy > 0.0:  # spooked: trot off away from the bang
+		_shy -= delta
+		target_speed = trot_speed
+		steer = clampf(wrapf(atan2(_shy_dir.x, _shy_dir.z) - rotation.y, -PI, PI), -1.0, 1.0)
 	elif _called_to is Node3D and is_instance_valid(_called_to):
 		var goal: Vector3 = (_called_to as Node3D).global_position
 		_repath -= delta
@@ -159,6 +172,11 @@ func _physics_process(delta: float) -> void:
 				steer = 1.0
 		else:
 			_called_to = null
+	if _rear > 0.0:  # up on its hind legs: nobody's going anywhere
+		_rear -= delta
+		target_speed = 0.0
+		steer = 0.0
+	_breathe(delta)
 	rotation.y += steer * turn_speed * delta * clampf(0.4 + absf(_gait) / trot_speed, 0.4, 1.2)
 	_gait = move_toward(_gait, target_speed, (9.0 if target_speed != 0.0 else 12.0) * delta)
 	var fwd := global_basis.z * _gait
@@ -180,6 +198,38 @@ func _process(_delta: float) -> void:
 
 func speed() -> float:
 	return absf(_gait)
+
+
+func _breathe(delta: float) -> void:
+	if _gait > trot_speed + 0.5:
+		stamina = maxf(0.0, stamina - delta / GALLOP_SECONDS)
+		if stamina <= 0.0 and not blown:
+			blown = true
+			if rider and rider.has_method("notify"):
+				rider.notify(tr("%s is blown. Ease off a moment.") % horse_name)
+			elif rider:
+				Notify.push(horse_name, tr("%s is blown. Ease off a moment.") % horse_name, Notify.INFO)
+	else:
+		stamina = minf(1.0, stamina + delta / (6.0 if _gait < walk_speed + 0.5 else 10.0))
+		if blown and stamina >= BREATH_BACK:
+			blown = false
+
+
+## A gunshot or a blast nearby (NpcDirector.report). Riderless: shies away for
+## a couple of seconds. Ridden: a close explosion makes it rear.
+func spook(from: Vector3, explosion: bool) -> void:
+	if puppet:
+		return
+	var away := global_position - from
+	away.y = 0.0
+	if rider:
+		if explosion and away.length() < 12.0 and _rear <= 0.0:
+			_rear = 0.9
+			if rider.has_method("shake"):
+				rider.shake(0.3)
+		return
+	_shy = randf_range(1.5, 2.5)
+	_shy_dir = away.normalized() if away.length() > 0.1 else -global_basis.z
 
 
 # ------------------------------------------------------------------ model
@@ -251,4 +301,5 @@ func _animate(delta: float) -> void:
 		_legs[i].rotation.x = sin(_phase * 2.0 + offset) * amp
 	_body.position.y = absf(sin(_phase * 2.0)) * 0.06 * clampf(sp / trot_speed, 0.0, 1.5)
 	_head.rotation.x = sin(_phase * 2.0) * 0.08 * clampf(sp / walk_speed, 0.0, 1.0) + (0.25 if sp < 0.2 else 0.0)
-	_body.rotation.x = lerpf(_body.rotation.x, -0.25 if not is_on_floor() else 0.0, 1.0 - exp(-8.0 * delta))
+	var pitch := -0.55 if _rear > 0.0 else (-0.25 if not is_on_floor() else 0.0)
+	_body.rotation.x = lerpf(_body.rotation.x, pitch, 1.0 - exp(-8.0 * delta))
