@@ -83,14 +83,29 @@ func _ready() -> void:
 	check("claim pays full", Bounties.claim() == 150 and Economy.cash == before + 150 and Progression.reputation > fame)
 	check("honour up", Bounties.honor == 1 and Bounties.completed.get("card_shark") == "alive")
 
+	# Lasso: catch a hurt bounty target alive
+	check("accept snake oil", Bounties.accept("snake_oil"))
+	await secs(0.3)
+	var doc: Node3D = Bounties.target
+	Combat.hit(doc, int(doc.health.max_health * 0.5), {"source": player})
+	player.global_position = doc.global_position + Vector3(0, 0, 8)
+	player.rotation.y = 0.0  # facing -z, towards him
+	player.reset_physics_interpolation()
+	await frames(3)
+	player.pitch = atan2(doc.global_position.y + 1.1 - player.aim_origin().y, 8.0)
+	await frames(2)
+	var lasso: Lasso = player.get_node("Lasso")
+	check("lasso catches the outlaw", lasso.throw() == doc and Bounties.status == "captured")
+	check("lassoed bounty pays", Bounties.claim() == 90)
+
 	# Bounty: dead, with a gang
 	check("accept horse thief", Bounties.accept("horse_thief") and Bounties.gang.size() == 1)
 	await secs(0.3)
 	Combat.hit(Bounties.target, 9999, {"source": player, "headshot": true})
 	await frames(2)
 	check("killed", Bounties.status == "killed")
-	check("dead pays half", Bounties.claim() == 110 and Bounties.honor == 0)
-	check("finished posters are gone", Bounties.available().size() == 3)
+	check("dead pays half", Bounties.claim() == 110 and Bounties.honor == 1)  # +1 +1 alive, -1 dead
+	check("finished posters are gone", Bounties.available().size() == 2)
 	check("title", Bounties.title() != "")
 
 	# Horses

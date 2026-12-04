@@ -1,10 +1,11 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://player/interactor.gd" id="2_interactor"]
 [ext_resource type="Script" path="res://systems/combat/health.gd" id="3_health"]
 [ext_resource type="Script" path="res://player/weapon_holder.gd" id="4_weapons"]
 [ext_resource type="Script" path="res://player/player_input.gd" id="5_input"]
+[ext_resource type="Script" path="res://player/lasso.gd" id="6_lasso"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -41,3 +42,6 @@ script = ExtResource("5_input")
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("3_health")
+
+[node name="Lasso" type="Node3D" parent="."]
+script = ExtResource("6_lasso")
