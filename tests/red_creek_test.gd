@@ -12,6 +12,7 @@ func _ready() -> void:
 	var main: Node = load("res://scenes/red_creek_main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	var player: CharacterBody3D = main.get_node("Player")
+	Bounties.travel_chance = 0.0  # posters below expect the outlaw at the hideout; travel has its own check
 	await secs(1.5)
 
 	# Town
@@ -292,6 +293,37 @@ func _ready() -> void:
 	Bounties.honor = 2
 	Factions.change(Factions.RAILROAD, 50)
 	check("railroad loyalty leads to the baron ending", Factions.ending() == "baron")
+
+	# Travel: the train robber is still riding out to Blackstone Canyon
+	if Bounties.active:
+		Bounties.abandon()
+	player.global_position = Vector3(0, 0.3, 10)
+	player.reset_physics_interpolation()
+	Bounties.travel_chance = 1.0
+	check("accept train robber (on the move)", Bounties.accept("train_robber") and Bounties.on_the_move() and Bounties.target.state == "travel",
+		"%s %s" % [Bounties.target.state if Bounties.target else "-", Bounties.on_the_move()])
+	var rider: Node3D = Bounties.target
+	var leg: Vector3 = rider.route[0]
+	var leg_d: float = rider.global_position.distance_to(leg)
+	check("rumour: still on the trail", town.rumour_text().contains("rode out") and town.rumour_text().contains("Blackstone Canyon"), town.rumour_text())
+	await secs(3.0)
+	check("travelling along the trail", rider.global_position.distance_to(leg) < leg_d - 1.5 and rider.state == "travel",
+		"%.1f -> %.1f" % [leg_d, rider.global_position.distance_to(leg)])
+	rider.speed_mult = 8.0  # ride the rest of the way fast: it must get there without the stuck-hop
+	rider.steer_to(rider.route[rider.route_index], true)
+	var t1 := Time.get_ticks_msec()
+	var last: Vector3 = rider.global_position
+	var hops := 0
+	while Bounties.on_the_move() and Time.get_ticks_msec() - t1 < 25000:
+		await frames(2)
+		if rider.global_position.distance_to(last) > 4.0:
+			hops += 1
+		last = rider.global_position
+	check("rides the whole trail into the canyon (no stuck-hops)", not Bounties.on_the_move() and hops == 0, "hops=%d at %s" % [hops, rider.global_position])
+	await secs(0.5)
+	check("arrived: holds up at the hideout", not Bounties.on_the_move() and rider.state != "travel" and rider.global_position.distance_to(rider.home) < 2.0, rider.state)
+	Bounties.abandon()
+	Bounties.travel_chance = 0.0
 
 	# Cover: a hurt gunfighter ducks behind a crate (test deck far above the map)
 	var deck := StaticBody3D.new()

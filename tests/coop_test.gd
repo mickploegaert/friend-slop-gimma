@@ -70,6 +70,7 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 		"%d -> %d" % [dep_before, dep_health.health])
 	check("friendly fire blocked", me.health.health == my_before)
 	# A bounty: the gang spawns here and on the client; the reward reaches the client.
+	Bounties.travel_chance = 0.0
 	check("host takes the card shark poster", Bounties.accept("card_shark"))
 	await get_tree().create_timer(2.0).timeout
 	Combat.hit(Bounties.target, 9999, {"source": me})

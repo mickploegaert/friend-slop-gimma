@@ -16,6 +16,8 @@ signal claimed(bounty: BountyData, alive: bool, paid: int)
 
 const DIR := "res://data/bounties/"
 const SURRENDER_HEALTH := 0.3
+const HIDEOUT_NAMES := {"SilverMine": "the old silver mine", "DryGulchRanch": "the Dry Gulch ranch",
+	"OutlawCamp": "the outlaw camp", "BlackstoneCanyon": "Blackstone Canyon"}
 
 var posters: Array[BountyData] = []
 var active: BountyData
@@ -23,6 +25,7 @@ var status := ""
 var target: Node3D
 var gang: Array[Node3D] = []
 var completed: Dictionary = {}  ## id -> "alive" / "dead"
+var travel_chance := 0.35  ## a target may still be on the trail out to the hideout (tests set 0 / 1)
 var honor := 0  ## + brought in alive, - killed; names the 500 fame tier Hero or Outlaw
 
 
@@ -59,7 +62,10 @@ func accept(id: String) -> bool:
 	target = _spawn_outlaw(camp, b, b.target_name, 0, true)
 	for i in range(1, mini(b.danger, 4)):
 		gang.append(_spawn_outlaw(camp, b, tr("%s's gang") % b.target_name, i, false))
-	Notify.push(tr("Bounty accepted"), tr("%s - last seen %s") % [b.target_name, b.hint], Notify.INFO)
+	if randf() < travel_chance and _send_on_the_trail(target, camp):
+		Notify.push(tr("Bounty accepted"), tr("%s - riding out to %s right now. Catch them on the trail!") % [b.target_name, destination()], Notify.INFO)
+	else:
+		Notify.push(tr("Bounty accepted"), tr("%s - last seen %s") % [b.target_name, b.hint], Notify.INFO)
 	changed.emit()
 	return true
 
@@ -175,7 +181,35 @@ func load_data(d: Dictionary) -> void:
 	honor = int(d.get("honor", 0))
 
 
+## True while the target is still out on the trail ("travel").
+func on_the_move() -> bool:
+	return is_instance_valid(target) and target.route_index < target.route.size() and target.route.size() > 0
+
+
+## Where the active target is headed / holed up ("the old silver mine").
+func destination() -> String:
+	return tr(HIDEOUT_NAMES.get(active.hideout, "their hideout")) if active else ""
+
+
 # ------------------------------------------------------------------ internals
+## Puts the target on the trail from town towards its camp: it starts a stretch
+## out of town and travels the rest (Phase 4 "travel"). False if this map has
+## no trails (the island).
+func _send_on_the_trail(npc: Node3D, camp: Node3D) -> bool:
+	var region := get_tree().get_first_node_in_group("world_region")
+	if region == null or not region.has_method("trail_from"):
+		return false
+	var home: Vector3 = npc.home
+	var trail: Array = region.trail_to(home)
+	var start: Vector3 = (trail[0] as Vector3).lerp(trail[1], randf_range(0.15, 0.35))
+	npc.global_position = start + Vector3(0, 0.4, 0)
+	npc.reset_physics_interpolation()
+	npc.route = PackedVector3Array([trail[1], home]) if (trail[1] as Vector3).distance_to(home) > 15.0 else PackedVector3Array([home])
+	npc.route_index = 0
+	npc.arrive_behavior = npc.rest_behavior  # the leader goes back to their usual at the hideout
+	npc.home = home
+	npc.set_behavior("travel")
+	return camp != null
 func _camp(b: BountyData = null) -> Node3D:
 	var camps := get_tree().get_nodes_in_group("bounty_camps")
 	for c in camps:

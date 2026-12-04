@@ -14,6 +14,7 @@ const BEHAVIORS := {
 	"attack": preload("res://systems/npc/behaviors/attack.gd"),
 	"scripted": preload("res://systems/npc/behaviors/scripted.gd"),
 	"guard": preload("res://systems/npc/behaviors/guard.gd"),
+	"travel": preload("res://systems/npc/behaviors/travel.gd"),
 }
 const VOICE := preload("res://systems/npc/components/npc_voice.gd")
 const ANIMATOR := preload("res://systems/npc/components/npc_animator.gd")
@@ -51,6 +52,9 @@ var combat_override := -1  ## NpcProfile.Combat for this NPC only (events); -1 =
 var speed_mult := 1.0
 var rest_behavior := "routine"  ## what a fight or scare ends in ("guard" for outlaw sentries)
 var _steer := Vector3.INF  ## steer_to() target: walk straight there, no navmesh
+var route := PackedVector3Array()  ## "travel": waypoints still to go
+var route_index := 0
+var arrive_behavior := "guard"  ## what "travel" turns into at the end of the route
 var lead: Node3D  ## a captive on a rope: walks straight after this node (no navmesh needed)
 var puppet := false  ## co-op client: the host runs this NPC, we only show it (Coop moves it)
 

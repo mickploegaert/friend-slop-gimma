@@ -417,8 +417,8 @@ func _ranch() -> void:
 ## Wagon trails from town out to each place, so you can find your way.
 func _trails() -> void:
 	var trail_color := Color(0.68, 0.5, 0.33)
-	for target in [Vector3(-135, 0, -105), Vector3(-30, 0, 135), Vector3(95, 0, -85), Vector3(-62, 0, 20), CANYON_MOUTH]:
-		var from := Vector3(-50.0 if target.x < 0 else 50.0, 0, 0)
+	for target in TRAIL_ENDS:
+		var from := trail_from(target)
 		var d: Vector3 = target - from
 		var t := MeshInstance3D.new()  # painted on the ground: no collision, nothing to trip on
 		var pm := PlaneMesh.new()
@@ -430,6 +430,25 @@ func _trails() -> void:
 		t.position = from + d / 2.0 + Vector3(0, 0.012, 0)
 		t.rotation.y = atan2(d.x, d.z)
 	place("signs/small_sign", self, Vector3(-52, 0, 3), PI / 2)
+
+## Where the trails out of town end: silver mine, Dry Gulch ranch, outlaw camp,
+## your camp, Blackstone Canyon's mouth.
+const TRAIL_ENDS := [Vector3(-135, 0, -105), Vector3(-30, 0, 135), Vector3(95, 0, -85), Vector3(-62, 0, 20), Vector3(135, 0, 40)]
+
+
+## The trail towards a place near `p`: [where it leaves town, where it ends].
+static func trail_to(p: Vector3) -> Array:
+	var best: Vector3 = TRAIL_ENDS[0]
+	for e: Vector3 in TRAIL_ENDS:
+		if Vector2(e.x - p.x, e.z - p.z).length() < Vector2(best.x - p.x, best.z - p.z).length():
+			best = e
+	return [trail_from(best), best]
+
+
+## Where the trail to `target` leaves town (the west or east end of Main Street).
+static func trail_from(target: Vector3) -> Vector3:
+	return Vector3(-50.0 if target.x < 0 else 50.0, 0, 0)
+
 
 ## Places the random desert (mesas) must keep away from: centre, radius.
 const KEEP_CLEAR := [
@@ -449,6 +468,11 @@ func _clear_of_places(p: Vector3, radius: float) -> bool:
 			return false
 	for h in HILLS:
 		if p.distance_to(h[0]) < radius + maxf(h[1], h[2]):
+			return false
+	for e: Vector3 in TRAIL_ENDS:  # and off the trails, so riders (and travelling outlaws) get through
+		var a := trail_from(e)
+		var t := clampf((p - a).dot(e - a) / (e - a).length_squared(), 0.0, 1.0)
+		if p.distance_to(a + (e - a) * t) < radius + 4.0:
 			return false
 	return true
 
@@ -867,6 +891,8 @@ func rumour_text() -> String:
 		var me := Players.local()
 		if t and me:
 			var to := t.global_position - me.global_position
+			if Bounties.on_the_move():
+				return tr("Word is %s rode out for %s - about %d m %s of here, still on the trail.") % [b.target_name, Bounties.destination(), roundi(Vector2(to.x, to.z).length()), compass(to)]
 			return tr("Word is %s is %s - about %d m %s of here.") % [b.target_name, tr(b.hint), roundi(Vector2(to.x, to.z).length()), compass(to)]
 		return tr("Word is %s is %s.") % [b.target_name, tr(b.hint)]
 	return tr(String(GOSSIP[_rng.randi() % GOSSIP.size()]))

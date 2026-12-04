@@ -30,18 +30,26 @@ func tick(npc: Node, dt: float) -> String:
 		_scan_at = randf_range(2.5, 4.5)
 		_look = randf_range(-SCAN, SCAN)
 		npc.rotation.y = _post_yaw + _look
+	var seen := spotted(npc, SIGHT, CONE, HEAR)
+	if seen:
+		npc.engage(seen)  # switches to "attack"
+	return ""
+
+
+## The first living player `npc` notices: in its sight cone with a clear line,
+## or close enough to hear. null if none. (Also used by "travel".)
+static func spotted(npc: Node, sight: float, cone: float, hear: float) -> Node3D:
 	for p in Players.all():
 		if p.get("dead"):
 			continue
 		var to: Vector3 = p.global_position - npc.global_position
 		to.y = 0.0
 		var d: float = to.length()
-		if d > SIGHT:
+		if d > sight:
 			continue
 		var facing: Vector3 = npc.global_basis.z  # NPC models face +z
 		facing.y = 0.0
-		var in_cone: bool = d > 0.01 and facing.normalized().dot(to / d) > CONE
-		if d < HEAR or (in_cone and npc.can_see(p)):
-			npc.engage(p)  # switches to "attack"
-			return ""
-	return ""
+		var in_cone: bool = d > 0.01 and facing.normalized().dot(to / d) > cone
+		if d < hear or (in_cone and npc.can_see(p)):
+			return p
+	return null
