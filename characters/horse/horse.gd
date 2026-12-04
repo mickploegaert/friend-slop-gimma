@@ -33,6 +33,8 @@ var _detour := 0.0  ## seconds left turning away from an obstacle (when called)
 var _called_time := 0.0
 var _path: PackedVector3Array = []
 var _repath := 0.0
+var puppet := false  ## co-op: someone on another machine rides this horse; Coop moves it
+var puppet_speed := 0.0
 
 
 func _ready() -> void:
@@ -103,6 +105,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if puppet:
+		_gait = puppet_speed
+		_animate(delta)
+		return
 	if not is_on_floor():
 		velocity.y -= _gravity * 1.6 * delta
 	var target_speed := 0.0
@@ -168,7 +174,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(_delta: float) -> void:
-	if rider:  # keep the rider in the saddle every rendered frame
+	if rider and not puppet:  # keep the rider in the saddle every rendered frame
 		rider.global_position = get_global_transform_interpolated().origin + Vector3(0, 0.8, 0)
 
 

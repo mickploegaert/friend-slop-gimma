@@ -75,7 +75,16 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 	Combat.hit(Bounties.target, 9999, {"source": me})
 	await get_tree().create_timer(0.5).timeout
 	check("host collects", Bounties.claim() > 0)
-	await get_tree().create_timer(6.0).timeout  # let the client finish its checks
+	var biscuit: Node3D = null
+	for h in get_tree().get_nodes_in_group("horses"):
+		if h.horse_name == "Biscuit":
+			biscuit = h
+	await _wait_until(func() -> bool: return biscuit.puppet and biscuit.global_position.distance_to(Vector3(20, 0.05, 2)) < 1.0, 15.0)
+	check("partner rides Biscuit here too", biscuit.puppet and biscuit.rider == partner, str(biscuit.rider))
+	check("Biscuit is where the partner rides it", biscuit.global_position.distance_to(Vector3(20, 0.05, 2)) < 1.0,
+		str(biscuit.global_position))
+	check("partner's cowboy sits on the horse", partner.get("mount") == biscuit)
+	await get_tree().create_timer(2.0).timeout
 
 
 func _client(main: Node, me: CharacterBody3D) -> void:
@@ -116,6 +125,15 @@ func _client(main: Node, me: CharacterBody3D) -> void:
 		check("and falls here when the host shoots him", shark.is_dead())
 	await _wait_until(func() -> bool: return Economy.cash > money, 10.0)
 	check("posse share paid to us", Economy.cash > money, "$%d -> $%d" % [money, Economy.cash])
+	var biscuit: Node3D = main.find_child("Biscuit", true, false)
+	if biscuit == null:
+		for h in get_tree().get_nodes_in_group("horses"):
+			if h.horse_name == "Biscuit":
+				biscuit = h
+	check("we mount Biscuit", biscuit != null and biscuit.mount(me))
+	biscuit.global_position = Vector3(20, 0.05, 2)
+	biscuit.reset_physics_interpolation()
+	await get_tree().create_timer(4.0).timeout
 
 
 func _wait_until(cond: Callable, timeout: float) -> void:

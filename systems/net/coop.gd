@@ -13,7 +13,8 @@ extends Node
 ## NPCs the host spawns later (bounty gangs, train robbers) appear on clients
 ## too, and vanish there when the host removes them. A bounty the host claims
 ## pays every rider the same reward (the posse splits nothing: each gets it).
-## Not shared yet: horses, and the bounty board itself (only the host takes posters).
+## A partner on horseback rides the same-named horse on every machine.
+## Not shared yet: the bounty board itself (only the host takes posters), revive.
 ##
 ## Every peer gets a Player body named "Player_<peer id>". Only the owner's
 ## PlayerInput.is_local is true, so the other bodies ignore this machine's keys.
@@ -29,7 +30,7 @@ const NPC_RATE := 10.0
 const PLAYER_SCENE := "res://player/player.tscn"
 
 var _send_timer := 0.0
-var _targets := {}  ## peer id -> {"pos": Vector3, "yaw": float, "pitch": float}
+var _targets := {}  ## peer id -> {"pos", "yaw", "pitch", "horse" (name or ""), "horse_yaw", "horse_speed"}
 var _npc_timer := 0.0
 var _npc_targets := {}  ## npc_id -> [position, yaw, velocity] (clients)
 var _announced := {}  ## host: npc ids the clients have been told to spawn
@@ -202,7 +203,9 @@ func _process(delta: float) -> void:
 	var me := Players.local()
 	if me and _send_timer <= 0.0:
 		_send_timer = 1.0 / SEND_RATE
-		_state.rpc(me.global_position, me.rotation.y, float(me.get("pitch")))
+		var horse: Node3D = me.get("mount")
+		_state.rpc(me.global_position, me.rotation.y, float(me.get("pitch")),
+			horse.horse_name if horse else "", horse.rotation.y if horse else 0.0, horse.speed() if horse else 0.0)
 	var k := 1.0 - exp(-15.0 * delta)
 	for id in _targets:
 		var p := _body(id)
@@ -214,6 +217,7 @@ func _process(delta: float) -> void:
 		p.global_position = p.global_position.lerp(t.pos, k)
 		p.rotation.y = lerp_angle(p.rotation.y, t.yaw, k)
 		p.set("pitch", t.pitch)
+		_ride(p, t, k)
 	if multiplayer.is_server():
 		_npc_timer -= delta
 		if _npc_timer <= 0.0 and peer_count() > 0:
@@ -308,9 +312,34 @@ func _npc_states(ids: PackedStringArray, data: PackedFloat32Array) -> void:
 
 
 @rpc("any_peer", "unreliable_ordered")
-func _state(pos: Vector3, yaw: float, pitch: float) -> void:
+func _state(pos: Vector3, yaw: float, pitch: float, horse: String, horse_yaw: float, horse_speed: float) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	_targets[id] = {"pos": pos, "yaw": yaw, "pitch": pitch}
+	_targets[id] = {"pos": pos, "yaw": yaw, "pitch": pitch, "horse": horse, "horse_yaw": horse_yaw, "horse_speed": horse_speed}
+
+
+## A partner on horseback: put that horse under their body and let it gallop.
+func _ride(p: Node3D, t: Dictionary, k: float) -> void:
+	var current: Node3D = p.get("mount")
+	if current and (t.horse == "" or current.horse_name != t.horse):
+		current.puppet = false
+		current.rider = null
+		p.set("mount", null)
+		current = null
+	if t.horse == "":
+		return
+	if current == null:
+		for h in get_tree().get_nodes_in_group("horses"):
+			if h.horse_name == t.horse and h.rider == null:
+				current = h
+				break
+		if current == null:
+			return
+		current.puppet = true
+		current.rider = p
+		p.set("mount", current)
+	current.global_position = p.global_position - Vector3(0, 0.8, 0)
+	current.rotation.y = lerp_angle(current.rotation.y, t.horse_yaw, k)
+	current.puppet_speed = t.horse_speed
 
 
 ## Damage from this machine's player. The host applies it; a client asks the host.
