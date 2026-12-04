@@ -73,6 +73,7 @@ func _ready() -> void:
 	var w: int = poker.player_bet(true)
 	check("poker: hand resolves", w >= 0 and (Economy.cash == pc - 30 + (poker.game.pot if w == 0 else 0)))
 	poker.leave()
+	check("wagers track poker", Wagers.net("poker") == Economy.cash - pc)
 
 	# Dice table in the saloon
 	var table: DiceTable = town.get_node("Saloon/Interior/Tables/LiarsDiceTable")

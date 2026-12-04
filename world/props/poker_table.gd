@@ -55,7 +55,7 @@ func sit_down(interactor: Interactor = null) -> bool:
 
 
 func new_hand() -> void:
-	Economy.spend(game.ante, "Poker ante", "poker")
+	Wagers.place("poker", game.ante, "Poker ante")
 	game.deal()
 	_stage = "draw"
 	_refresh(tr("Tick the cards to swap (max 3), then Draw."))
@@ -76,7 +76,7 @@ func player_bet(bet: bool) -> int:
 	if _stage != "bet":
 		return -1
 	if bet:
-		Economy.spend(game.bet_size, "Poker bet", "poker")
+		Wagers.place("poker", game.bet_size, "Poker bet")
 	var winner := game.showdown(bet)
 	_stage = "done"
 	var lines := PackedStringArray()
@@ -85,7 +85,7 @@ func player_bet(bet: bool) -> int:
 		lines.append("%s: %s  %s%s" % [game.names[s], " ".join(game.hands[s].map(func(c: int) -> String: return PokerGame.card_name(c))),
 			tr(PokerGame.HAND_NAMES[score[0]]), tr("  (folded)") if game.folded[s] else ""])
 	if winner == 0:
-		Economy.earn(game.pot, "Poker pot", "poker")
+		Wagers.pay("poker", game.pot, "Poker pot")
 		lines.append(tr("You take the pot: $%d!") % game.pot)
 	else:
 		lines.append(tr("%s takes the pot ($%d).") % [game.names[winner], game.pot])

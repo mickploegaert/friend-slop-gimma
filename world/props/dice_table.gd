@@ -60,7 +60,7 @@ func sit_down(interactor: Interactor = null) -> bool:
 		if interactor:
 			interactor.notify(tr("You need $%d to sit in.") % buy_in)
 		return false
-	Economy.spend(buy_in, "Liar's Dice buy-in", "dice")
+	Wagers.place("dice", buy_in, "Liar's Dice buy-in")
 	var seat_names := PackedStringArray([tr("You")])
 	seat_names.append_array(opponents)
 	game = LiarsDiceGame.new(seat_names)
@@ -130,7 +130,7 @@ func _on_challenged(_caller: int, bidder: int, actual: int, loser: int) -> void:
 
 func _on_finished(winner: int) -> void:
 	if winner == 0:
-		Economy.earn(pot(), "Liar's Dice pot", "dice")
+		Wagers.pay("dice", pot(), "Liar's Dice pot")
 		_say(tr("You win the pot: $%d!") % pot())
 	else:
 		_say(tr("%s takes the pot.") % game.names[winner])
