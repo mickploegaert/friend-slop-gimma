@@ -7,7 +7,7 @@
 script = ExtResource("1_script")
 id = "pistol"
 display_name = "Pistola 9mm"
-description = "Betrouwbaar, compact en volledig legaal. Zegt de verkoper."
+description = "Reliable, compact and completely legal. Says the seller."
 category = 2
 value = 450
 max_stack = 1

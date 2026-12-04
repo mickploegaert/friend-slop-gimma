@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "mystery_package"
-display_name = "Verdacht pakketje"
-description = "Niet openmaken. Niet schudden. Niet vragen."
+display_name = "Suspicious Package"
+description = "Don't open it. Don't shake it. Don't ask."
 category = 5
 value = 500
 max_stack = 5

@@ -7,7 +7,7 @@
 script = ExtResource("1_script")
 id = "speedloader"
 display_name = "Speedloader"
-description = "Zes patronen in een ring voor de Revólver. Draaien, duwen, klaar."
+description = "Six rounds in a ring for the six-shooter. Turn, push, done."
 category = 3
 value = 15
 max_stack = 10

@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "fake_chip"
-display_name = "Vals casinofiche"
-description = "Werkt niet in het casino. Wel als onderzetter."
+display_name = "Fake Casino Chip"
+description = "Useless at the tables. Makes a fine coaster."
 category = 5
 value = 80
 max_stack = 20

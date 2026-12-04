@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "wallet"
-display_name = "Portemonnee (niet van jou)"
-description = "Gevonden op een bankje. Er zit een foto van señora Lupe in."
+display_name = "Wallet (Not Yours)"
+description = "Found on a bench. There's a photo of somebody's grandmother inside."
 category = 4
 value = 60
 max_stack = 1

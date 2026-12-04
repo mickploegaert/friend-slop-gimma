@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://systems/items/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/coffee.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "coffee"
+display_name = "Sack of Coffee"
+description = "Arbuckle-style roasted beans. Cowboys ride on this."
+category = 1
+value = 6
+max_stack = 10
+icon = ExtResource("2_icon")
+sellable = true

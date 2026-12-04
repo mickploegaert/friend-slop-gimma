@@ -7,7 +7,7 @@
 script = ExtResource("1_script")
 id = "machete"
 display_name = "Machete"
-description = "Officieel voor kokosnoten."
+description = "Officially for coconuts."
 category = 2
 value = 120
 max_stack = 1

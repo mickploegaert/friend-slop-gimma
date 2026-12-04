@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "contraband_crate"
-display_name = "Kistje "bananen""
-description = "Het rammelt. Bananen rammelen niet."
+display_name = "Crate of \"Bananas\""
+description = "It rattles. Bananas don't rattle."
 category = 5
 value = 0
 max_stack = 5

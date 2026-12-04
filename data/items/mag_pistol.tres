@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "mag_pistol"
-display_name = "Pistola-magazijn"
-description = "Magazijn voor de Pistola: 12 patronen 9mm. Lege magazijnen gooi je weg bij het herladen."
+display_name = "Pistola Magazine"
+description = "Magazine for the Pistola: 12 rounds of 9mm. Empty magazines are dropped when you reload."
 category = 3
 value = 22
 max_stack = 10

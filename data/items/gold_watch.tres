@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "gold_watch"
-display_name = "Gouden horloge"
-description = "'Echt goud', zegt El Topo. Het tikt in ieder geval."
+display_name = "Gold Pocket Watch"
+description = "'Solid gold,' says the seller. At least it ticks."
 category = 4
 value = 300
 max_stack = 1

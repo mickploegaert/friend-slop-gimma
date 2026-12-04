@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "flashlight"
-display_name = "Zaklamp"
-description = "Handig in het donker. En bij stroomuitval in het casino."
+display_name = "Flashlight"
+description = "Handy in the dark. And when the casino's power fails."
 category = 0
 value = 25
 max_stack = 1

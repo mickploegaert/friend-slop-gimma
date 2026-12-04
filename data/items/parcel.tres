@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "parcel"
-display_name = "Pakketje"
-description = "Netjes ingepakt. Niet schudden. Niet openen. Niet aan denken."
+display_name = "Parcel"
+description = "Neatly wrapped. Don't shake it. Don't open it. Don't think about it."
 category = 0
 value = 0
 max_stack = 5

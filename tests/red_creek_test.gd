@@ -63,6 +63,14 @@ func _ready() -> void:
 		played += 1
 	check("AI-only game finishes", full.winner >= 0, "%d moves" % played)
 
+	# Abe sells frontier goods, not the island's
+	var store_ids := []
+	for n in get_tree().get_nodes_in_group("npcs"):
+		if n.get("shop"):
+			store_ids.append(n.shop.id)
+	check("Abe's general store stocks the frontier", "frontier_store" in store_ids and not "general_store" in store_ids, str(store_ids))
+	var abe: ShopData = load("res://data/shops/frontier_store.tres")
+	check("frontier goods: beans, jerky, coffee, whiskey", abe.entries.size() == 7 and abe.entries.any(func(e: ShopEntry) -> bool: return e.item.id == "whiskey"))
 	# Poker rules + table
 	var cat := func(cards: Array) -> int: return PokerGame.evaluate(cards)[0]
 	check("poker hands", cat.call([12, 25, 38, 0, 1]) == 3 and cat.call([0, 1, 2, 3, 4]) == 8 and cat.call([12, 0, 1, 2, 16]) == 4

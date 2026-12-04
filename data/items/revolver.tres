@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "revolver"
-display_name = "Revólver 'El Viejo'"
-description = "Heeft zes kogels en een tragische achtergrond."
+display_name = "Six-Shooter"
+description = "Six rounds and a tragic backstory."
 category = 2
 value = 650
 max_stack = 1

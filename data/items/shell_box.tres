@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "shell_box"
-display_name = "Doos hagelpatronen"
-description = "Acht rode patronen voor de Escopeta. Je laadt ze een voor een."
+display_name = "Box of Shotgun Shells"
+description = "Eight red shells for the coach gun. You load them one at a time."
 category = 3
 value = 30
 max_stack = 10

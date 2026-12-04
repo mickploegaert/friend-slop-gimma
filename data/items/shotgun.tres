@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "shotgun"
-display_name = "Escopeta"
-description = "Voor als subtiliteit geen optie meer is."
+display_name = "Coach Gun"
+description = "For when subtlety is no longer an option."
 category = 2
 value = 900
 max_stack = 1

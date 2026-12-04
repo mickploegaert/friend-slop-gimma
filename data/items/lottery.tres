@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "lottery"
-display_name = "Lotto-lot"
-description = "Hoofdprijs: één miljoen. Volgens de kleine lettertjes in pesos van 1952."
+display_name = "Lottery Ticket"
+description = "Top prize: one million. In 1952 pesos, says the small print."
 category = 0
 value = 2
 max_stack = 50

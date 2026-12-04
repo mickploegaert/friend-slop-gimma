@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "coconut"
-display_name = "Kokosnoot"
-description = "Vers van de boom. Valt soms op toeristen."
+display_name = "Coconut"
+description = "Fresh off the tree. Sometimes falls on tourists."
 category = 1
 value = 3
 max_stack = 10

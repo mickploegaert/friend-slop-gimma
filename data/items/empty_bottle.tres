@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "empty_bottle"
-display_name = "Lege fles"
-description = "Statiegeld: één dollar. Je hebt het verdiend."
+display_name = "Empty Bottle"
+description = "Deposit: one dollar. You've earned it."
 category = 0
 value = 1
 max_stack = 20

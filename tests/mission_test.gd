@@ -71,7 +71,7 @@ func test_trade_and_request() -> void:
 	var tito: Node = npcs.get_node("Tito")
 	var talk: Interactable = Interactable.find_on(tito)
 	inv.add_item(ItemData.find("coconut"), 4)
-	check("progress follows the inventory (4/6)", Missions.progress("tito_coconuts") == 4 and Missions.progress_text("tito_coconuts").begins_with("Kokosnoot: 4/6"),
+	check("progress follows the inventory (4/6)", Missions.progress("tito_coconuts") == 4 and Missions.progress_text("tito_coconuts").begins_with("Coconut: 4/6"),
 		Missions.progress_text("tito_coconuts"))
 	check("NPC prompt shows the hand-in", talk.get_prompt().contains("afgeven (4/6)"), talk.get_prompt())
 	talk.interact(interactor)

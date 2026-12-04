@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "sunscreen"
-display_name = "Zonnebrand SPF 100"
-description = "Voor wie van plan is de hele dag op het strand te gokken."
+display_name = "Sunscreen SPF 100"
+description = "For anyone planning to gamble on the beach all day."
 category = 0
 value = 15
 max_stack = 5

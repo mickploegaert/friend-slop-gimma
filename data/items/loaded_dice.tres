@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "loaded_dice"
-display_name = "Verzwaarde dobbelstenen"
-description = "Gooien altijd zes. Behalve wanneer het ertoe doet."
+display_name = "Loaded Dice"
+description = "Always rolls a six. Except when it matters."
 category = 5
 value = 150
 max_stack = 5

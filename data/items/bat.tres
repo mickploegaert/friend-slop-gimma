@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "bat"
-display_name = "Honkbalknuppel"
-description = "Sportartikel. Er is nog nooit een bal mee geslagen."
+display_name = "Baseball Bat"
+description = "Sporting goods. It has never hit a ball."
 category = 2
 value = 60
 max_stack = 1

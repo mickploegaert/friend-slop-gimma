@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "mag_smg"
-display_name = "Mosquito-magazijn"
-description = "Lang magazijn voor de Mosquito: 30 patronen. Rammelt een beetje, dat hoort zo."
+display_name = "Mosquito Magazine"
+description = "Long magazine for the Mosquito: 30 rounds. It rattles a bit; that's normal."
 category = 3
 value = 55
 max_stack = 8

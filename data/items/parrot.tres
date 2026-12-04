@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "parrot"
-display_name = "Gestolen papegaai"
-description = "Vloekt in drie talen. Kent het pincode van zijn vorige eigenaar."
+display_name = "Stolen Parrot"
+description = "Swears in three languages. Knows where its last owner hid the money."
 category = 5
 value = 250
 max_stack = 1

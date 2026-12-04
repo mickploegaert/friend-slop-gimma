@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "water"
-display_name = "Agua Fresca"
-description = "Flesje water. Gebotteld uit een bron waarvan niemand de locatie wil noemen."
+display_name = "Canteen of Water"
+description = "Fresh from the well. Tastes faintly of tin."
 category = 1
 value = 5
 max_stack = 10

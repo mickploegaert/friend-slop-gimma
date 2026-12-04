@@ -6,8 +6,8 @@
 [resource]
 script = ExtResource("1_script")
 id = "smg"
-display_name = "Ametralladora 'Mosquito'"
-description = "Klein, snel en irritant. Net als de echte mug. Gebruikt 9mm."
+display_name = "Mosquito SMG"
+description = "Small, fast and irritating, like the real mosquito. Uses 9mm."
 category = 2
 value = 1200
 max_stack = 1

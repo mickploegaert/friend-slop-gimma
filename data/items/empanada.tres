@@ -7,7 +7,7 @@
 script = ExtResource("1_script")
 id = "empanada"
 display_name = "Empanada"
-description = "Warm, krokant en verdacht goedkoop."
+description = "Warm, crispy and suspiciously cheap."
 category = 1
 value = 6
 max_stack = 10

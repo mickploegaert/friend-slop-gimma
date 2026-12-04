@@ -7,7 +7,7 @@
 script = ExtResource("1_script")
 id = "soda"
 display_name = "Coco Loco Cola"
-description = "Kokos-cola. Bevat suiker, cafeïne en een vleugje spijt."
+description = "Coconut cola. Contains sugar, caffeine and a hint of regret."
 category = 1
 value = 8
 max_stack = 10

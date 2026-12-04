@@ -5,12 +5,12 @@ extends Resource
 enum Category { GENERAL, FOOD, WEAPON, AMMO, VALUABLE, CONTRABAND }
 
 const CATEGORY_NAMES := {
-	Category.GENERAL: "Algemeen",
-	Category.FOOD: "Eten & drinken",
-	Category.WEAPON: "Wapen",
-	Category.AMMO: "Munitie",
-	Category.VALUABLE: "Waardevol",
-	Category.CONTRABAND: "Dubieus",
+	Category.GENERAL: "General",
+	Category.FOOD: "Food & drink",
+	Category.WEAPON: "Weapon",
+	Category.AMMO: "Ammunition",
+	Category.VALUABLE: "Valuable",
+	Category.CONTRABAND: "Shady",
 }
 const CATEGORY_COLORS := {
 	Category.GENERAL: Color(0.55, 0.75, 0.85),
@@ -36,7 +36,7 @@ const CATEGORY_COLORS := {
 
 
 func category_name() -> String:
-	return CATEGORY_NAMES[category]
+	return TranslationServer.translate(CATEGORY_NAMES[category])
 
 
 func category_color() -> Color:
