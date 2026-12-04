@@ -208,7 +208,7 @@ func deal(bets: Array) -> Result:
 			return Result.INVALID_AMOUNT
 		used[i] = true
 		total += int(b.bet) + int(b.get("pairs", 0)) + int(b.get("trips", 0))
-	var paid: Result = Wagers.take("casino_blackjack", total, "Blackjack inzet")
+	var paid: Result = Wagers.take("casino_blackjack", total, "Blackjack stake")
 	if paid != Result.OK:
 		return paid
 	if shoe.size() < RESHUFFLE_BELOW and not _stacked:
@@ -470,7 +470,7 @@ func _finish() -> void:
 					h.payout = 0
 			paid += h.payout
 	if paid > 0:
-		Wagers.pay("casino_blackjack", paid, "Blackjack uitbetaling")
+		Wagers.pay("casino_blackjack", paid, "Blackjack payout")
 	events.append({"type": "settle"})
 
 

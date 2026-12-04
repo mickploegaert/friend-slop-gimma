@@ -55,12 +55,12 @@ func sit() -> bool:
 	return true
 
 
-## Called by the overlay (Esc / "Opstaan").
+## Called by the overlay (Esc / "Stand up").
 func stand_up() -> bool:
 	if not active:
 		return true
 	if busy:
-		message("Wacht even, het spel is nog bezig.", LOSE)
+		message(tr("Hold on, the game is still running."), LOSE)
 		return false
 	_on_leave()
 	active = false

@@ -71,7 +71,7 @@ func _ready() -> void:
 	var pickup_body := interactor.target.get_parent()
 	await press_e()
 	await frames(2)
-	check("pickup removed", not is_instance_valid(pickup_body) and last_message().begins_with("Opgepakt"), last_message())
+	check("pickup removed", not is_instance_valid(pickup_body) and last_message().begins_with("Picked up"), last_message())
 	check("pickup lands in inventory", PlayerInventory.count(load("res://data/items/wallet.tres")) == 1)
 
 	await aim(Vector3(10, 0.1, 9.7), Vector3(10, 1.05, 11.5))
@@ -86,11 +86,11 @@ func _ready() -> void:
 	await aim(house.to_global(Vector3(3, 0.1, 5.4)), house.to_global(Vector3(3, 2.4, 3.5)))  # plain front wall
 	check("wall is not interactable", interactor.target == null and not hud.get_node("Prompt").visible)
 	await press_e()
-	check("feedback on non-interactable", last_message() == "Hier valt niets te doen.", last_message())
+	check("feedback on non-interactable", last_message() == "Nothing to do here.", last_message())
 
 	await aim(Vector3(0, 0.1, 10), Vector3(0, 30, 30))
 	await press_e()
-	check("feedback on nothing", last_message().begins_with("Er is hier niets"), last_message())
+	check("feedback on nothing", last_message().begins_with("There's nothing here"), last_message())
 
 	player.controls_enabled = false
 	var count := messages.size()

@@ -11,7 +11,7 @@ var _business: VBoxContainer
 
 
 func _init() -> void:
-	window_title = "Journaal"
+	window_title = tr("Journal")
 	window_size = Vector2(1100, 660)
 
 
@@ -39,13 +39,13 @@ func _build_content() -> void:
 			refresh())
 	content.add_child(tabs)
 	var missions := HBoxContainer.new()
-	missions.name = "Missies"
+	missions.name = tr("Missions")
 	missions.add_theme_constant_override("separation", 12)
 	tabs.add_child(missions)
 	_list = _scroll(missions, 380)
 	_detail = _scroll(missions, 0)
-	_career = _scroll(tabs, 0, "Carrière")
-	_business = _scroll(tabs, 0, "Zaken")
+	_career = _scroll(tabs, 0, tr("Career"))
+	_business = _scroll(tabs, 0, tr("Business"))
 
 
 func _scroll(parent: Node, width: float, tab_name := "") -> VBoxContainer:
@@ -85,10 +85,10 @@ func _refresh_missions() -> void:
 		func(id: String) -> bool: return not id in active and not id in available and not id in done)
 	if selected == "" or Missions.get_data(selected) == null:
 		selected = active[0] if not active.is_empty() else (available[0] if not available.is_empty() else "")
-	_section("ACTIEF (%d/%d)" % [active.size(), Missions.MAX_ACTIVE], active, "Geen actieve missies.")
-	_section("BESCHIKBAAR", available, "Niets beschikbaar. Bouw reputatie en contacten op.")
-	_section("VERGRENDELD", locked.slice(0, 6), "")
-	_section("VOLTOOID", done, "")
+	_section(tr("ACTIVE (%d/%d)") % [active.size(), Missions.MAX_ACTIVE], active, tr("No active missions."))
+	_section(tr("AVAILABLE"), available, tr("Nothing available. Build up your reputation and contacts."))
+	_section(tr("LOCKED"), locked.slice(0, 6), "")
+	_section(tr("COMPLETED"), done, "")
 	_refresh_detail()
 
 
@@ -137,9 +137,9 @@ func _refresh_detail() -> void:
 	if m.reward_cash > 0:
 		reward.append(Economy.format_money(m.reward_cash))
 	if m.reward_reputation > 0:
-		reward.append("+%d reputatie" % m.reward_reputation)
+		reward.append(tr("+%d reputation") % m.reward_reputation)
 	if m.reward_contact != "":
-		reward.append("contact: %s" % Progression.CONTACTS.get(m.reward_contact, m.reward_contact).get_slice(" —", 0))
+		reward.append(tr("contact: %s") % Progression.CONTACTS.get(m.reward_contact, m.reward_contact).get_slice(" —", 0))
 	_detail.add_child(label("Beloning: " + ", ".join(reward), 17, &"PriceLabel"))
 	if Missions.times_completed(selected) > 0:
 		_detail.add_child(label("%d× voltooid%s" % [Missions.times_completed(selected), " · herhaalbaar" if m.repeatable else ""], 14, &"MutedLabel"))
@@ -153,7 +153,7 @@ func _refresh_detail() -> void:
 		var why := Missions.why_unavailable(selected)
 		if why != "" and why != "Voltooid.":
 			_detail.add_child(label("🔒 " + why, 16, &"", Color(1, 0.55, 0.45)))
-		buttons.add_child(button("Accepteren", _accept, &"GoldButton", why != ""))
+		buttons.add_child(button(tr("Accept"), _accept, &"GoldButton", why != ""))
 
 
 func _accept() -> void:
@@ -169,7 +169,7 @@ func _refresh_career() -> void:
 	var P := Progression
 	_career.add_child(label("Level %d/%d: %s" % [P.level + 1, P.LEVELS.size(), P.title()], 28, &"HeaderLabel"))
 	_career.add_child(label(P.LEVELS[P.level].perk, 15, &"MutedLabel"))
-	_career.add_child(label("Reputatie: %d   ·   Vermogen: %s" % [P.reputation, Economy.format_money(P.net_worth())], 17))
+	_career.add_child(label(tr("Reputation: %d   ·   Net worth: %s") % [P.reputation, Economy.format_money(P.net_worth())], 17))
 	var reqs := P.next_requirements()
 	if not reqs.is_empty():
 		_career.add_child(label("Naar %s:" % P.title(P.level + 1), 18, &"PriceLabel"))
@@ -207,15 +207,15 @@ func _refresh_businesses() -> void:
 		_business.add_child(c)
 		var v := VBoxContainer.new()
 		c.add_child(v)
-		var name_text: String = b.display_name + ("  (illegaal)" if b.illegal else "")
+		var name_text: String = b.display_name + (tr("  (illegal)") if b.illegal else "")
 		v.add_child(label(name_text, 19, &"", Color(1, 0.84, 0.35) if Businesses.is_owned(b.id) else Color.WHITE))
 		v.add_child(label("📍 " + b.location, 14, &"MutedLabel"))
 		if Businesses.is_owned(b.id):
 			var s := Businesses.state(b.id)
-			var stock := "Voorraad %d/%d · " % [s.stock, Businesses.stock_capacity(b.id)] if b.supply_item else ""
-			v.add_child(label("%sKassa %s · ~%s per uur · Verbeteringen %d/%d" % [stock, Economy.format_money(s.register),
+			var stock := tr("Stock %d/%d · ") % [s.stock, Businesses.stock_capacity(b.id)] if b.supply_item else ""
+			v.add_child(label(tr("%sTill %s · ~%s per hour · Upgrades %d/%d") % [stock, Economy.format_money(s.register),
 				Economy.format_money(Businesses.income_per_hour(b.id)), s.upgrades, b.upgrades.size()], 15))
 		else:
 			var why := Businesses.why_locked(b.id)
-			v.add_child(label("Te koop: %s%s" % [Economy.format_money(b.price), ("  ·  🔒 " + why) if why != "" else ""], 15,
+			v.add_child(label(tr("For sale: %s%s") % [Economy.format_money(b.price), ("  ·  🔒 " + why) if why != "" else ""], 15,
 				&"", Color(1, 0.55, 0.45) if why != "" else Color(0.6, 0.85, 1)))

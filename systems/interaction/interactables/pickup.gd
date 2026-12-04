@@ -7,7 +7,7 @@ extends Interactable
 
 
 func get_prompt() -> String:
-	return "%s oppakken" % (item.display_name if item else "Voorwerp")
+	return tr("Pick up %s") % (item.display_name if item else tr("item"))
 
 
 func _interact(interactor: Interactor) -> void:
@@ -15,12 +15,12 @@ func _interact(interactor: Interactor) -> void:
 		return
 	var added := PlayerInventory.add_item(item, amount)
 	if added == 0:
-		interactor.notify("Je inventory zit vol.")
+		interactor.notify(tr("Your saddlebags are full."))
 		return
 	amount -= added
 	if amount > 0:
-		interactor.notify("Opgepakt: %dx %s (rest past niet)" % [added, item.display_name])
+		interactor.notify(tr("Picked up: %dx %s (the rest doesn't fit)") % [added, item.display_name])
 		return
-	interactor.notify("Opgepakt: %s" % item.display_name if added == 1 else "Opgepakt: %dx %s" % [added, item.display_name])
+	interactor.notify(tr("Picked up: %s") % item.display_name if added == 1 else tr("Picked up: %dx %s") % [added, item.display_name])
 	enabled = false
 	get_parent().queue_free()

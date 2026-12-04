@@ -26,7 +26,7 @@ const DOZ_H := 0.085
 const OUT_H := 0.09
 const EDGE := 0.22  ## part of a cell that counts as "on the line"
 const OUTSIDE := ["low", "even", "red", "black", "odd", "high"]
-const OUTSIDE_TEXT := ["1-18", "EVEN", "", "", "ONEVEN", "19-36"]
+const OUTSIDE_TEXT := ["1-18", "EVEN", "", "", "ODD", "19-36"]
 const CHIPS := [1, 5, 25, 100]
 const SPIN_TIME := 9.0
 const T_DROP := 5.4  ## ball leaves the track
@@ -376,7 +376,7 @@ func _build_layout() -> void:
 		_line(t, Vector3(X0 - CELL.x / 2, y + 0.0003, z), Vector3(x_right, y + 0.0003, z))
 	var board := mesh_node(self, Kit.build(t, CasinoProps.vc(0.95)), null, Vector3.ZERO, "Layout")
 	board.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var rules := flat_text(self, "Nummer 35:1  ·  Split 17:1  ·  Street 11:1  ·  Corner 8:1  ·  Dozijn / kolom 2:1  ·  Rood, zwart, even, oneven, 1-18, 19-36  1:1  ·  Max $1.000",
+	var rules := flat_text(self, tr("Number 35:1  ·  Split 17:1  ·  Street 11:1  ·  Corner 8:1  ·  Dozen / column 2:1  ·  Red, black, even, odd, 1-18, 19-36  1:1  ·  Max $1,000"),
 		Vector3(X0 + 5.0 * CELL.x, y + 0.001, z_bot + 0.045), 30, Color(1, 0.86, 0.5))
 	rules.pixel_size = 0.00042
 
@@ -416,21 +416,21 @@ func status() -> Array:
 	var parts: PackedStringArray = []
 	for k in game.bets:
 		parts.append("%s %s" % [key_name(k), Economy.format_money(game.bets[k])])
-	var info := "Klik op het vilt (rechts = terugnemen)  ·  op een lijn = split, rand = street, kruising = corner"
+	var info := tr("Click the felt (right click = take back)  ·  on a line = split, edge = street, crossing = corner")
 	if _hover_key != "" and not busy:
-		info = "%s  ·  betaalt %d:1  ·  fiche %s" % [key_name(_hover_key), 36 / RG.numbers(_hover_key).size() - 1, Economy.format_money(chip)]
+		info = tr("%s  ·  pays %d:1  ·  chip %s") % [key_name(_hover_key), 36 / RG.numbers(_hover_key).size() - 1, Economy.format_money(chip)]
 	if not parts.is_empty():
-		info += "\nInzet: " + ", ".join(parts)
-	return ["ROULETTE", info, "Totaal %s" % Economy.format_money(game.total_bet())]
+		info += "\n" + tr("Bets: ") + ", ".join(parts)
+	return ["ROULETTE", info, tr("Total %s") % Economy.format_money(game.total_bet())]
 
 
 func _actions() -> Array:
 	var a: Array = []
 	for i in CHIPS.size():
 		a.append(action("chip%d" % i, [KEY_1, KEY_2, KEY_3, KEY_4][i], str(i + 1), ("● " if chip == CHIPS[i] else "") + Economy.format_money(CHIPS[i])))
-	a.append(action("clear", KEY_BACKSPACE, "⌫", "Wissen", not game.bets.is_empty()))
-	a.append(action("repeat", KEY_R, "R", "Herhaal", game.bets.is_empty() and not last_bets.is_empty()))
-	a.append(action("spin", KEY_SPACE, "Spatie", "Draaien", game.total_bet() > 0))
+	a.append(action("clear", KEY_BACKSPACE, "⌫", tr("Clear"), not game.bets.is_empty()))
+	a.append(action("repeat", KEY_R, "R", tr("Repeat"), game.bets.is_empty() and not last_bets.is_empty()))
+	a.append(action("spin", KEY_SPACE, tr("Space"), tr("Spin"), game.total_bet() > 0))
 	return a
 
 
@@ -445,7 +445,7 @@ func _do(id: String) -> void:
 	elif id == "repeat":
 		for k in last_bets:
 			if game.place_bet(k, last_bets[k]) != Result.OK:
-				message("Niet genoeg geld om alles te herhalen.", LOSE)
+				message(tr("Not enough money to repeat every bet."), LOSE)
 				break
 		Sfx.play("chips", 0.1)
 		_sync_stacks()
@@ -498,7 +498,7 @@ func bet_on(key: String, amount := -1) -> Result:
 		Sfx.play("chip", 0.15)
 		_sync_stacks()
 	else:
-		message("Maximaal %s in totaal." % Economy.format_money(RG.MAX_TOTAL_BET) if r == Result.INVALID_AMOUNT else Economy.message(r), LOSE)
+		message(tr("At most %s in total.") % Economy.format_money(RG.MAX_TOTAL_BET) if r == Result.INVALID_AMOUNT else Economy.message(r), LOSE)
 		Sfx.play("error")
 	refresh_ui()
 	return r
@@ -638,7 +638,7 @@ func _run_spin(n: int, bets: Dictionary, payout: int) -> void:
 func _show_result(n: int, bets: Dictionary, payout: int) -> void:
 	var g := _gen
 	_update_tote()
-	var color := "groen" if n == 0 else ("rood" if RG.is_red(n) else "zwart")
+	var color := tr("green") if n == 0 else (tr("red") if RG.is_red(n) else tr("black"))
 	var stake := 0
 	for k in bets:
 		stake += bets[k]
@@ -655,10 +655,10 @@ func _show_result(n: int, bets: Dictionary, payout: int) -> void:
 	create_tween().tween_property(_marker, "scale", Vector3.ONE, 0.3 / speed).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_flash_winners(n)
 	if payout > 0:
-		message("%d %s  ·  %s" % [n, color, ("Gewonnen: +%s" % Economy.format_money(payout - stake)) if payout > stake else "Terug: %s" % Economy.format_money(payout)], WIN)
+		message("%d %s  ·  %s" % [n, color, (tr("Won: +%s") % Economy.format_money(payout - stake)) if payout > stake else tr("Back: %s") % Economy.format_money(payout)], WIN)
 		Sfx.play("jackpot" if payout >= stake * 10 else "win")
 	else:
-		message("%d %s  ·  Niets gewonnen." % [n, color], LOSE)
+		message(tr("%d %s  ·  Nothing won.") % [n, color], LOSE)
 		Sfx.play("lose")
 	await wait(1.0)
 	# the croupier sweeps losing chips, then pays the winners next to their stack
@@ -787,17 +787,17 @@ static func key_name(k: String) -> String:
 			return "Corner %d/%d/%d/%d" % [a, a + 1, a + 3, a + 4]
 	match k:
 		"d1", "d2", "d3":
-			return "%se 12" % k.substr(1)
+			return TranslationServer.translate(["1st 12", "2nd 12", "3rd 12"][k.substr(1).to_int() - 1])
 		"c1", "c2", "c3":
-			return "Kolom %s" % k.substr(1)
+			return TranslationServer.translate("Column %s") % k.substr(1)
 		"red":
-			return "Rood"
+			return TranslationServer.translate("Red")
 		"black":
-			return "Zwart"
+			return TranslationServer.translate("Black")
 		"even":
 			return "Even"
 		"odd":
-			return "Oneven"
+			return TranslationServer.translate("Odd")
 		"low":
 			return "1-18"
 		"high":

@@ -32,7 +32,7 @@ func _physics_process(_delta: float) -> void:
 		target_changed.emit(target)
 	var text := ""
 	if target:
-		text = target.get_prompt() if target.enabled else target.get_prompt() + " (niet beschikbaar)"
+		text = target.get_prompt() if target.enabled else target.get_prompt() + tr(" (not available)")
 	if text != _prompt:
 		_prompt = text
 		prompt_changed.emit(text, target != null and target.enabled)
@@ -48,9 +48,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		hit.interact(self)
 		interacted.emit(hit)
 	elif is_colliding():
-		notify("Hier valt niets te doen.")
+		notify(tr("Nothing to do here."))
 	else:
-		notify("Er is hier niets om mee te interacteren.")
+		notify(tr("There's nothing here to use."))
 
 
 func notify(text: String) -> void:

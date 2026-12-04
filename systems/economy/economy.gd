@@ -10,13 +10,13 @@ signal transaction_recorded(transaction: Dictionary)
 enum Result { OK, INVALID_AMOUNT, INSUFFICIENT_FUNDS, NO_SPACE, NOT_ENOUGH_ITEMS, NOT_SELLABLE, OUT_OF_STOCK }
 
 const MESSAGES := {
-	Result.OK: "Gelukt.",
-	Result.INVALID_AMOUNT: "Ongeldig bedrag.",
-	Result.INSUFFICIENT_FUNDS: "Niet genoeg geld.",
-	Result.NO_SPACE: "Je inventory zit vol.",
-	Result.NOT_ENOUGH_ITEMS: "Je hebt daar niet genoeg van.",
-	Result.NOT_SELLABLE: "Dat kun je hier niet verkopen.",
-	Result.OUT_OF_STOCK: "Uitverkocht.",
+	Result.OK: "Done.",
+	Result.INVALID_AMOUNT: "Invalid amount.",
+	Result.INSUFFICIENT_FUNDS: "Not enough money.",
+	Result.NO_SPACE: "Your saddlebags are full.",
+	Result.NOT_ENOUGH_ITEMS: "You don't have enough of that.",
+	Result.NOT_SELLABLE: "You can't sell that here.",
+	Result.OUT_OF_STOCK: "Sold out.",
 }
 const MAX_TRANSACTION := 10_000_000
 const HISTORY_SIZE := 200
@@ -41,7 +41,7 @@ func _ready() -> void:
 
 
 static func message(result: Result) -> String:
-	return MESSAGES[result]
+	return TranslationServer.translate(MESSAGES[result])
 
 
 ## "$ 12.500" (dot as thousands separator).

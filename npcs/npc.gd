@@ -370,7 +370,7 @@ func set_hidden(on: bool) -> void:
 	_hidden = on
 	visible = not on
 	collision_layer = 0 if on else _layer
-	_set_interactable(not on, "%s is er nu niet." % npc_name)
+	_set_interactable(not on, tr("%s isn't here right now.") % npc_name)
 
 
 ## Chatter (greetings, idle) is throttled; important reactions pass with force.

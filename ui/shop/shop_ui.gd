@@ -75,21 +75,21 @@ func request_buy(entry: ShopEntry) -> void:
 	_max_qty = mini(99, PlayerInventory.space_for(entry.item, 99))
 	if stock >= 0:
 		_max_qty = mini(_max_qty, stock)
-	_open_confirm("Kopen: %s" % entry.item.display_name, "Bevestig aankoop")
+	_open_confirm(tr("Buy: %s") % entry.item.display_name, tr("Confirm purchase"))
 
 
 func request_sell(item: ItemData) -> void:
 	_pending_entry = null
 	_pending_item = item
 	_max_qty = PlayerInventory.count(item)
-	_open_confirm("Verkopen: %s" % item.display_name, "Bevestig verkoop")
+	_open_confirm(tr("Sell: %s") % item.display_name, tr("Confirm sale"))
 
 
 func set_quantity(q: int) -> void:
 	_qty = clampi(q, 1, maxi(1, _max_qty))
 	_c_qty.text = str(_qty)
 	var unit := shop.price_of(_pending_entry) if _pending_entry else shop.sell_price(_pending_item)
-	_c_total.text = ("Totaal: %s" if _pending_entry else "Je krijgt: %s") % Economy.format_money(unit * _qty)
+	_c_total.text = (tr("Total: %s") if _pending_entry else tr("You get: %s")) % Economy.format_money(unit * _qty)
 	if _pending_entry:
 		_c_total.add_theme_color_override("font_color", Color(1, 0.82, 0.3) if Economy.cash >= unit * _qty else Color(1, 0.4, 0.4))
 
@@ -102,7 +102,7 @@ func confirm() -> Result:
 		result = shop.sell(_pending_item, _qty, PlayerInventory)
 	_confirm.visible = false
 	if result == Result.OK:
-		var verb := "Gekocht" if _pending_entry else "Verkocht"
+		var verb := tr("Bought") if _pending_entry else tr("Sold")
 		_show_feedback("%s: %dx %s" % [verb, _qty, _pending_item.display_name], true)
 		Sfx.play("coin")
 	else:
@@ -151,16 +151,16 @@ func _build() -> void:
 	spacer.custom_minimum_size = Vector2(16, 0)
 	header.add_child(spacer)
 	var close_btn := Button.new()
-	close_btn.text = "Sluiten (Esc)"
+	close_btn.text = tr("Close (Esc)")
 	close_btn.pressed.connect(close)
 	header.add_child(close_btn)
 
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
 	root.add_child(tabs)
-	_buy_tab = _tab_button("KOPEN", false)
+	_buy_tab = _tab_button(tr("BUY"), false)
 	tabs.add_child(_buy_tab)
-	_sell_tab = _tab_button("VERKOPEN", true)
+	_sell_tab = _tab_button(tr("SELL"), true)
 	tabs.add_child(_sell_tab)
 
 	var scroll := ScrollContainer.new()
@@ -177,7 +177,7 @@ func _build() -> void:
 	scroll_box.add_child(_grid)
 	_empty = Label.new()
 	_empty.theme_type_variation = &"MutedLabel"
-	_empty.text = "Je hebt niets wat deze winkel wil kopen."
+	_empty.text = tr("You have nothing this store wants to buy.")
 	scroll_box.add_child(_empty)
 
 	_feedback = Label.new()
@@ -264,7 +264,7 @@ func _build_confirm() -> void:
 	brow.add_theme_constant_override("separation", 12)
 	v.add_child(brow)
 	var cancel := Button.new()
-	cancel.text = "Annuleren"
+	cancel.text = tr("Cancel")
 	cancel.pressed.connect(func() -> void: _confirm.visible = false)
 	brow.add_child(cancel)
 	_c_button = Button.new()
@@ -299,7 +299,7 @@ func _refresh() -> void:
 		for t in PlayerInventory.totals():
 			if shop.accepts(t.item):
 				any = true
-				_grid.add_child(_card(t.item, shop.sell_price(t.item), "In bezit: %d" % t.amount, "Verkopen", true,
+				_grid.add_child(_card(t.item, shop.sell_price(t.item), tr("You have: %d") % t.amount, tr("Sell"), true,
 					func() -> void: request_sell(t.item)))
 		_empty.visible = not any
 	else:
@@ -307,12 +307,12 @@ func _refresh() -> void:
 		for e in shop.entries:
 			var stock := shop.stock_of(e)
 			var price := shop.price_of(e)
-			var card := _card(e.item, price, "Voorraad: %s" % ("∞" if stock < 0 else str(stock)), "Kopen", false,
+			var card := _card(e.item, price, tr("Stock: %s") % ("∞" if stock < 0 else str(stock)), tr("Buy"), false,
 				func() -> void: request_buy(e))
 			if stock == 0:
 				var b: Button = card.find_child("Action", true, false)
 				b.disabled = true
-				b.text = "Uitverkocht"
+				b.text = tr("Sold out")
 			_grid.add_child(card)
 
 

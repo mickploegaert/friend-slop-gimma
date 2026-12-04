@@ -68,7 +68,7 @@ func _build() -> void:
 	root.add_child(header)
 	var title := Label.new()
 	title.theme_type_variation = &"HeaderLabel"
-	title.text = "INVENTORY"
+	title.text = tr("SADDLEBAGS")
 	header.add_child(title)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -78,7 +78,7 @@ func _build() -> void:
 	_cash_label.add_theme_font_size_override("font_size", 26)
 	header.add_child(_cash_label)
 	var close_btn := Button.new()
-	close_btn.text = "Sluiten (Tab)"
+	close_btn.text = tr("Close (Tab)")
 	close_btn.pressed.connect(close)
 	header.add_child(close_btn)
 
@@ -145,7 +145,7 @@ func _refresh() -> void:
 		_grid.add_child(_slot_button(i, slots[i] if i < slots.size() else {}))
 	_show_detail(slots[_selected] if _selected >= 0 else {})
 	_update_cash()
-	_footer.text = "%d / %d plekken gebruikt   ·   Totale waarde: $%d" % [slots.size(), PlayerInventory.capacity, PlayerInventory.total_value()]
+	_footer.text = tr("%d / %d slots used   ·   Total value: $%d") % [slots.size(), PlayerInventory.capacity, PlayerInventory.total_value()]
 
 
 func _slot_button(index: int, slot: Dictionary) -> Button:
@@ -190,9 +190,9 @@ func _slot_button(index: int, slot: Dictionary) -> Button:
 func _show_detail(slot: Dictionary) -> void:
 	if slot.is_empty():
 		_detail_icon.texture = null
-		_detail_name.text = "Leeg"
+		_detail_name.text = tr("Empty")
 		_detail_category.text = ""
-		_detail_desc.text = "Je zakken zijn leeg. Tijd om geld te verdienen. Of te verliezen."
+		_detail_desc.text = tr("Your saddlebags are empty. Time to earn some money. Or lose it.")
 		_detail_value.text = ""
 		_detail_stack.text = ""
 		return
@@ -202,8 +202,8 @@ func _show_detail(slot: Dictionary) -> void:
 	_detail_category.text = item.category_name().to_upper()
 	_detail_category.add_theme_color_override("font_color", item.category_color())
 	_detail_desc.text = item.description
-	_detail_value.text = "Waarde: $%d%s" % [item.value, "" if item.sellable else "  (niet verkoopbaar)"]
-	_detail_stack.text = "Aantal: %d  ·  Stapel max: %d  ·  Totaal in bezit: %d" % [slot.amount, item.max_stack, PlayerInventory.count(item)]
+	_detail_value.text = tr("Value: $%d%s") % [item.value, "" if item.sellable else tr("  (can't be sold)")]
+	_detail_stack.text = tr("Amount: %d  ·  Stack max: %d  ·  You have: %d") % [slot.amount, item.max_stack, PlayerInventory.count(item)]
 	if item.rounds > 0:
 		var f := PlayerInventory.rounds_in(item)
 		_detail_stack.text += "

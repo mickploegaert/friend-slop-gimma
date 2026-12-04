@@ -144,7 +144,7 @@ func _build_frame() -> void:
 	_title_label = label(window_title, 28, &"HeaderLabel")
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title_label)
-	header.add_child(button("Sluiten (Esc)", close))
+	header.add_child(button(tr("Close (Esc)"), close))
 	content = VBoxContainer.new()
 	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 8)

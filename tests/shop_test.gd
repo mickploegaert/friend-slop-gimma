@@ -97,7 +97,7 @@ func _ready() -> void:
 	check("confirm buys 2 machetes", ui.confirm() == R.OK and eco.cash == cash5 - 240 and inv.count(item.call("machete")) == 2)
 	eco.spend(eco.cash, "empty wallet for test")
 	ui.request_buy(entry.call(weapons, "pistol"))
-	check("UI reports insufficient funds", ui.confirm() == R.INSUFFICIENT_FUNDS and ui._feedback.text == "Niet genoeg geld.")
+	check("UI reports insufficient funds", ui.confirm() == R.INSUFFICIENT_FUNDS and ui._feedback.text == "Not enough money.")
 	ui.selling = true
 	ui._refresh()
 	ui.request_sell(item.call("machete"))

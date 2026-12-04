@@ -193,7 +193,7 @@ func test_ui() -> void:
 	check("J opens the journal", ui.visible and GameManager.current_menu == ui)
 	ui.selected = "gerrit_snack"
 	ui.refresh()
-	var accept := find_button(ui, "Accepteren")
+	var accept := find_button(ui, "Accept")
 	check("detail shows accept", accept != null and not accept.disabled)
 	accept.pressed.emit()
 	check("accepted from the journal", Missions.is_active("gerrit_snack"))

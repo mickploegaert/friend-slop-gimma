@@ -5,11 +5,11 @@ extends Interactable
 
 @export var game_id := "blackjack"
 @export var game_name := "Blackjack"
-@export var flavour_text := "De croupier kijkt je verveeld aan."
+@export var flavour_text := "The dealer gives you a bored look."
 
 
 func get_prompt() -> String:
-	return "%s spelen" % game_name
+	return tr("Play %s") % game_name
 
 
 func seat() -> CasinoSeat:

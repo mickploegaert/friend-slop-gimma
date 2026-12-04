@@ -26,11 +26,11 @@ const FELT := Color(0.06, 0.34, 0.24)
 const PRINT := Color(0.95, 0.88, 0.62)
 const TEXT := {
 	BJ.Outcome.PLAYER_BLACKJACK: "BLACKJACK!",
-	BJ.Outcome.PLAYER_WIN: "Gewonnen",
-	BJ.Outcome.DEALER_BUST: "Dealer kapot",
-	BJ.Outcome.PUSH: "Gelijk",
-	BJ.Outcome.DEALER_WIN: "Verloren",
-	BJ.Outcome.PLAYER_BUST: "Kapot",
+	BJ.Outcome.PLAYER_WIN: "Win",
+	BJ.Outcome.DEALER_BUST: "Dealer bust",
+	BJ.Outcome.PUSH: "Push",
+	BJ.Outcome.DEALER_WIN: "Lose",
+	BJ.Outcome.PLAYER_BUST: "Bust",
 	BJ.Outcome.DEALER_BLACKJACK: "Dealer blackjack",
 }
 
@@ -186,7 +186,7 @@ func _build_table() -> void:
 	mesh_node(self, Kit.build(t, CasinoProps.vc(0.6)), null, Vector3.ZERO, "TableBody")
 	_arc_text("VERZEKERING BETAALT 2 TOT 1", 0.41, 52, PRINT)
 	_arc_text("BLACKJACK BETAALT 3 TOT 2", 0.3, 56, Color(1, 0.82, 0.4))
-	flat_text(self, "Dealer koopt tot 16 en past op alle 17", C + Vector3(0, 0.0012, R_FELT - 0.07), 40, Color(0.82, 0.92, 0.85)).pixel_size = 0.00045
+	flat_text(self, tr("Dealer draws to 16 and stands on all 17s"), C + Vector3(0, 0.0012, R_FELT - 0.07), 40, Color(0.82, 0.92, 0.85)).pixel_size = 0.00045
 	for s in BJ.SPOTS:
 		for kind in ["pairs", "trips"]:
 			var l := flat_text(self, "PP" if kind == "pairs" else "21+3", side_pos(s, kind) + Vector3(0, 0.0012, 0), 40, Color(0.98, 0.78, 0.4))
@@ -245,23 +245,23 @@ func _value_label(pos: Vector3) -> Label3D:
 # ---------------------------------------------------------------- status + input
 
 func status() -> Array:
-	var info := "Klik op een box om in te zetten (rechts = terug)  ·  PP en 21+3 zijn side bets  ·  Inzet $%d - $%d per box" % [BJ.MIN_BET, BJ.MAX_BET]
+	var info := tr("Click a box to bet (right click = take back)  ·  PP and 21+3 are side bets  ·  Bets $%d - $%d per box") % [BJ.MIN_BET, BJ.MAX_BET]
 	if game.state == BJ.State.INSURANCE:
-		info = "De dealer toont een aas. Verzekering kost de helft van je inzet en betaalt 2:1 als hij blackjack heeft."
+		info = tr("The dealer shows an ace. Insurance costs half your bet and pays 2:1 if the dealer has blackjack.")
 	elif game.state == BJ.State.PLAYER_TURN and game.hand():
 		var h: BJ.Hand = game.hand()
-		info = "Box %d%s: %s  ·  Dealer toont %s" % [game.spots[game.active_spot].index + 1,
+		info = tr("Box %d%s: %s  ·  Dealer shows %s") % [game.spots[game.active_spot].index + 1,
 			(" hand %d" % (game.active_hand + 1)) if game.spots[game.active_spot].hands.size() > 1 else "", value_text(h.cards), value_text(game.dealer.slice(0, 1))]
 	elif _hover_key != "":
 		var kind := _hover_key.get_slice(":", 1)
-		info = {"bet": "Box %d: hoofdinzet, betaalt 1:1 (blackjack 3:2)",
-			"pairs": "Box %d Perfect Pairs: gemengd paar 6:1, gekleurd paar 12:1, perfect paar 25:1",
-			"trips": "Box %d 21+3 (jouw 2 kaarten + dealerkaart): flush 5:1, straat 10:1, drie gelijke 30:1, straight flush 40:1, zelfde drie 100:1"}[kind] % (_hover_key.to_int() + 1)
+		info = {"bet": tr("Box %d: main bet, pays 1:1 (blackjack 3:2)"),
+			"pairs": tr("Box %d Perfect Pairs: mixed pair 6:1, coloured pair 12:1, perfect pair 25:1"),
+			"trips": tr("Box %d 21+3 (your 2 cards + the dealer's card): flush 5:1, straight 10:1, three of a kind 30:1, straight flush 40:1, suited trips 100:1")}[kind] % (_hover_key.to_int() + 1)
 	if game.state == BJ.State.FINISHED and not busy and bets.is_empty():
 		var net := game.total_paid() - game.total_staked()
-		return ["BLACKJACK", info, "Vorige ronde %s%s" % ["+" if net >= 0 else "-", Economy.format_money(absi(net))]]
+		return ["BLACKJACK", info, tr("Last round %s%s") % ["+" if net >= 0 else "-", Economy.format_money(absi(net))]]
 	var staked := game.total_staked() if game.state != BJ.State.BETTING or busy else _bet_total()
-	return ["BLACKJACK", info, "Op tafel %s" % Economy.format_money(staked)]
+	return ["BLACKJACK", info, tr("On the table %s") % Economy.format_money(staked)]
 
 
 func _actions() -> Array:
@@ -270,17 +270,17 @@ func _actions() -> Array:
 			var cost := 0
 			for s: BJ.Spot in game.spots:
 				cost += s.bet / 2
-			return [action("insure", KEY_1, "1", "Verzekeren (%s)" % Economy.format_money(cost), Economy.can_afford(cost)),
-				action("no_insure", KEY_2, "2", "Geen verzekering")]
+			return [action("insure", KEY_1, "1", tr("Insure (%s)") % Economy.format_money(cost), Economy.can_afford(cost)),
+				action("no_insure", KEY_2, "2", tr("No insurance"))]
 		BJ.State.PLAYER_TURN:
-			return [action("hit", KEY_1, "1", "Kaart"), action("stand", KEY_2, "2", "Passen"),
-				action("double", KEY_3, "3", "Verdubbelen", game.can_double()), action("split", KEY_4, "4", "Splitsen", game.can_split())]
+			return [action("hit", KEY_1, "1", tr("Hit")), action("stand", KEY_2, "2", tr("Stand")),
+				action("double", KEY_3, "3", tr("Double"), game.can_double()), action("split", KEY_4, "4", tr("Split"), game.can_split())]
 	var a: Array = []
 	for i in CHIP_VALUES.size():
 		a.append(action("chip%d" % i, [KEY_1, KEY_2, KEY_3, KEY_4][i], str(i + 1), ("● " if chip == CHIP_VALUES[i] else "") + Economy.format_money(CHIP_VALUES[i])))
-	a.append(action("clear", KEY_BACKSPACE, "⌫", "Wissen", not bets.is_empty()))
-	a.append(action("repeat", KEY_R, "R", "Herhaal", bets.is_empty() and not last_bets.is_empty()))
-	a.append(action("deal", KEY_SPACE, "Spatie", "Delen", _bet_total() > 0))
+	a.append(action("clear", KEY_BACKSPACE, "⌫", tr("Clear"), not bets.is_empty()))
+	a.append(action("repeat", KEY_R, "R", tr("Repeat"), bets.is_empty() and not last_bets.is_empty()))
+	a.append(action("deal", KEY_SPACE, tr("Space"), tr("Deal"), _bet_total() > 0))
 	return a
 
 
@@ -368,11 +368,11 @@ func place(key: String, amount: int) -> Result:
 	var limit := BJ.MAX_BET if kind == "bet" else BJ.SIDE_MAX
 	var now: int = bets.get(key, 0)
 	if now + amount > limit:
-		message("Maximaal %s op %s." % [Economy.format_money(limit), "een box" if kind == "bet" else "een side bet"], LOSE)
+		message(tr("At most %s on %s.") % [Economy.format_money(limit), tr("a box") if kind == "bet" else tr("a side bet")], LOSE)
 		Sfx.play("error")
 		return Result.INVALID_AMOUNT
 	if kind != "bet" and not bets.has("%s:bet" % key.get_slice(":", 0)) and now == 0 and amount > 0:
-		message("Zet eerst op de box zelf; side bets horen bij een hand.", LOSE)
+		message(tr("Bet on the box first; side bets go with a hand."), LOSE)
 		Sfx.play("error")
 		return Result.INVALID_AMOUNT
 	if not Economy.can_afford(_bet_total() + amount):
@@ -418,7 +418,7 @@ func deal() -> Result:
 			return Result.INVALID_AMOUNT
 	var r: Result = game.deal(list)
 	if r != Result.OK:
-		message(Economy.message(r) if r != Result.INVALID_AMOUNT else "Zet eerst op minstens een box.", LOSE)
+		message(Economy.message(r) if r != Result.INVALID_AMOUNT else tr("Put chips on at least one box first."), LOSE)
 		Sfx.play("error")
 		return r
 	last_bets = bets.duplicate()
@@ -462,7 +462,7 @@ func _money_action(f: Callable) -> Result:
 		return Result.INVALID_AMOUNT
 	var r: Result = f.call()
 	if r != Result.OK:
-		message(Economy.message(r) if r == Result.INSUFFICIENT_FUNDS else "Dat kan nu niet.", LOSE)
+		message(Economy.message(r) if r == Result.INSUFFICIENT_FUNDS else tr("You can't do that now."), LOSE)
 		Sfx.play("error")
 		return r
 	_play()
@@ -613,9 +613,9 @@ func _peek(blackjack: bool) -> void:
 	t.tween_method(func(k: float) -> void: c.basis = b0 * Basis(Vector3.RIGHT, -sin(k * PI) * 0.35), 0.0, 1.0, 0.6 / speed)
 	await t.finished
 	if blackjack:
-		message("De dealer heeft blackjack.", LOSE)
+		message(tr("The dealer has blackjack."), LOSE)
 	elif dealer and dealer.has_method("say"):
-		dealer.say("Geen blackjack. We spelen.", Color.WHITE, true)
+		dealer.say(tr("No blackjack. We play on."), Color.WHITE, true)
 
 
 func _show_split(e: Dictionary) -> void:
@@ -707,7 +707,7 @@ func _settle() -> void:
 			var lbl: Label3D = _labels.get(key)
 			var won := h.payout - h.bet
 			if lbl:
-				lbl.text = TEXT[h.outcome] + ("
+				lbl.text = tr(TEXT[h.outcome]) + ("
 +%s" % Economy.format_money(won) if won > 0 else "")
 				lbl.pixel_size = 0.0007
 				lbl.modulate = WIN if won > 0 else (GOLD if won == 0 else LOSE)
@@ -730,17 +730,17 @@ func _settle() -> void:
 	if Coop.is_online():  # the others at the table hear how it went
 		_table_news.rpc(net, best == BJ.Outcome.PLAYER_BLACKJACK)
 	if net > 0:
-		message("Ronde gewonnen: +%s" % Economy.format_money(net), WIN)
+		message(tr("Round won: +%s") % Economy.format_money(net), WIN)
 		Sfx.play("jackpot" if best == BJ.Outcome.PLAYER_BLACKJACK else "win")
 	elif net == 0:
-		message("Gelijkspel: je inzet blijft van jou.", GOLD)
+		message(tr("Push: you keep your stake."), GOLD)
 		Sfx.play("push")
 	else:
-		message("Ronde verloren: -%s" % Economy.format_money(-net), LOSE)
+		message(tr("Round lost: -%s") % Economy.format_money(-net), LOSE)
 		Sfx.play("lose")
 	if dealer and dealer.has_method("say"):
 		var d := BJ.hand_value(game.dealer)
-		dealer.say("Kapot met %d. Gefeliciteerd." % d if d > 21 else ("Blackjack! Netjes." if best == BJ.Outcome.PLAYER_BLACKJACK else ("Het huis wint deze." if net < 0 else "Alsjeblieft.")), Color.WHITE, true)
+		dealer.say(tr("Bust with %d. Congratulations.") % d if d > 21 else (tr("Blackjack! Nicely done.") if best == BJ.Outcome.PLAYER_BLACKJACK else (tr("The house takes this one.") if net < 0 else tr("There you go."))), Color.WHITE, true)
 	await wait(0.9)
 
 
@@ -882,7 +882,7 @@ func _clear_round() -> void:
 func _on_sit() -> void:
 	dealer = _find_staff("Dealer")
 	if dealer and dealer.has_method("say"):
-		dealer.say("Welkom aan tafel. Zet je fiches op een box.", Color.WHITE, true)
+		dealer.say(tr("Welcome to the table. Chips on a box, please."), Color.WHITE, true)
 	if game.state == BJ.State.FINISHED:
 		_clear_round()
 		game.state = BJ.State.BETTING
@@ -892,7 +892,7 @@ func _on_leave() -> void:
 	if game.state in [BJ.State.PLAYER_TURN, BJ.State.INSURANCE]:  # no free exit: open hands are stood
 		game.leave_table()
 		var net := game.total_paid() - game.total_staked()
-		Notify.push("Blackjack", "Je liep weg: je handen zijn gespeeld als 'passen'. Resultaat: %s%s" % ["+" if net >= 0 else "-", Economy.format_money(absi(net))], Notify.INFO)
+		Notify.push(tr("Blackjack"), tr("You walked away: your hands were stood. Result: %s%s") % ["+" if net >= 0 else "-", Economy.format_money(absi(net))], Notify.INFO)
 	_ev = game.events.size()
 	bets.clear()
 	_sync_bet_stacks()

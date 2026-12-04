@@ -72,7 +72,7 @@ func _update_ammo() -> void:
 	if w.is_melee():
 		_mags.visible = false
 		_ammo.text = "∞"
-		_ammo_hint.text = "LMB: slaan"
+		_ammo_hint.text = tr("LMB: strike")
 		return
 	_ammo.text = "%d / %d" % [weapons.magazine(), w.magazine_size]
 	var empty := weapons.magazine() == 0
@@ -84,13 +84,13 @@ func _update_ammo() -> void:
 	_mags.custom_minimum_size = Vector2(maxf(40.0, mini(spares.size(), 10) * 13.0), 26)
 	_mags.queue_redraw()
 	if weapons.reloading:
-		_ammo_hint.text = "Laden..." if w.reload_per_round else "Magazijn wisselen..."
+		_ammo_hint.text = tr("Loading...") if w.reload_per_round else tr("Reloading...")
 	elif empty and weapons.can_reload():
-		_ammo_hint.text = "R om te herladen"
+		_ammo_hint.text = tr("R to reload")
 	elif spares.is_empty():
-		_ammo_hint.text = ("Leeg - koop een %s" if empty else "Geen reserve - koop een %s") % w.ammo.display_name.to_lower()
+		_ammo_hint.text = (tr("Empty - buy %s") if empty else tr("No spares - buy %s")) % w.ammo.display_name.to_lower()
 	else:
-		_ammo_hint.text = "%d× %s  ·  %d patronen" % [spares.size(), w.ammo.display_name.to_lower(), weapons.reserve()]
+		_ammo_hint.text = tr("%d× %s  ·  %d rounds") % [spares.size(), w.ammo.display_name.to_lower(), weapons.reserve()]
 
 
 ## Spare units right to left, fullest on the right: outline + fill height = rounds.
@@ -160,15 +160,15 @@ func _show_death() -> void:
 	create_tween().tween_property(_death, "modulate:a", 1.0, 0.8)
 	var left := ceili(player.respawn_delay)
 	while left > 0 and _death.visible:
-		_death_count.text = "Het ziekenhuis van San Cordoba lapt je op over %d..." % left
+		_death_count.text = tr("The doc patches you up in %d...") % left
 		await get_tree().create_timer(1.0).timeout
 		left -= 1
 
 
 func _on_respawned(fee: int) -> void:
 	_death.visible = false
-	var msg := "Je wordt wakker. Het ziekenhuis rekende %s voor 'wederopstanding'." % Economy.format_money(fee) if fee > 0 \
-		else "Je wordt wakker. Je was te blut voor een rekening. Gratis wederopstanding!"
+	var msg := tr("You come to. The doc charged %s for the stitches.") % Economy.format_money(fee) if fee > 0 \
+		else tr("You come to. You were too broke to bill, so the doc did it for free.")
 	get_tree().call_group("hud", "show_message", msg)
 
 
@@ -292,7 +292,7 @@ func _build() -> void:
 	center.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_death.add_child(center)
 	var title := Label.new()
-	title.text = "JE BENT DOOD"
+	title.text = tr("YOU DIED")
 	title.add_theme_font_size_override("font_size", 72)
 	title.add_theme_color_override("font_color", Color(1, 0.3, 0.3))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

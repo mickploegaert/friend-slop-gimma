@@ -69,7 +69,7 @@ func show_seat(s: CasinoSeat) -> void:
 		c.queue_free()
 	for a: Dictionary in s._actions():
 		_actions.add_child(_key_button(a.label, a.text, func() -> void: s.do_action(a.id), not a.get("enabled", true) or s.busy))
-	_actions.add_child(_key_button("Esc", "Opstaan", close, s.busy))
+	_actions.add_child(_key_button("Esc", tr("Stand up"), close, s.busy))
 
 
 func message(text: String, color: Color) -> void:
@@ -110,7 +110,7 @@ func _build() -> void:
 	top.add_child(_title)
 	_bet = _label("", 22, &"PriceLabel")
 	top.add_child(_bet)
-	top.add_child(_label("Saldo", 18, &"MutedLabel"))
+	top.add_child(_label(tr("Cash"), 18, &"MutedLabel"))
 	_cash = _label("", 24, &"PriceLabel")
 	top.add_child(_cash)
 	_info = _label("", 17, &"MutedLabel")
