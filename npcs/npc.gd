@@ -41,6 +41,7 @@ var far := false
 var thinks := 0  # brain ticks so far (performance tests)
 var combat_override := -1  ## NpcProfile.Combat for this NPC only (events); -1 = the profile's
 var speed_mult := 1.0
+var puppet := false  ## co-op client: the host runs this NPC, we only show it (Coop moves it)
 
 var _behaviors := {}
 var _think := 0.0
@@ -119,6 +120,9 @@ func set_behavior(name: String) -> void:
 
 func _process(delta: float) -> void:
 	if is_dead():
+		return
+	if puppet:
+		_animate(delta)
 		return
 	_think -= delta
 	if _think > 0.0:
@@ -411,7 +415,7 @@ func is_dead() -> bool:
 # ---------------------------------------------------------------- motor + animation
 
 func _physics_process(delta: float) -> void:
-	if is_dead() or _hidden:
+	if is_dead() or _hidden or puppet:
 		return
 	var v := Vector3.ZERO
 	if _moving:

@@ -9,6 +9,7 @@ extends Node
 const PORT := 24999
 const HOST_POS := Vector3(4, 0.2, 2)
 const CLIENT_POS := Vector3(-6, 0.2, -3)
+const DEPUTY_POS := Vector3(-12, 0.1, 4)  ## the host moves the deputy here; the client must see it
 
 var failures := 0
 
@@ -39,6 +40,13 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 	var dep_before := dep_health.health
 	var my_before: int = me.health.health
 	check("hosting works", Coop.host(PORT) == OK)
+	var menu := Coop.open_menu()
+	check("F8 co-op window opens", menu != null and GameManager.current_menu == menu)
+	if menu:
+		menu.close()
+	GameManager.set_paused(true)
+	check("pausing doesn't freeze the world in co-op", not get_tree().paused)
+	GameManager.set_paused(false)
 	check("host player renamed", me.name == "Player_1")
 	var t := 0.0
 	while Coop.peer_count() == 0 and t < 40.0:
@@ -52,6 +60,7 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 	check("partner body spawned", partner != null)
 	check("Players.all() counts both", Players.all().size() == 2)
 	check("still our own camera", (me.get_node("Head/Camera3D") as Camera3D).current)
+	deputy.global_position = DEPUTY_POS
 	await _wait_until(func() -> bool: return partner.global_position.distance_to(CLIENT_POS) < 0.5, 10.0)
 	check("partner walked to where the client is", partner.global_position.distance_to(CLIENT_POS) < 0.5,
 		str(partner.global_position))
@@ -81,10 +90,18 @@ func _client(main: Node, me: CharacterBody3D) -> void:
 	await _wait_until(func() -> bool: return host_body.global_position.distance_to(HOST_POS) < 0.5, 10.0)
 	check("host is where the host stands", host_body.global_position.distance_to(HOST_POS) < 0.5,
 		str(host_body.global_position))
+	var deputy: Node3D = main.find_child("deputy_ruth", true, false)
+	await _wait_until(func() -> bool: return deputy.global_position.distance_to(DEPUTY_POS) < 0.5, 10.0)
+	check("deputy stands where the host has him", deputy.global_position.distance_to(DEPUTY_POS) < 0.5,
+		str(deputy.global_position))
+	check("our deputy is the host's puppet", deputy.puppet)
+	var hp_before: int = deputy.health.health
 	Coop.hit(host_body, 25)  # friendly fire: the host should refuse
-	var deputy: Node = main.find_child("deputy_ruth", true, false)
 	Coop.hit(deputy, 25)
-	await get_tree().create_timer(4.0).timeout
+	await _wait_until(func() -> bool: return deputy.health.health < hp_before, 6.0)
+	check("deputy's wound shows up here too", deputy.health.health == hp_before - 25,
+		"%d -> %d" % [hp_before, deputy.health.health])
+	await get_tree().create_timer(2.0).timeout
 
 
 func _wait_until(cond: Callable, timeout: float) -> void:

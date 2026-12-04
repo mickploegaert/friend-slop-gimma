@@ -21,6 +21,7 @@ Open `project.godot` in Godot 4.7.2 and press **F5**. The main scene is now `sce
 | E | use / talk / mount and dismount a horse |
 | H | whistle for your horse |
 | J | journal (missions) |
+| F8 | co-op: host / join / leave |
 
 **What's in Red Creek**
 - **Buildings:** sheriff, bank, saloon (2 storeys), hotel, doctor, general store, gunsmith, bounty office, house and stables. They're built from the Low Poly Wild West kit (`assets/models/wild_west`, itch.io, free use) by `world/red_creek/red_creek_town.gd`. Around town: a station and a steam train, a creek, desert and mesas, and wagon trails out to an outlaw camp (north-east), the old silver mine (north-west), the burned-out Dry Gulch ranch (south) and your own camp (west). Each outlaw has a fixed hideout, named on their poster.
@@ -35,7 +36,7 @@ Open `project.godot` in Godot 4.7.2 and press **F5**. The main scene is now `sce
 - **Story:** 6 missions starting with "A Stranger in Red Creek". Missions now have a `region`, so each map only offers its own.
 - **Gunsmith Gus:** revolver, lever-action rifle, shotgun, Bowie knife, ammunition.
 - **Townsfolk talk Western now:** deputies, drifters, shopkeepers, dealers and visitors from back East each have their own English lines (`systems/npc/western_barks.gd`). Palm Bay keeps its old Dutch lines.
-- **Co-op (first step, 2-4 players over LAN or the internet):** one player starts the game with `-- --host`, the others with `-- --join=<host IP>` (port 24873), e.g. `Godot.exe --path . -- --host`. You see each other walk, ride and look around, and your shots land through the host, with friendly fire off. **Not shared yet:** NPCs, bounties, horses and money still run separately on each machine.
+- **Co-op (2-4 players over LAN or the internet):** press **F8** in game to host or to join by typing an address (port 24873). You can also start from the command line with `-- --host` or `-- --join=<IP>`. Everyone sees each other walk, ride and look around. The host runs the townsfolk and everyone sees them in the same place with the same wounds. Shots land through the host, friendly fire is off, and Esc no longer freezes the world while others are playing. **Not shared yet:** bounty outlaws and train robbers (they only appear on the host), horses and money.
 
 Tests for BOUNTY: `third_person_test`, `red_creek_test` (town, bounties, Liar's Dice, horses, duel, lasso, camp, train, story), and `coop_test`, which needs two processes at once: run it with `host`, then with `client` (see the top of `tests/coop_test.gd`). `tests/screenshot.gd` saves pictures of the town from a real window (no `--headless`).
 

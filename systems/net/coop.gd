@@ -3,11 +3,15 @@ extends Node
 ## Start from the command line:
 ##   Godot.exe --path . -- --host            (host on port 24873)
 ##   Godot.exe --path . -- --join=127.0.0.1  (join a host)
+## or in game: F8 opens the co-op window (host / join / leave).
 ##
 ## What is shared today: every player sees the others walk, ride and look around
-## (positions ~20x a second), and shots fired by a client are applied by the host,
-## so damage and the friendly-fire rule (Combat.pvp_enabled) live in one place.
-## Not shared yet: NPCs, bounties, horses and money each run on their own machine.
+## (positions ~20x a second); the host runs the townsfolk and clients see them
+## where the host has them (position, facing, health, ~10x a second); shots fired
+## by a client are applied by the host, so damage and the friendly-fire rule
+## (Combat.pvp_enabled) live in one place.
+## Not shared yet: bounty outlaws and train robbers (spawned on the host only),
+## horses and money run on each machine.
 ##
 ## Every peer gets a Player body named "Player_<peer id>". Only the owner's
 ## PlayerInput.is_local is true, so the other bodies ignore this machine's keys.
@@ -19,18 +23,40 @@ signal failed(reason: String)
 const PORT := 24873
 const MAX_PLAYERS := 4
 const SEND_RATE := 20.0
+const NPC_RATE := 10.0
 const PLAYER_SCENE := "res://player/player.tscn"
 
 var _send_timer := 0.0
 var _targets := {}  ## peer id -> {"pos": Vector3, "yaw": float, "pitch": float}
+var _npc_timer := 0.0
+var _npc_targets := {}  ## npc_id -> [position, yaw, velocity] (clients)
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS  # keep talking to the others while a menu is open
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--host":
 			host.call_deferred()
 		elif arg.begins_with("--join="):
 			join.call_deferred(arg.trim_prefix("--join="))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F8:
+		open_menu()
+
+
+## F8: host / join / leave window.
+func open_menu() -> Control:
+	if GameManager.current_menu != null:
+		return null
+	var layer := CanvasLayer.new()
+	layer.layer = 3
+	add_child(layer)
+	var menu: Control = (load("res://ui/coop_menu.gd") as GDScript).new()
+	layer.add_child(menu)
+	GameManager.open_menu(menu)
+	return menu
 
 
 func host(port := PORT) -> Error:
@@ -63,6 +89,11 @@ func leave() -> void:
 		if p:
 			p.queue_free()
 	_targets.clear()
+	for npc_id in _npc_targets:  # our own machine runs the townsfolk again
+		var npc := NpcDirector.find_npc(npc_id, true)
+		if npc:
+			npc.puppet = false
+	_npc_targets.clear()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 
 
@@ -177,6 +208,52 @@ func _process(delta: float) -> void:
 		p.global_position = p.global_position.lerp(t.pos, k)
 		p.rotation.y = lerp_angle(p.rotation.y, t.yaw, k)
 		p.set("pitch", t.pitch)
+	if multiplayer.is_server():
+		_npc_timer -= delta
+		if _npc_timer <= 0.0 and peer_count() > 0:
+			_npc_timer = 1.0 / NPC_RATE
+			_send_npcs()
+	else:
+		for npc_id in _npc_targets:
+			var npc := NpcDirector.find_npc(npc_id, true)
+			if npc == null:
+				continue
+			var t: Array = _npc_targets[npc_id]
+			npc.global_position = npc.global_position.lerp(t[0], k)
+			npc.rotation.y = lerp_angle(npc.rotation.y, t[1], k)
+			npc.velocity = t[2]  # drives the walk animation
+
+
+## Host: where every named NPC is, how it faces and how healthy it is.
+func _send_npcs() -> void:
+	var ids := PackedStringArray()
+	var data := PackedFloat32Array()
+	for npc in get_tree().get_nodes_in_group("npcs"):
+		if npc.npc_id == "" or not npc.is_inside_tree():
+			continue
+		ids.append(npc.npc_id)
+		var p: Vector3 = npc.global_position
+		data.append_array([p.x, p.y, p.z, npc.rotation.y, npc.velocity.x, npc.velocity.z, npc.health.health])
+	_npc_states.rpc(ids, data)
+
+
+@rpc("authority", "unreliable_ordered")
+func _npc_states(ids: PackedStringArray, data: PackedFloat32Array) -> void:
+	for i in ids.size():
+		var npc := NpcDirector.find_npc(ids[i], true)
+		if npc == null:
+			continue
+		npc.puppet = true
+		var o := i * 7
+		_npc_targets[ids[i]] = [Vector3(data[o], data[o + 1], data[o + 2]), data[o + 3], Vector3(data[o + 4], 0, data[o + 5])]
+		var hp := int(data[o + 6])
+		var health: Health = npc.health
+		if hp <= 0 and not health.is_dead():
+			health.take_damage(health.health, {})
+		elif hp > 0 and health.is_dead():
+			health.revive()
+		if hp > 0:
+			health.health = hp
 
 
 @rpc("any_peer", "unreliable_ordered")

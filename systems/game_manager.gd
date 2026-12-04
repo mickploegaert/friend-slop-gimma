@@ -46,7 +46,7 @@ func _notification(what: int) -> void:
 
 func set_paused(value: bool) -> void:
 	is_paused = value
-	get_tree().paused = value
+	get_tree().paused = value and not Coop.is_online()  # the world keeps going for the others in co-op
 	_update_mouse()
 	paused_changed.emit(value)
 
