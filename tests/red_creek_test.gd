@@ -1,0 +1,146 @@
+extends Node
+## BOUNTY: Red Creek town, the bounty loop (alive + dead), Liar's Dice rules and
+## the saloon tables, in the real main scene.
+##   Godot_console.exe --headless --path . --script res://tests/run.gd -- red_creek_test
+
+var failures := 0
+
+
+func _ready() -> void:
+	get_tree().root.set_meta("instant_ai", true)
+	await get_tree().process_frame
+	var main: Node = load("res://scenes/red_creek_main.tscn").instantiate()
+	get_tree().root.add_child(main)
+	var player: CharacterBody3D = main.get_node("Player")
+	await secs(1.5)
+
+	# Town
+	var town: Node = main.get_node("World")
+	check("ten buildings", get_tree().get_nodes_in_group("buildings").size() == 10)
+	check("player stands on the street", player.is_on_floor() and absf(player.global_position.y) < 0.5, str(player.global_position))
+	check("townsfolk", town.get_node("Townsfolk").get_child_count() >= 10)
+	check("sheriff by id", NpcDirector.find_npc("sheriff_hollis") != null)
+	check("saloon has blackjack + roulette + dice", town.get_node("Saloon/Interior/Tables").get_child_count() >= 5)
+	check("NPCs dress western", NpcModel.western)
+	check("saloon is a music zone", AudioDirector.in_casino((town.get_node("Saloon") as Node3D).global_position + Vector3(0, 1, 0)))
+	await secs(2.0)
+	var nav: NavigationRegion3D = town.get_node("Navigation")
+	check("navmesh baked", nav.navigation_mesh.get_polygon_count() > 20, str(nav.navigation_mesh.get_polygon_count()))
+
+	# Liar's Dice rules
+	var g := LiarsDiceGame.new(["A", "B"], 7)
+	g.dice = [[1, 3, 3, 5, 6], [2, 3, 4, 4, 1]]
+	check("ones are wild", g.count_face(3) == 5 and g.count_face(4) == 4 and g.count_face(1) == 2)
+	check("first bid", g.bid(0, 4, 3))
+	check("must raise", not g.is_valid_bid(4, 2) and g.is_valid_bid(4, 5) and g.is_valid_bid(5, 2))
+	check("liar called on a true bid: caller loses", g.call_liar(1) == 1 and g.dice[1].size() == 4)
+	var played := 0
+	var full := LiarsDiceGame.new(["P", "Q", "R"], 3)
+	while full.winner < 0 and played < 400:
+		var m := full.ai_move(full.turn)
+		if m.has("call"):
+			full.call_liar(full.turn)
+		else:
+			full.bid(full.turn, m.quantity, m.face)
+		played += 1
+	check("AI-only game finishes", full.winner >= 0, "%d moves" % played)
+
+	# Dice table in the saloon
+	var table: DiceTable = town.get_node("Saloon/Interior/Tables/LiarsDiceTable")
+	var cash: int = Economy.cash
+	Economy.earn(1000, "test")
+	check("sit down pays buy-in", table.sit_down() and Economy.cash == cash + 1000 - table.buy_in)
+	check("dice menu open", GameManager.current_menu == table.ui)
+	var guard := 0
+	while table.game and table.game.winner < 0 and guard < 200:
+		if table.game.turn == 0:
+			if table.game.bidder >= 0:
+				table.player_call()
+			else:
+				table.player_bid(1, 6)
+		await get_tree().process_frame
+		guard += 1
+	check("dice game ends", table.game != null and table.game.winner >= 0)
+	table.leave()
+	check("menu closed", GameManager.current_menu == null)
+
+	# Bounty: alive
+	check("posters loaded", Bounties.posters.size() == 5)
+	check("accept card shark", Bounties.accept("card_shark") and Bounties.target != null)
+	await secs(0.3)
+	var t: Node3D = Bounties.target
+	check("target at the outlaw camp", t.global_position.distance_to(Vector3(95, 0, -85)) < 8.0)
+	check("gang-free for one star", Bounties.gang.is_empty())
+	Combat.hit(t, t.health.max_health - 20, {"source": player})
+	await frames(2)
+	check("outlaw surrenders when worn down", t.get_meta("surrendered", false) and t.state == "scripted")
+	var cap := Interactable.find_on(t)
+	check("hogtie prompt", cap is CallbackInteractable and cap.enabled)
+	cap.interact(player.get_node("Head/Camera3D/Interactor"))
+	check("hogtied", Bounties.status == "captured")
+	var before: int = Economy.cash
+	var fame: int = Progression.reputation
+	check("claim pays full", Bounties.claim() == 150 and Economy.cash == before + 150 and Progression.reputation > fame)
+	check("honour up", Bounties.honor == 1 and Bounties.completed.get("card_shark") == "alive")
+
+	# Bounty: dead, with a gang
+	check("accept horse thief", Bounties.accept("horse_thief") and Bounties.gang.size() == 1)
+	await secs(0.3)
+	Combat.hit(Bounties.target, 9999, {"source": player, "headshot": true})
+	await frames(2)
+	check("killed", Bounties.status == "killed")
+	check("dead pays half", Bounties.claim() == 110 and Bounties.honor == 0)
+	check("finished posters are gone", Bounties.available().size() == 3)
+	check("title", Bounties.title() != "")
+
+	# Horses
+	var horse: Horse = town.get_node("Horses/Ghost")
+	horse.global_position = Vector3(-60, 0.05, 32)  # open desert south-west of town
+	horse.rotation.y = PI / 2
+	horse.reset_physics_interpolation()
+	player.global_position = horse.global_position + Vector3(0, 0.1, -2.5)
+	player.reset_physics_interpolation()
+	await frames(3)
+	check("mount", horse.mount(player) and player.mount == horse)
+	var start := horse.global_position
+	player.rotation.y = horse.rotation.y + PI  # look where the horse faces
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	await secs(2.0)
+	Input.action_release("sprint")
+	Input.action_release("move_forward")
+	var ridden := horse.global_position.distance_to(start)
+	check("gallops forward", ridden > 8.0, "%.1f m" % ridden)
+	check("rider stays in the saddle", player.global_position.distance_to(horse.global_position + Vector3(0, 0.8, 0)) < 0.6)
+	var ev := InputEventAction.new()
+	ev.action = "interact"
+	ev.pressed = true
+	horse._unhandled_input(ev)
+	check("dismount", player.mount == null and horse.rider == null)
+	await secs(0.5)
+	player.global_position = horse.global_position + Vector3(20, 0.2, 0)
+	player.reset_physics_interpolation()
+	await frames(2)
+	var d0 := horse.global_position.distance_to(player.global_position)
+	check("whistle calls your horse", player.whistle() == horse)
+	await secs(4.0)
+	check("horse comes over", horse.global_position.distance_to(player.global_position) < d0 - 5.0,
+		"%.1f -> %.1f" % [d0, horse.global_position.distance_to(player.global_position)])
+
+	print("RED CREEK TEST: %s" % ("ALL OK" if failures == 0 else "%d FAILED" % failures))
+	get_tree().quit(failures)
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func secs(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func check(label: String, ok: bool, info := "") -> void:
+	print("%s  %s  %s" % ["OK  " if ok else "FAIL", label, info])
+	if not ok:
+		failures += 1

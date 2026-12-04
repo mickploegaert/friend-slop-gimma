@@ -18,6 +18,7 @@ static func collect() -> Dictionary:
 		"progression": Progression.save_data(),
 		"businesses": Businesses.save_data(),
 		"missions": Missions.save_data(),
+		"bounties": Bounties.save_data(),
 		"loaded": _weapons().save_data() if _weapons() else {},
 		"world": {"hour": cycle.hour if cycle else 12.0},
 	}
@@ -37,6 +38,7 @@ static func apply(d: Dictionary) -> bool:
 	Progression.load_data(d.get("progression", {}))
 	Businesses.load_data(d.get("businesses", {}))
 	Missions.load_data(d.get("missions", {}))
+	Bounties.load_data(d.get("bounties", {}))
 	var cycle := (Engine.get_main_loop() as SceneTree).get_first_node_in_group("day_night")
 	if cycle and d.has("world"):
 		cycle.hour = clampf(float(d.world.get("hour", 12.0)), 0.0, 24.0)

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BountyData" format=3]
+
+[ext_resource type="Script" path="res://systems/bounty/bounty_data.gd" id="1_bounty"]
+
+[resource]
+script = ExtResource("1_bounty")
+id = "train_robber"
+target_name = "Black Jack Morrow"
+crime = "Derailed the Union Pacific and took the payroll."
+reward = 650
+danger = 4
+health = 200
+hint = "out past the rail line"
+taunts = PackedStringArray("Nobody stops the Morrow gang!")
+surrender_lines = PackedStringArray("Fine. Take me in, but I'll hang proud.")
+fame = 45

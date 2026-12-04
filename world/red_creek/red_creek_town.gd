@@ -1,0 +1,421 @@
+class_name RedCreekTown
+extends Node3D
+## Red Creek, the frontier town at the heart of the Territory (GDD: hub town
+## with saloon, sheriff's office, bank, general store, gunsmith, hotel, doctor
+## and stables). Built at load time from the Low Poly Wild West modular kit
+## (assets/models/wild_west, 3 m wall modules, 2.2 m storeys), so the layout
+## lives in readable data below instead of thousands of scene lines.
+##
+## Main street runs along X at z = 0. Buildings on the north side face +z, on
+## the south side -z. Every building gets a porch with a roof, a false front
+## with its trade sign, an open doorway and trimesh collision.
+## NPC routines keep working: NpcPlaces reuse the old tags (casino_floor = the
+## saloon floor, market = general store, harbor = stables, beach = creek...).
+
+const KIT := "res://assets/models/wild_west/"
+const MODULE := 3.0
+const STOREY := 2.2
+const STREET_HALF := 8.0  ## building fronts stand this far from the street centre
+
+## name, x centre, side (-1 north / +1 south), width & depth in modules, storeys, sign, door wall
+const BUILDINGS := [
+	["Sheriff", -27.0, -1, 3, 3, 1, "signs/sheriff_sign_b", "walls/wall_door_a"],
+	["Bank", -16.5, -1, 2, 3, 1, "signs/bank_sign_b", "walls/wall_door_b"],
+	["Saloon", 0.0, -1, 5, 4, 2, "signs/saloon_sign_b", "walls/saloon_door_a"],
+	["Hotel", 16.5, -1, 3, 3, 2, "signs/hotel_sign_b", "walls/wall_door_c"],
+	["Doctor", 28.5, -1, 2, 2, 1, "signs/doctor_sign_b", "walls/wall_door_a"],
+	["GeneralStore", -21.0, 1, 3, 3, 1, "signs/general_sign_a", "walls/wall_door_d"],
+	["Gunsmith", -7.5, 1, 2, 3, 1, "signs/gun_sign_b", "walls/wall_door_b"],
+	["Bounty", 4.5, 1, 2, 2, 1, "signs/sign_b", "walls/wall_door_e"],
+	["House", 15.0, 1, 2, 2, 1, "", "walls/small_door_a"],
+	["Stables", 27.0, 1, 3, 3, 1, "signs/sign_c", "walls/wall_door_a"],
+]
+
+var _scenes := {}
+var _rng := RandomNumberGenerator.new()
+
+
+func _enter_tree() -> void:
+	NpcModel.western = true  # townsfolk dress for the frontier
+
+
+func _exit_tree() -> void:
+	NpcModel.western = false
+
+
+func _ready() -> void:
+	_rng.seed = 1873
+	_build_ground()
+	for b in BUILDINGS:
+		_building(b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7])
+	_street_props()
+	_saloon_interior()
+	_desert()
+	_outlaw_camp()
+	_boards()
+	_places()
+	_townsfolk()
+	_horses()
+	_navigation()
+
+
+# ------------------------------------------------------------------ helpers
+func kit(path: String) -> PackedScene:
+	if not _scenes.has(path):
+		_scenes[path] = load(KIT + path + ".fbx")
+	return _scenes[path]
+
+
+## Places a kit piece with collision. `rot` is the yaw in radians.
+func place(path: String, parent: Node3D, pos: Vector3, rot := 0.0, scale := Vector3.ONE, collide := true) -> Node3D:
+	var n := kit(path).instantiate() as Node3D
+	n.position = pos
+	n.rotation.y = rot
+	n.scale = scale
+	parent.add_child(n)
+	if collide:
+		for m in n.find_children("*", "MeshInstance3D", true, false):
+			(m as MeshInstance3D).create_trimesh_collision()
+	return n
+
+
+func group(node_name: String, parent: Node3D = self, pos := Vector3.ZERO, rot := 0.0) -> Node3D:
+	var g := Node3D.new()
+	g.name = node_name
+	g.position = pos
+	g.rotation.y = rot
+	parent.add_child(g)
+	return g
+
+
+static func ground_material(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 1.0
+	return m
+
+
+func _slab(node_name: String, size: Vector3, pos: Vector3, color: Color, parent: Node3D = self) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.position = pos
+	parent.add_child(body)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	bm.material = ground_material(color)
+	mi.mesh = bm
+	body.add_child(mi)
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	cs.shape = shape
+	body.add_child(cs)
+	return body
+
+
+# ------------------------------------------------------------------ ground
+func _build_ground() -> void:
+	_slab("Desert", Vector3(600, 1, 600), Vector3(0, -0.5, 0), Color(0.78, 0.6, 0.4))
+	var street := _slab("MainStreet", Vector3(110, 0.04, 2 * STREET_HALF - 2.0), Vector3(0, 0.0, 0), Color(0.62, 0.46, 0.3))
+	street.set_meta("surface", "sand")
+	# the creek that gives the town its name, south-east of town
+	var creek := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(8, 160)
+	var water := StandardMaterial3D.new()
+	water.albedo_color = Color(0.32, 0.45, 0.5, 0.85)
+	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	water.roughness = 0.1
+	plane.material = water
+	creek.mesh = plane
+	creek.name = "Creek"
+	creek.position = Vector3(62, 0.03, 30)
+	creek.rotation.y = 0.35
+	add_child(creek)
+
+
+# ------------------------------------------------------------------ buildings
+## A frontier building: floor, walls, storeys, roof, false front with sign and a porch.
+func _building(node_name: String, x: float, side: int, w: int, d: int, storeys: int, sign_path: String, door_path: String) -> Node3D:
+	var depth := d * MODULE
+	var z := side * (STREET_HALF + 3.0 + depth / 2.0)
+	var root := group(node_name, self, Vector3(x, 0, z), 0.0 if side < 0 else PI)
+	root.add_to_group("buildings")
+	var hw := w * MODULE / 2.0
+	var hd := depth / 2.0
+	var door_i := w / 2
+	for f in storeys:
+		var y := f * STOREY
+		for i in w:
+			var cx := -hw + MODULE * (i + 0.5)
+			var front := door_path if f == 0 and i == door_i else ("walls/window_a" if f == 0 else "walls/window_c")
+			place(front, root, Vector3(cx, y, hd), PI / 2)
+			place("walls/small_window_a" if f > 0 and i % 2 == 0 else "walls/wall_a", root, Vector3(cx, y, -hd), PI / 2)
+		for j in d:
+			var cz := -hd + MODULE * (j + 0.5)
+			for s in [-1.0, 1.0]:
+				place("walls/window_a" if j == d / 2 and f == 0 else "walls/wall_a", root, Vector3(s * hw, y, cz))
+		for i in w:  # floor tiles (ground floor) / ceilings
+			for j in d:
+				var p := Vector3(-hw + MODULE * (i + 0.5), y, -hd + MODULE * (j + 0.5))
+				place("floor_roof/floor_a", root, p, 0.0, Vector3(0.98, 1, 0.98), f == 0)
+		for cx in [-hw, hw]:
+			for cz in [-hd, hd]:
+				place("walls/corner_post_b", root, Vector3(cx, y, cz), 0.0, Vector3.ONE, false)
+	var top := storeys * STOREY
+	for i in w:
+		for j in d:
+			place("floor_roof/roof_a", root, Vector3(-hw + MODULE * (i + 0.5), top - 0.08, -hd + MODULE * (j + 0.5)), 0.0, Vector3(0.92, 1, 0.92))
+	# False front: one more row of wall above the roofline, the trade sign on it.
+	for i in w:
+		place("walls/wall_a", root, Vector3(-hw + MODULE * (i + 0.5), top, hd), PI / 2, Vector3(1, 0.7, 1), false)
+	if sign_path != "":
+		place(sign_path, root, Vector3(0, top + 0.05, hd + 0.05), -PI / 2, Vector3.ONE * minf(1.0, w * 0.45), false)
+	# Porch with posts and a shade roof, raised boardwalk in front.
+	var porch_z := hd + 1.6
+	for i in w:
+		place("floor_roof/floor_b", root, Vector3(-hw + MODULE * (i + 0.5), 0.0, porch_z), 0.0, Vector3(1, 1, 1.05))
+		place("floor_roof/roof_a", root, Vector3(-hw + MODULE * (i + 0.5), STOREY + 0.05, porch_z), 0.0, Vector3(1, 1, 1.05), false)
+	for px in range(w + 1):
+		place("balconies/post", root, Vector3(-hw + MODULE * px, 0.72 * 2.25, porch_z + 1.45), 0.0, Vector3(1, 2.25, 1))
+	if storeys > 1:
+		for i in w:  # upper balcony railing over the porch roof
+			place("balconies/railing", root, Vector3(-hw + MODULE * (i + 0.5), STOREY + 0.55, porch_z + 1.4), PI / 2, Vector3(1, 1, 3.0), false)
+	# A sound zone per interior: wooden floor steps.
+	var zone := AudioZone.new()
+	zone.name = "Zone"
+	zone.footstep = "wood"
+	zone.size = Vector3(w * MODULE, STOREY * storeys, depth + 3.4)
+	zone.position = Vector3(0, STOREY * storeys / 2.0, 1.6)
+	zone.priority = 1
+	if node_name == "Saloon":
+		zone.kind = "casino"  # saloon music
+	root.add_child(zone)
+	return root
+
+
+## Local→world for a point inside a building (front = local +z).
+func in_building(node_name: String, local: Vector3) -> Vector3:
+	return (get_node(node_name) as Node3D).to_global(local)
+
+
+# ------------------------------------------------------------------ props
+func _street_props() -> void:
+	var props := group("StreetProps")
+	for x in [-33.0, -10.5, 10.5, 33.0]:
+		place("clutter/hitching_post", props, Vector3(x, 0.55, -5.6), PI / 2)
+		place("clutter/trough_a", props, Vector3(x, 0.26, -4.6), PI / 2)
+	for x in [-14.0, 0.0, 21.0]:
+		place("clutter/hitching_post", props, Vector3(x, 0.55, 5.6), PI / 2)
+	for p in [Vector3(-12.6, 0.51, -9.6), Vector3(-12.0, 0.51, -10.4), Vector3(9.4, 0.51, -9.8), Vector3(-12.4, 0.51, 9.6), Vector3(31.6, 0.5, 10.0)]:
+		place("clutter/barrel_a" if int(p.x) % 2 == 0 else "clutter/barrel_b", props, p, _rng.randf() * TAU)
+	for p in [Vector3(-3.2, 0.0, 9.6), Vector3(-2.4, 0.38, 9.7), Vector3(24.5, 0.0, 9.4)]:
+		place("clutter/crate", props, p, _rng.randf() * TAU)
+	place("miscellaneous/water_tank", props, Vector3(38, 0, -14))
+	place("miscellaneous/windmill", props, Vector3(42, 0, 16), 0.6)
+	place("miscellaneous/gallows", props, Vector3(-36, 0, -16), PI / 2)
+	place("signs/welcome_sign", props, Vector3(-48, 0, 0), 0.0)
+	place("transportation/stagecoach", props, Vector3(30, 0.0, 4.0), PI / 2 + 0.1)
+	place("transportation/cart_a", props, Vector3(-30, 0.53, 4.5), 1.2)
+	place("clutter/wheel_b", props, Vector3(-26.5, 0.0, 9.6), 0.3)
+	for z in [-40.0, -37.0, -34.0, 34.0, 37.0]:
+		place("clutter/fence_a", props, Vector3(32.0, 0.0, z * 0.3 + (12.0 if z > 0 else -12.0)), 0.0)
+	for i in 14:  # lanterns along the porches
+		var x := -30.0 + i * 4.6
+		place("clutter/lantern", props, Vector3(x, 0.0, -9.5 if i % 2 == 0 else 9.5), 0.0, Vector3.ONE, false)
+
+
+func _saloon_interior() -> void:
+	var saloon := get_node("Saloon") as Node3D
+	var inside := group("Interior", saloon)
+	place("miscellaneous/bar", inside, Vector3(-5.0, 0.17, -3.6), PI / 2)
+	for p in [Vector3(4.6, 0.43, 3.0), Vector3(4.6, 0.43, -2.4)]:
+		place("clutter/table_a", inside, p)
+		for a in 4:
+			place("clutter/chair", inside, p + Vector3(cos(a * PI / 2) * 1.0, 0.18, sin(a * PI / 2) * 1.0), -a * PI / 2 + PI / 2)
+	for b in [Vector3(-5.5, 1.13, -4.0), Vector3(-4.8, 1.13, -4.0), Vector3(-3.9, 1.13, -3.9)]:
+		place("clutter/bottle_a", inside, b, 0.0, Vector3.ONE, false)
+	place("clutter/carpet", inside, Vector3(0, 0.18, 0), 0.0, Vector3(4, 1, 3), false)
+	var tables := group("Tables", inside)
+	_table(tables, "res://world/props/blackjack_table.tscn", Vector3(-2.2, 0.17, 1.6), "Clint")
+	_table(tables, "res://world/props/roulette_table.tscn", Vector3(1.8, 0.17, -1.8), "Dolores")
+	var dice := DiceTable.new()
+	dice.name = "LiarsDiceTable"
+	tables.add_child(dice)
+	dice.position = Vector3(4.6, 0.17, 3.0)
+	for i in 3:
+		var light := OmniLight3D.new()
+		light.light_color = Color(1.0, 0.75, 0.45)
+		light.light_energy = 1.6
+		light.omni_range = 7.0
+		light.position = Vector3(-4.0 + i * 4.0, STOREY - 0.3, 0.0)
+		inside.add_child(light)
+
+
+## A casino table from Palm Bay, dressed for the saloon, with its dealer behind it.
+func _table(parent: Node3D, scene: String, pos: Vector3, dealer: String) -> void:
+	var t := (load(scene) as PackedScene).instantiate() as Node3D
+	t.position = pos
+	parent.add_child(t)
+	var npc := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
+	npc.profile = load("res://data/npcs/casino_staff.tres")
+	npc.npc_name = dealer
+	npc.npc_id = dealer
+	npc.outfit = "dealer"
+	npc.stay_home = true
+	npc.lines = PackedStringArray([tr("Place your bets, stranger."), tr("House rules: no guns on the felt.")])
+	npc.position = pos + Vector3(0, 0, -0.95)
+	parent.add_child(npc)
+
+
+func _desert() -> void:
+	var nature := group("Desert")
+	for i in 140:
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(55.0, 240.0)
+		var p := Vector3(cos(a) * r, 0.0, sin(a) * r)
+		var kind: String = ["nature/cactus_a", "nature/cactus_b", "nature/cactus_c", "nature/cactus_d", "nature/tumbleweed"][_rng.randi() % 5]
+		place(kind, nature, p, _rng.randf() * TAU, Vector3.ONE * _rng.randf_range(0.9, 1.7), kind != "nature/tumbleweed")
+	for i in 24:  # rock outcrops (low-poly boxes) on the horizon
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(120.0, 260.0)
+		var size := Vector3(_rng.randf_range(6, 18), _rng.randf_range(4, 16), _rng.randf_range(6, 18))
+		var mesa := _slab("Mesa%d" % i, size, Vector3(cos(a) * r, size.y / 2.0 - 0.5, sin(a) * r),
+			Color(0.66, 0.36, 0.22).lerp(Color(0.8, 0.55, 0.36), _rng.randf()), nature)
+		mesa.rotation.y = _rng.randf() * TAU
+	# The rail line north of town (Phase 9 runs the train on it).
+	var rail := group("Railway")
+	for i in 70:
+		place("miscellaneous/rail", rail, Vector3(-120.0 + i * 3.45, 0.08, -48.0), PI / 2, Vector3.ONE, false)
+
+
+## Where bounty targets hole up (Bounties spawns them at the Camp markers).
+func _outlaw_camp() -> void:
+	var camp := group("OutlawCamp", self, Vector3(95, 0, -85))
+	camp.add_to_group("bounty_camps")
+	place("transportation/cart_c", camp, Vector3(-4, 0.91, 0), 0.4)
+	place("transportation/cart_b", camp, Vector3(5, 0.91, -3), -0.7)
+	for p in [Vector3(1, 0, 4), Vector3(1.7, 0.38, 4.1), Vector3(-2, 0, -5)]:
+		place("clutter/crate", camp, p, _rng.randf() * TAU)
+	for p in [Vector3(3, 0.5, 3), Vector3(-5, 0.5, 4)]:
+		place("clutter/barrel_a", camp, p)
+	place("clutter/dynamite_b", camp, Vector3(1.6, 0.4, 4.0), 0.0, Vector3.ONE, false)
+	var fire := OmniLight3D.new()
+	fire.light_color = Color(1.0, 0.55, 0.2)
+	fire.light_energy = 2.5
+	fire.omni_range = 9.0
+	fire.position = Vector3(0, 0.6, 0)
+	camp.add_child(fire)
+	for i in 4:
+		var m := Marker3D.new()
+		m.name = "Spawn%d" % i
+		m.position = Vector3(cos(i * 1.6) * 3.5, 0.1, sin(i * 1.6) * 3.5)
+		camp.add_child(m)
+
+
+# ------------------------------------------------------------------ people
+func _boards() -> void:
+	var board := BountyBoard.new()
+	board.name = "BountyBoard"
+	get_node("Bounty").add_child(board)
+	board.position = Vector3(0, 0.17, 1.2)  # inside the bounty office, facing the door
+	var porch := BountyBoard.new()
+	porch.name = "SheriffBoard"
+	get_node("Sheriff").add_child(porch)
+	porch.position = Vector3(-3.0, 0.17, 6.2)  # on the sheriff's porch, by the street
+
+
+## Old routine tags mapped onto Red Creek, so every profile's day still works.
+const PLACES := {
+	"casino_floor": [["Saloon", Vector3(-3, 0.2, 0)], ["Saloon", Vector3(2, 0.2, 2)], ["Saloon", Vector3(-1, 0.2, -2)]],
+	"casino_entrance": [["Saloon", Vector3(-4, 0.2, 7.5)], ["Saloon", Vector3(4, 0.2, 7.5)]],
+	"market": [["GeneralStore", Vector3(-2, 0.2, 6.5)], ["GeneralStore", Vector3(2, 0.2, 6.5)]],
+	"harbor": [["Stables", Vector3(-3, 0.2, 8.5)], ["Stables", Vector3(2, 0.2, 9)]],
+	"beach": [["", Vector3(55, 0.1, 22)], ["", Vector3(58, 0.1, 30)], ["", Vector3(52, 0.1, 15)]],
+	"pier": [["", Vector3(48, 0.1, 10)]],
+	"alley": [["", Vector3(-10, 0.1, -20)], ["", Vector3(10, 0.1, -19)]],
+	"barrio_alto": [["", Vector3(-25, 0.1, 22)], ["", Vector3(20, 0.1, 21)]],
+	"mirador": [["", Vector3(-46, 0.1, 3)], ["", Vector3(40, 0.1, -10)]],
+	"hotel": [["Hotel", Vector3(0, 0.2, 7.5)]],
+}
+
+
+func _places() -> void:
+	var root := group("NpcPlaces")
+	var i := 0
+	for tag in PLACES:
+		for entry in PLACES[tag]:
+			var m := NpcPlace.new()
+			m.name = "%s_%d" % [tag, i]
+			m.tag = tag
+			root.add_child(m)
+			m.global_position = in_building(entry[0], entry[1]) if entry[0] != "" else entry[1]
+			i += 1
+
+
+## name, profile, building ("" = street), local position, lines, shop
+const TOWNSFOLK := [
+	["Sheriff Hollis", "police", "Sheriff", Vector3(1.5, 0.2, 2.0), ["Bring 'em in breathing and the county pays full.", "Posters are on the board outside. Pick one."], ""],
+	["Deputy Ruth", "police", "", Vector3(-24, 0.1, 3), ["Keep your iron holstered on Main Street.", "Sheriff's been short of hands since the train job."], ""],
+	["Miss Kitty", "casino_staff", "Saloon", Vector3(-5.0, 0.2, -2.4), ["Whiskey's a dollar, trouble's extra.", "Hank cheats at dice. Everybody knows. Nobody can prove it."], ""],
+	["Abe the Storekeep", "merchant_friendly", "GeneralStore", Vector3(0, 0.2, -2), [], "general_store"],
+	["Gus the Gunsmith", "merchant_grumpy", "Gunsmith", Vector3(0, 0.2, -2.5), [], "weapon_shop"],
+	["Doc Whitlow", "resident", "Doctor", Vector3(0, 0.2, 0), ["Hold still. This'll only hurt a lot.", "Bring me a live one some day - the dead ones don't pay."], ""],
+	["Old Pete", "resident", "", Vector3(6, 0.1, -6.5), ["Seen a man ride out east last night. Fast. Real fast.", "Red Creek used to be quiet. Then they laid the rails."], ""],
+	["Mabel", "tourist", "", Vector3(-8, 0.1, 5.5), [], ""],
+	["Cyrus", "tourist", "", Vector3(14, 0.1, -5.5), [], ""],
+	["Stable boy Eli", "resident", "Stables", Vector3(0, 0.2, 7), ["Horses ain't for sale till the new stock comes in.", "Dutch Malloy took six of ours. Six!"], ""],
+	["Wilma", "resident", "Hotel", Vector3(-2, 0.2, 7.2), ["Rooms are two bits a night. Bedbugs are free."], ""],
+	["Drifter", "criminal", "", Vector3(36, 0.1, -6), [], ""],
+]
+
+
+func _townsfolk() -> void:
+	var root := group("Townsfolk")
+	for t in TOWNSFOLK:
+		var npc := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
+		npc.profile = load("res://data/npcs/%s.tres" % t[1])
+		npc.npc_name = t[0]
+		npc.npc_id = String(t[0]).to_snake_case().replace(" ", "_")
+		npc.lines = PackedStringArray(t[4].map(func(l: String) -> String: return tr(l)))
+		npc.stay_home = t[2] != "" or t[1] == "police"
+		if t[5] != "":
+			npc.shop = load("res://data/shops/%s.tres" % t[5])
+		root.add_child(npc)
+		npc.global_position = in_building(t[2], t[3]) if t[2] != "" else t[3]
+		if t[2] != "":
+			npc.global_rotation.y = (get_node(t[2]) as Node3D).global_rotation.y + PI  # face the door
+
+
+func _navigation() -> void:
+	var region := NavigationRegion3D.new()
+	region.name = "Navigation"
+	var nm := NavigationMesh.new()
+	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	nm.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
+	nm.geometry_source_group_name = &"red_creek_nav"
+	nm.agent_radius = 0.5  # whole cells: 2 × 0.25
+	nm.agent_height = 1.8
+	nm.agent_max_climb = 0.3  # whole cells: 3 × 0.1
+	nm.cell_size = 0.25
+	nm.cell_height = 0.1
+	nm.filter_baking_aabb = AABB(Vector3(-70, -2, -60), Vector3(140, 10, 120))
+	region.navigation_mesh = nm
+	add_child(region)
+	add_to_group("red_creek_nav")
+	region.bake_navigation_mesh(true)
+
+
+## Horses at the stables and the saloon's hitching post.
+func _horses() -> void:
+	var root := group("Horses")
+	for h in [["Biscuit", 0, Vector3(25.5, 0.05, 5.0), PI / 2], ["Dusty", 2, Vector3(28.5, 0.05, 5.2), PI / 2],
+			["Ghost", 3, Vector3(-10.5, 0.05, -3.6), -PI / 2]]:
+		var horse := Horse.new()
+		horse.name = h[0]
+		horse.horse_name = h[0]
+		horse.coat = h[1]
+		root.add_child(horse)
+		horse.global_position = h[2]
+		horse.rotation.y = h[3]

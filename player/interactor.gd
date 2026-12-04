@@ -63,4 +63,6 @@ func get_player() -> Node:
 
 
 func _controls_enabled() -> bool:
+	if owner and owner.get("mount") != null:
+		return false  # in the saddle E means dismount (the Horse handles it)
 	return owner == null or not ("controls_enabled" in owner) or owner.controls_enabled

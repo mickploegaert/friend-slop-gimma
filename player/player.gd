@@ -71,6 +71,8 @@ signal respawned(fee: int)
 
 ## True while RMB is held in third person: the avatar faces the crosshair.
 var aiming := false
+## The Horse being ridden (it moves us; see Horse), or null on foot.
+var mount: Node3D = null
 ## Distance along the view line from the camera to the head plane (0 in first person).
 var aim_offset := 0.0
 var avatar: Node3D
@@ -104,6 +106,9 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if controls_enabled and input.is_local and event.is_action_pressed("whistle"):
+		whistle()
+		return
 	if controls_enabled and input.is_local and event.is_action_pressed("toggle_view"):
 		third_person = not third_person
 		return
@@ -116,6 +121,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if mount:  # the horse carries us
+		velocity = mount.velocity
+		return
 	var fall_speed := velocity.y
 	var was_on_floor := is_on_floor()
 
@@ -138,6 +146,19 @@ func _process(delta: float) -> void:
 	_recover_recoil(delta)
 	_update_camera(delta)
 	_update_avatar(delta)
+
+
+## Calls the nearest horse you own (or any free one) over.
+func whistle() -> Node3D:
+	var best: Node3D = null
+	for h in get_tree().get_nodes_in_group("horses"):
+		if h.rider == null and (h.owner_player == null or h.owner_player == self):
+			if best == null or h.global_position.distance_to(global_position) < best.global_position.distance_to(global_position):
+				best = h
+	if best:
+		best.call_to(self)
+		Notify.push(tr("*whistle*"), tr("%s is coming.") % best.horse_name)
+	return best
 
 
 ## Where shots and interaction traces start: on the view line, level with the head.
@@ -273,7 +294,7 @@ func _update_camera(delta: float) -> void:
 
 	# Head bob: only while walking on the ground, scaled by speed.
 	var bob_target := Vector3.ZERO
-	if head_bob_enabled and is_on_floor() and horizontal_speed > 0.5:
+	if head_bob_enabled and is_on_floor() and horizontal_speed > 0.5 and mount == null:
 		_bob_phase += horizontal_speed * head_bob_steps_per_meter * TAU * delta
 		var strength := clampf(horizontal_speed / walk_speed, 0.0, 1.4) * head_bob_amount
 		bob_target = Vector3(cos(_bob_phase * 0.5) * strength * 0.6, -absf(sin(_bob_phase)) * strength, 0.0)
@@ -364,13 +385,21 @@ func _update_avatar(delta: float) -> void:
 	var target := _avatar_yaw
 	if aiming or (armed and weapons.is_busy()):
 		target = rotation.y + PI
+	elif mount:
+		target = mount.rotation.y
 	elif move != Vector2.ZERO:
 		target = rotation.y + atan2(move.x, move.y)
 	_avatar_yaw = lerp_angle(_avatar_yaw, target, 1.0 - exp(-avatar_turn_speed * delta))
 	var basis := Basis(Vector3.UP, _avatar_yaw) * Basis(Vector3.RIGHT, -_death_roll * 1.3)
 	avatar.global_transform = Transform3D(basis, get_global_transform_interpolated().origin)
 	var body := avatar.get_node("Body") as Node3D
-	if is_on_floor() and speed > 0.3:
+	if mount:  # in the saddle: legs astride, no walking
+		speed = 0.0
+		for leg in [["LegL", -1.0], ["LegR", 1.0]]:
+			var n := body.get_node_or_null(leg[0]) as Node3D
+			if n:
+				n.rotation = Vector3(-1.1, 0.0, leg[1] * 0.35)
+	elif is_on_floor() and speed > 0.3:
 		_walk_phase += speed * 1.9 * delta
 	var stride := sin(_walk_phase * 2.0) * 0.55 * clampf(speed / walk_speed, 0.0, 1.3)
 	if not is_on_floor():
@@ -378,8 +407,9 @@ func _update_avatar(delta: float) -> void:
 	var w := 1.0 - exp(-14.0 * delta)
 	for leg in [["LegL", stride], ["LegR", -stride]]:
 		var n := body.get_node_or_null(leg[0]) as Node3D
-		if n:
+		if n and not mount:
 			n.rotation.x = lerpf(n.rotation.x, leg[1], w)
+			n.rotation.z = lerpf(n.rotation.z, 0.0, w)
 	var swing := sin(_walk_phase * 2.0) * 0.5 * clampf(speed / walk_speed, 0.0, 1.2)
 	var arm_r := body.get_node_or_null("ArmR") as Node3D
 	var arm_l := body.get_node_or_null("ArmL") as Node3D

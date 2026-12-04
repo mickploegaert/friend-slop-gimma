@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BountyData" format=3]
+
+[ext_resource type="Script" path="res://systems/bounty/bounty_data.gd" id="1_bounty"]
+
+[resource]
+script = ExtResource("1_bounty")
+id = "card_shark"
+target_name = "Wade \"Card Shark\" Pettibone"
+crime = "Cheating at cards, then shooting the man who noticed."
+reward = 150
+danger = 1
+health = 110
+hint = "at the camp east of the rail line"
+taunts = PackedStringArray("You can't prove a thing!", "Ace up my sleeve, lead in my gun!")
+surrender_lines = PackedStringArray("Easy now! I'll fold!", "Alright, the jig's up!")
+fame = 12

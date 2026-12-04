@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/red_creek/red_creek_town.gd" id="1_town"]
+[ext_resource type="Script" path="res://systems/day_night_cycle.gd" id="2_daynight"]
+
+[sub_resource type="ProceduralSkyMaterial" id="Sky_mat"]
+sky_top_color = Color(0.3, 0.52, 0.82, 1)
+sky_horizon_color = Color(0.93, 0.8, 0.62, 1)
+ground_bottom_color = Color(0.5, 0.36, 0.24, 1)
+ground_horizon_color = Color(0.93, 0.8, 0.62, 1)
+sun_angle_max = 25.0
+
+[sub_resource type="Sky" id="Sky_res"]
+sky_material = SubResource("Sky_mat")
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 2
+sky = SubResource("Sky_res")
+ambient_light_source = 2
+ambient_light_color = Color(0.86, 0.74, 0.6, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 2
+tonemap_white = 4.0
+ssao_enabled = true
+ssao_intensity = 1.4
+glow_enabled = true
+glow_intensity = 0.5
+glow_bloom = 0.05
+fog_enabled = true
+fog_light_color = Color(0.93, 0.8, 0.62, 1)
+fog_density = 0.0025
+fog_sky_affect = 0.3
+adjustment_enabled = true
+adjustment_contrast = 1.08
+adjustment_saturation = 1.05
+
+[node name="RedCreek" type="Node3D"]
+script = ExtResource("1_town")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.81915206, 0.28678825, 0.49673176, 0, -0.8660254, 0.50000006, 0.57357645, -0.4095761, -0.7094065, 0, 0, 0)
+light_color = Color(1, 0.93, 0.8, 1)
+light_energy = 1.2
+light_angular_distance = 1.0
+shadow_enabled = true
+directional_shadow_max_distance = 120.0
+
+[node name="DayNightCycle" type="Node" parent="." node_paths=PackedStringArray("sun", "world_environment")]
+script = ExtResource("2_daynight")
+sun = NodePath("../Sun")
+world_environment = NodePath("../WorldEnvironment")

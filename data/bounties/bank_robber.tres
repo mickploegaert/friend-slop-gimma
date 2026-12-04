@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BountyData" format=3]
+
+[ext_resource type="Script" path="res://systems/bounty/bounty_data.gd" id="1_bounty"]
+
+[resource]
+script = ExtResource("1_bounty")
+id = "bank_robber"
+target_name = "Esther \"Two-Guns\" Crane"
+crime = "Robbed the Red Creek bank in broad daylight."
+reward = 400
+danger = 3
+health = 160
+hint = "holed up at an outlaw camp"
+taunts = PackedStringArray("The bank had it coming!", "I've got a bullet for every dollar!")
+surrender_lines = PackedStringArray("You win, hunter. This time.")
+fame = 30

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BountyData" format=3]
+
+[ext_resource type="Script" path="res://systems/bounty/bounty_data.gd" id="1_bounty"]
+
+[resource]
+script = ExtResource("1_bounty")
+id = "snake_oil"
+target_name = "Doc Silas Pruitt"
+crime = "Sold poisoned tonic up and down the territory."
+reward = 90
+danger = 1
+health = 90
+hint = "near the outlaw camp"
+taunts = PackedStringArray("My tonic cures everything - even you!")
+surrender_lines = PackedStringArray("Please! I'll refund everyone!")
+fame = 8

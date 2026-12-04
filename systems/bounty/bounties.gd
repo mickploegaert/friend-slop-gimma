@@ -1,0 +1,205 @@
+extends Node
+## Bounties autoload: the wanted posters, the one bounty you are working, and
+## the hand-in at the sheriff (GDD core loop).
+##
+##   accept(id)    take a poster: the outlaw (and gang) appear at an outlaw camp
+##   target        the outlaw NPC while the hunt is on
+##   status        "", "hunting", "captured" (hogtied, alive) or "killed"
+##   claim()       at the sheriff/bounty office: pays out, fame + honour
+##
+## Alive capture: wear the outlaw down below `SURRENDER_HEALTH` and they throw
+## their hands up; press E to hogtie them. Shooting them dead pays less and
+## costs honour (the Hero / Outlaw axis of the reputation tiers).
+
+signal changed
+signal claimed(bounty: BountyData, alive: bool, paid: int)
+
+const DIR := "res://data/bounties/"
+const SURRENDER_HEALTH := 0.3
+
+var posters: Array[BountyData] = []
+var active: BountyData
+var status := ""
+var target: Node3D
+var gang: Array[Node3D] = []
+var completed: Dictionary = {}  ## id -> "alive" / "dead"
+var honor := 0  ## + brought in alive, - killed; names the 500 fame tier Hero or Outlaw
+
+
+func _ready() -> void:
+	for f in DirAccess.get_files_at(DIR):
+		if f.ends_with(".tres") or f.ends_with(".tres.remap"):
+			var b := load(DIR + f.trim_suffix(".remap")) as BountyData
+			if b:
+				posters.append(b)
+	posters.sort_custom(func(a: BountyData, b: BountyData) -> bool: return a.reward < b.reward)
+
+
+func find(id: String) -> BountyData:
+	for b in posters:
+		if b.id == id:
+			return b
+	return null
+
+
+func available() -> Array[BountyData]:
+	return posters.filter(func(b: BountyData) -> bool: return not completed.has(b.id) and b != active)
+
+
+## Takes a poster and puts the outlaw at a camp. Returns false if busy.
+func accept(id: String) -> bool:
+	var b := find(id)
+	if b == null or active != null or completed.has(id):
+		return false
+	var camp := _camp()
+	if camp == null:
+		return false
+	active = b
+	status = "hunting"
+	target = _spawn_outlaw(camp, b, b.target_name, 0, true)
+	for i in range(1, mini(b.danger, 4)):
+		gang.append(_spawn_outlaw(camp, b, tr("%s's gang") % b.target_name, i, false))
+	Notify.push(tr("Bounty accepted"), tr("%s - last seen %s") % [b.target_name, b.hint], Notify.INFO)
+	changed.emit()
+	return true
+
+
+## Hand in at the sheriff. Returns the money paid (0 = nothing to claim).
+func claim() -> int:
+	if active == null or status not in ["captured", "killed"]:
+		return 0
+	var alive := status == "captured"
+	var paid := active.alive_reward() if alive else active.dead_reward()
+	Economy.earn(paid, tr("Bounty: %s") % active.target_name, "bounty")
+	Progression.add_reputation(active.fame if alive else active.fame / 2, tr("Bounty brought in"))
+	honor += 1 if alive else -1
+	completed[active.id] = "alive" if alive else "dead"
+	var b := active
+	_clear()
+	claimed.emit(b, alive, paid)
+	changed.emit()
+	return paid
+
+
+func abandon() -> void:
+	if active:
+		Notify.push(tr("Bounty dropped"), active.target_name, Notify.BAD)
+	_clear()
+	changed.emit()
+
+
+func hogtie() -> bool:
+	if status != "hunting" or target == null or not target.get_meta("surrendered", false):
+		return false
+	status = "captured"
+	target.say(tr("Alright, alright! I'll come quiet."), Color(1, 0.9, 0.6), true)
+	target.set_meta("hogtied", true)
+	target.pose = "cower"
+	Notify.push(tr("Outlaw hogtied"), tr("Take the news to the sheriff to collect $%d.") % active.alive_reward(), Notify.GOOD)
+	_set_target_prompt(tr("Hogtied - collect at the sheriff"), false)
+	changed.emit()
+	return true
+
+
+## Fame tier name (GDD reputation: the 500 tier is named by alignment).
+func title() -> String:
+	var fame: int = Progression.reputation
+	if fame >= 500:
+		return tr("Hero of Red Creek") if honor >= 0 else tr("Notorious Outlaw")
+	if fame >= 250:
+		return tr("Seasoned Hunter")
+	if fame >= 100:
+		return tr("Known Gun")
+	return tr("Drifter")
+
+
+func save_data() -> Dictionary:
+	return {"completed": completed, "honor": honor}
+
+
+func load_data(d: Dictionary) -> void:
+	completed = d.get("completed", {})
+	honor = int(d.get("honor", 0))
+
+
+# ------------------------------------------------------------------ internals
+func _camp() -> Node3D:
+	var camps := get_tree().get_nodes_in_group("bounty_camps")
+	return camps[randi() % camps.size()] as Node3D if not camps.is_empty() else null
+
+
+func _spawn_outlaw(camp: Node3D, b: BountyData, display: String, index: int, leader: bool) -> Node3D:
+	var npc := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
+	npc.profile = load("res://data/npcs/criminal.tres")
+	npc.npc_name = display
+	npc.npc_id = "bounty_%s_%d" % [b.id, index]
+	npc.stay_home = true
+	npc.respawn_time = 1.0e9  # outlaws don't come back
+	npc.lines = b.taunts if leader else PackedStringArray([tr("Keep walkin', stranger.")])
+	var marker := camp.get_node_or_null("Spawn%d" % index) as Node3D
+	camp.get_parent().add_child(npc)
+	npc.global_position = marker.global_position if marker else camp.global_position + Vector3(index * 2.0, 0.1, 0)
+	npc.combat_override = NpcProfile.Combat.RANGED
+	npc.health.max_health = b.health if leader else 60 + b.danger * 10
+	npc.health.revive()
+	npc.add_to_group("outlaws")
+	if leader:
+		npc.add_to_group("bounty_targets")
+		npc.health.damaged.connect(_on_target_damaged)
+		npc.health.died.connect(_on_target_died)
+	return npc
+
+
+func _on_target_damaged(_amount: int, info: Dictionary) -> void:
+	if target == null or status != "hunting" or target.get_meta("surrendered", false):
+		return
+	var h: Health = target.health
+	if h.health > 0 and float(h.health) / h.max_health <= SURRENDER_HEALTH and not info.get("headshot", false):
+		target.set_meta("surrendered", true)
+		target.set_behavior("scripted")
+		target.stop()
+		target.pose = "cower"
+		var lines := active.surrender_lines if not active.surrender_lines.is_empty() else PackedStringArray([tr("Don't shoot! I give up!")])
+		target.say(lines[randi() % lines.size()], Color(1, 0.9, 0.6), true)
+		_set_target_prompt(tr("Hogtie %s") % active.target_name, true)
+		Notify.push(tr("%s surrenders") % active.target_name, tr("Press E to hogtie - alive pays full."), Notify.INFO)
+		changed.emit()
+
+
+func _on_target_died(_info: Dictionary) -> void:
+	if status != "hunting":
+		return
+	status = "killed"
+	Notify.push(tr("%s is dead") % active.target_name, tr("Dead pays $%d at the sheriff.") % active.dead_reward(), Notify.INFO)
+	changed.emit()
+
+
+## Swaps the outlaw's talk prompt for the hogtie action.
+func _set_target_prompt(text: String, on: bool) -> void:
+	if target == null:
+		return
+	var cap := target.get_node_or_null("Capture") as CallbackInteractable
+	if cap == null:
+		for c in target.get_children():
+			if c is Interactable:
+				target.remove_child(c)
+				c.queue_free()
+		cap = CallbackInteractable.new()
+		cap.name = "Capture"
+		cap.action = func(_i: Interactor) -> void: hogtie()
+		target.add_child(cap)
+	cap.prompt = text
+	cap.enabled = on
+	cap.disabled_message = text
+
+
+func _clear() -> void:
+	for n in gang:
+		if is_instance_valid(n):
+			n.queue_free()
+	gang.clear()
+	if is_instance_valid(target):
+		target.queue_free()
+	target = null
+	active = null
+	status = ""

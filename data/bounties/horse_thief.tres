@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BountyData" format=3]
+
+[ext_resource type="Script" path="res://systems/bounty/bounty_data.gd" id="1_bounty"]
+
+[resource]
+script = ExtResource("1_bounty")
+id = "horse_thief"
+target_name = "Dutch Malloy"
+crime = "Stole six horses from the Red Creek stables."
+reward = 220
+danger = 2
+health = 130
+hint = "with his gang in the badlands"
+taunts = PackedStringArray("Them horses are mine now!", "Come and get 'em!")
+surrender_lines = PackedStringArray("Take the horses, just don't shoot!")
+fame = 18

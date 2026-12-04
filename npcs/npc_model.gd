@@ -20,6 +20,8 @@ const WHITE := Color(0.95, 0.94, 0.9)
 const GOLD := Color(1.0, 0.78, 0.3)
 
 static var _mats := {}
+## Red Creek sets this: everybody dresses for the frontier (see _westernize).
+static var western := false
 
 
 static func mat(c: Color, rough := 0.85, metal := 0.0) -> StandardMaterial3D:
@@ -114,7 +116,50 @@ static func make_look(profile: NpcProfile, seed: int, shirt_override := Color(0,
 		lk.shirt = shirt_override
 	if lk.hat == "straw" and profile.hat_color == Color(1, 1, 1):
 		lk.hat_color = Color(0.92, 0.85, 0.65)
+	if western:
+		_westernize(lk, profile.role, r, outfit)
 	return lk
+
+
+## BOUNTY: frontier clothes for Red Creek. Tourists become drifters, police
+## become deputies with a star, criminals wear bandanas and dusters.
+const LEATHER := [Color(0.36, 0.25, 0.15), Color(0.25, 0.18, 0.12), Color(0.5, 0.38, 0.24), Color(0.15, 0.12, 0.1), Color(0.62, 0.52, 0.38)]
+const PRAIRIE := [Color(0.62, 0.24, 0.18), Color(0.82, 0.76, 0.62), Color(0.36, 0.42, 0.5), Color(0.45, 0.5, 0.32), Color(0.72, 0.56, 0.32), Color(0.9, 0.88, 0.82)]
+
+
+static func _westernize(lk: Dictionary, role: int, r: RandomNumberGenerator, outfit: String) -> void:
+	lk.glasses = false
+	lk.extras.erase("camera")
+	lk.extras.erase("earpiece")
+	lk.legs = "long"
+	lk.shoes = "boots"
+	lk.pants = [Color(0.3, 0.24, 0.18), Color(0.22, 0.24, 0.3), Color(0.45, 0.36, 0.26)][r.randi() % 3]
+	if outfit == "dealer":
+		lk.hat = "none"
+		return
+	if lk.top in ["hawaii", "tshirt", "polo", "tank"]:
+		lk.top = "shirt"
+		lk.shirt = PRAIRIE[r.randi() % PRAIRIE.size()]
+	lk.sleeves = "long"
+	lk.hat_color = LEATHER[r.randi() % LEATHER.size()]
+	lk.hat = "cowboy" if r.randf() < 0.75 else ("fedora" if r.randf() < 0.5 else "none")
+	if r.randf() < 0.45:
+		lk.extras.append("vest")
+	match role:
+		NpcProfile.Role.POLICE, NpcProfile.Role.GUARD:
+			lk.top = "shirt"
+			lk.hat = "cowboy"
+			lk.extras.erase("belt")
+			lk.extras.append_array(["vest", "holster", "badge"])
+		NpcProfile.Role.CRIMINAL:
+			lk.hat = "cowboy"
+			lk.hat_color = Color(0.1, 0.09, 0.08)
+			lk.extras.append_array(["bandana", "holster"])
+			lk.facial = ["stubble", "beard", "mustache"][r.randi() % 3]
+		NpcProfile.Role.MERCHANT:
+			lk.hat = "none" if r.randf() < 0.5 else "fedora"
+			if not "apron" in lk.extras:
+				lk.extras.append("apron")
 
 
 ## Replaces whatever is under `body` with a model of look `lk`. The shirt

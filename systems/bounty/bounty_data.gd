@@ -1,0 +1,25 @@
+class_name BountyData
+extends Resource
+## One wanted poster (GDD core loop: take a bounty, track the outlaw, bring
+## them in dead or alive, collect at the sheriff). Alive pays the full reward
+## and earns honour; dead pays `dead_percent` and costs honour.
+
+@export var id := ""
+@export var target_name := ""
+@export var crime := ""
+@export var reward := 100
+@export_range(0, 100) var dead_percent := 50
+@export_range(1, 5) var danger := 1  ## stars on the poster; also the gang size
+@export var health := 120
+@export var hint := ""  ## where the target was last seen
+@export var taunts: PackedStringArray = []  ## shouted in the fight
+@export var surrender_lines: PackedStringArray = []
+@export var fame := 10  ## reputation on hand-in
+
+
+func alive_reward() -> int:
+	return reward
+
+
+func dead_reward() -> int:
+	return reward * dead_percent / 100
