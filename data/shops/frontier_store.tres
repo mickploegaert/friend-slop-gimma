@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ShopData" load_steps=18 format=3]
+[gd_resource type="Resource" script_class="ShopData" load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://systems/shops/shop_data.gd" id="1_shop"]
 [ext_resource type="Script" path="res://systems/shops/shop_entry.gd" id="2_entry"]
@@ -10,6 +10,9 @@
 [ext_resource type="Resource" path="res://data/items/tobacco.tres" id="i_tobacco"]
 [ext_resource type="Resource" path="res://data/items/lamp_oil.tres" id="i_lamp_oil"]
 [ext_resource type="Resource" path="res://data/items/bandage.tres" id="i_bandage"]
+[ext_resource type="Resource" path="res://data/items/stetson.tres" id="i_stetson"]
+[ext_resource type="Resource" path="res://data/items/leather_duster.tres" id="i_leather_duster"]
+[ext_resource type="Resource" path="res://data/items/saddlebags.tres" id="i_saddlebags"]
 
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("2_entry")
@@ -59,12 +62,30 @@ item = ExtResource("i_bandage")
 price = 0
 stock = 20
 
+[sub_resource type="Resource" id="e8"]
+script = ExtResource("2_entry")
+item = ExtResource("i_stetson")
+price = 0
+stock = -1
+
+[sub_resource type="Resource" id="e9"]
+script = ExtResource("2_entry")
+item = ExtResource("i_leather_duster")
+price = 0
+stock = -1
+
+[sub_resource type="Resource" id="e10"]
+script = ExtResource("2_entry")
+item = ExtResource("i_saddlebags")
+price = 0
+stock = -1
+
 [resource]
 script = ExtResource("1_shop")
 id = "frontier_store"
 display_name = "Abe's General Store"
 tagline = "Dry goods, coffee and lamp oil · No credit"
 accent_color = Color(0.72, 0.5, 0.25, 1)
-entries = Array[ExtResource("2_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7")])
+entries = Array[ExtResource("2_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10")])
 buys_from_player = true
 buy_categories = Array[int]([0, 1, 4])

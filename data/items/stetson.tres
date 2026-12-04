@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://systems/items/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/stetson.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "stetson"
+display_name = "Black Stetson"
+description = "Good felt, a stiff brim and a band of rattlesnake skin. Turns a headshot into a bad headache more often than not."
+category = 6
+value = 35
+max_stack = 1
+icon = ExtResource("2_icon")
+sellable = true
+gear_slot = "hat"
+head_armor = 0.6

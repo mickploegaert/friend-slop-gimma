@@ -108,6 +108,9 @@ func _ready() -> void:
 	health.damaged.connect(func(a: int, _i: Dictionary) -> void:
 		Sfx.play("hurt", 0.1)
 		shake(clampf(a / 40.0, 0.15, 0.6)))
+	if input.is_local:  # gear in the saddlebags counts (Gear): armour, hat, room
+		PlayerInventory.changed.connect(_apply_gear)
+		_apply_gear.call_deferred()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -428,13 +431,51 @@ func _build_avatar() -> void:
 	var body := Node3D.new()
 	body.name = "Body"
 	avatar.add_child(body)
-	var look: Dictionary = NpcModel.make_look(NpcProfile.new(), 1873)
+	_look = NpcModel.make_look(NpcProfile.new(), 1873)
+	var look: Dictionary = _look
 	look.merge({"height": 1.0, "width": 1.02, "belly": 0.0, "skin": NpcModel.SKINS[1], "hair": NpcModel.HAIRS[2],
 		"hair_style": "short", "facial": "stubble", "shirt": Color(0.55, 0.22, 0.16), "pants": Color(0.3, 0.24, 0.18),
 		"top": "shirt", "sleeves": "long", "legs": "long", "shoes": "boots", "hat": "cowboy",
 		"hat_color": Color(0.36, 0.25, 0.15), "glasses": false, "extras": ["bandana", "holster"]}, true)
 	NpcModel.build(body, look, StandardMaterial3D.new())
 	_avatar_yaw = rotation.y + PI
+
+
+var _look := {}
+var gear := {}  ## slot -> the ItemData that counts (Gear.apply)
+
+
+func _apply_gear() -> void:
+	var on := Gear.apply(self, PlayerInventory)
+	var key := func(d: Dictionary) -> String: return ",".join(Gear.SLOTS.map(func(k: String) -> String: return d[k].id if d.get(k) else ""))
+	if not gear.is_empty() and key.call(on) == key.call(gear):
+		return
+	gear = on
+	if avatar == null or _look.is_empty():
+		return
+	# dress the avatar: a vest over the shirt, the hat's own colour, a bedroll on the back
+	var look := _look.duplicate(true)
+	var extras: Array = ["bandana", "holster"]
+	if on.body:
+		extras.append("vest")
+	look["extras"] = extras
+	look["hat_color"] = Color(0.12, 0.1, 0.09) if on.hat else Color(0.36, 0.25, 0.15)
+	var body := avatar.get_node("Body") as Node3D
+	NpcModel.build(body, look, StandardMaterial3D.new())
+	if on.bag:
+		var roll := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.11
+		cyl.bottom_radius = 0.11
+		cyl.height = 0.5
+		cyl.material = NpcModel.mat(Color(0.45, 0.3, 0.18))
+		roll.mesh = cyl
+		roll.name = "Bedroll"
+		roll.rotation.z = PI / 2
+		roll.position = Vector3(0, 1.1, -0.2)
+		body.add_child(roll)
+	_avatar_gun = null
+	_on_weapon_changed(weapons.current)
 
 
 func _on_weapon_changed(weapon: WeaponData) -> void:

@@ -85,7 +85,40 @@ func _ready() -> void:
 			store_ids.append(n.shop.id)
 	check("Abe's general store stocks the frontier", "frontier_store" in store_ids and not "general_store" in store_ids, str(store_ids))
 	var abe: ShopData = load("res://data/shops/frontier_store.tres")
-	check("frontier goods: beans, jerky, coffee, whiskey, bandages", abe.entries.size() == 8 and abe.entries.any(func(e: ShopEntry) -> bool: return e.item.id == "bandage") and abe.entries.any(func(e: ShopEntry) -> bool: return e.item.id == "whiskey"))
+	check("frontier goods: beans, jerky, coffee, whiskey, bandages", abe.entries.size() == 11 and abe.entries.any(func(e: ShopEntry) -> bool: return e.item.id == "bandage") and abe.entries.any(func(e: ShopEntry) -> bool: return e.item.id == "whiskey"))
+	# Gear: carried, the best piece per slot counts (hat, body, bag)
+	var plate: ItemData = ItemData.find("plate_vest")
+	var duster: ItemData = ItemData.find("leather_duster")
+	var hat: ItemData = ItemData.find("stetson")
+	var bags: ItemData = ItemData.find("saddlebags")
+	check("gear items exist and are sold", plate and duster and hat and bags and abe.entries.any(func(e: ShopEntry) -> bool: return e.item == bags)
+		and (load("res://data/shops/frontier_gunsmith.tres") as ShopData).entries.any(func(e: ShopEntry) -> bool: return e.item == plate))
+	var cap0: int = PlayerInventory.capacity
+	PlayerInventory.add_item(duster)
+	PlayerInventory.add_item(plate)
+	PlayerInventory.add_item(hat)
+	PlayerInventory.add_item(bags)
+	await frames(1)
+	check("the best body armour counts", player.gear.get("body") == plate and is_equal_approx(player.health.armor, 0.3))
+	check("saddlebags add room", PlayerInventory.capacity == Gear.BASE_CAPACITY + 8 and PlayerInventory.capacity >= cap0, str(PlayerInventory.capacity))
+	check("the avatar wears it", player.avatar.get_node("Body/Bedroll") != null)
+	var hp_g: int = player.health.health
+	player.health.take_damage(40, {})
+	check("plate soaks 30%", hp_g - player.health.health == 28, str(hp_g - player.health.health))
+	player.health.health = player.health.max_health
+	var head: float = player.health.head_height
+	player.health.head_height = 1.5
+	player.health.take_damage(20, {"position": player.global_position + Vector3(0, 1.8, 0)})
+	check("the hat takes the sting out of a headshot", player.health.max_health - player.health.health == roundi(roundi(20 * 1.4) * 0.7),
+		str(player.health.max_health - player.health.health))
+	player.health.head_height = head
+	player.health.health = player.health.max_health
+	for piece in [duster, plate, hat, bags]:
+		PlayerInventory.remove_item(piece)
+	await frames(1)
+	check("no gear, no armour", player.health.armor == 0.0 and player.health.head_armor == 0.0 and PlayerInventory.capacity == maxi(Gear.BASE_CAPACITY, PlayerInventory.slots.size()))
+	check("a six-gun shows its cylinder", CombatHud.is_cylinder(load("res://data/weapons/revolver.tres")) and not CombatHud.is_cylinder(load("res://data/weapons/rifle.tres")))
+
 	# Poker rules + table
 	var cat := func(cards: Array) -> int: return PokerGame.evaluate(cards)[0]
 	check("poker hands", cat.call([12, 25, 38, 0, 1]) == 3 and cat.call([0, 1, 2, 3, 4]) == 8 and cat.call([12, 0, 1, 2, 16]) == 4

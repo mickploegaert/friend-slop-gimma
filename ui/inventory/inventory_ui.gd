@@ -202,12 +202,18 @@ func _show_detail(slot: Dictionary) -> void:
 	_detail_category.text = item.category_name().to_upper()
 	_detail_category.add_theme_color_override("font_color", item.category_color())
 	_detail_desc.text = item.description
+	if item.gear_slot != "":
+		var me := Players.local()
+		var worn: bool = me != null and (me.get("gear") as Dictionary).get(item.gear_slot) == item
+		_detail_desc.text += "
+
+" + Gear.describe(item) + "  ·  " + (tr("Wearing it") if worn else tr("Spare - you've got better"))
 	_detail_value.text = tr("Value: $%d%s") % [item.value, "" if item.sellable else tr("  (can't be sold)")]
 	_detail_stack.text = tr("Amount: %d  ·  Stack max: %d  ·  You have: %d") % [slot.amount, item.max_stack, PlayerInventory.count(item)]
 	if item.rounds > 0:
 		var f := PlayerInventory.rounds_in(item)
 		_detail_stack.text += "
-Patronen per stuk: %s  (vol = %d)" % [", ".join(f.map(func(r: int) -> String: return str(r))), item.rounds]
+" + tr("Rounds in each: %s  (full = %d)") % [", ".join(f.map(func(r: int) -> String: return str(r))), item.rounds]
 
 
 func _update_cash() -> void:

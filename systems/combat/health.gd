@@ -14,6 +14,10 @@ signal revived
 @export var head_height := 0.0
 @export var headshot_multiplier := 2.0
 @export var invulnerable := false
+## Gear (set by Gear.apply): a share of each hit soaked up, and how much a hat
+## takes off the headshot multiplier.
+var armor := 0.0
+var head_armor := 0.0
 
 var health := 0
 
@@ -37,8 +41,10 @@ func take_damage(amount: int, info := {}) -> int:
 	var parent := get_parent() as Node3D
 	if head_height > 0.0 and parent and info.has("position"):
 		if parent.to_local(info.position).y >= head_height:
-			amount = roundi(amount * headshot_multiplier)
+			amount = roundi(amount * maxf(1.0, headshot_multiplier - head_armor))
 			info["headshot"] = true
+	if armor > 0.0:
+		amount = maxi(1, roundi(amount * (1.0 - armor)))
 	var dealt := mini(amount, health)
 	health -= dealt
 	damaged.emit(dealt, info)

@@ -1,3 +1,4 @@
+class_name CombatHud
 extends Control
 ## Combat HUD: health bar, ammo counter, weapon slot strip, hit marker,
 ## damage vignette and the death screen. Listens to the player's Health and
@@ -15,6 +16,7 @@ var _weapon_name: Label
 var _ammo: Label
 var _ammo_hint: Label
 var _mags: Control  ## one small outline per spare magazine / speedloader / box, filled to its rounds
+var _cylinder: Control  ## a revolver's cylinder, chamber by chamber (GDD §13 chamber HUD)
 var _slots: HBoxContainer
 var _slots_tween: Tween
 var _hit: Control
@@ -69,6 +71,10 @@ func _update_ammo() -> void:
 	if w == null:
 		return
 	_weapon_name.text = w.display_name()
+	_cylinder.visible = is_cylinder(w)
+	_cylinder.set_meta("loaded", weapons.magazine())
+	_cylinder.set_meta("size", w.magazine_size)
+	_cylinder.queue_redraw()
 	if w.is_melee():
 		_mags.visible = false
 		_ammo.text = "∞"
@@ -91,6 +97,30 @@ func _update_ammo() -> void:
 		_ammo_hint.text = (tr("Empty - buy %s") if empty else tr("No spares - buy %s")) % w.ammo.display_name.to_lower()
 	else:
 		_ammo_hint.text = tr("%d× %s  ·  %d rounds") % [spares.size(), w.ammo.display_name.to_lower(), weapons.reserve()]
+
+
+## A six-gun shows its cylinder instead of just a number.
+static func is_cylinder(w: WeaponData) -> bool:
+	return w != null and not w.is_melee() and w.magazine_size == 6 and not w.reload_per_round
+
+
+## Chambers round the cylinder: brass = loaded, dark = spent. The one at the
+## top fires next; the cylinder turns a click with every shot.
+func _draw_cylinder() -> void:
+	var n: int = _cylinder.get_meta("size", 6)
+	var loaded: int = _cylinder.get_meta("loaded", 0)
+	var c := _cylinder.size / 2.0
+	_cylinder.draw_circle(c, 29.0, Color(0.18, 0.17, 0.16, 0.85))
+	_cylinder.draw_arc(c, 29.0, 0, TAU, 40, Color(0.75, 0.7, 0.62, 0.9), 2.0)
+	for i in n:  # clockwise from the top: the loaded ones come round first
+		var a := -PI / 2 + TAU * i / n
+		var p := c + Vector2(cos(a), sin(a)) * 18.0
+		var full := i < loaded
+		_cylinder.draw_circle(p, 7.5, Color(0.08, 0.07, 0.06))
+		if full:
+			_cylinder.draw_circle(p, 6.0, Color(0.85, 0.66, 0.3))
+			_cylinder.draw_circle(p, 2.5, Color(0.6, 0.42, 0.2))
+	_cylinder.draw_circle(c, 5.0, Color(0.55, 0.52, 0.48))
 
 
 ## Spare units right to left, fullest on the right: outline + fill height = rounds.
@@ -245,6 +275,12 @@ func _build() -> void:
 	_ammo.add_theme_font_size_override("font_size", 34)
 	_ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	av.add_child(_ammo)
+	_cylinder = Control.new()
+	_cylinder.name = "Cylinder"
+	_cylinder.custom_minimum_size = Vector2(64, 64)
+	_cylinder.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_cylinder.draw.connect(_draw_cylinder)
+	av.add_child(_cylinder)
 	_mags = Control.new()
 	_mags.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_mags.draw.connect(_draw_mags)
