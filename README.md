@@ -6,8 +6,34 @@ First-person low-poly sandbox op het tropische eiland San Cordoba. Godot 4.7, GD
 >
 > **Let op:** `materials/`, `world/props|buildings|weapons|palm_bay/`, `npcs/npc.tscn` en `assets/audio/` worden gegenereerd door de builders in `tools/`. Handmatige wijzigingen gaan verloren; zie `docs/GENERATED_CONTENT.md`.
 
-## Starten
-Open `project.godot` in Godot 4.7.2 en druk op **F5**. Hoofdscene: `scenes/main.tscn`.
+## BOUNTY: playing Red Creek
+Open `project.godot` in Godot 4.7.2 and press **F5**. The main scene is now `scenes/red_creek_main.tscn` (Red Creek, Wild West). Palm Bay is still there in `scenes/main.tscn`; the older tests use it.
+
+| Key | Action |
+|---|---|
+| WASD / Shift / Space | walk, sprint, jump. On a horse: trot, gallop, jump |
+| Mouse / RMB | look / aim (closer over-the-shoulder camera, tighter spread) |
+| V | switch between third and first person |
+| LMB · R · 1-4 · X | shoot or swing · reload · weapon slot · holster |
+| Q | lasso: hold someone for a few seconds; a wounded bounty target gets hogtied |
+| E | use / talk / mount and dismount a horse |
+| H | whistle for your horse |
+| J | journal (missions) |
+
+**What's in Red Creek**
+- **Buildings:** sheriff, bank, saloon (2 storeys), hotel, doctor, general store, gunsmith, bounty office, house and stables. They're built from the Low Poly Wild West kit (`assets/models/wild_west`, itch.io, free use) by `world/red_creek/red_creek_town.gd`. Around town: a station and a steam train, a creek, desert and mesas, an outlaw camp, and your own camp.
+- **Bounties:** wanted posters at the bounty office or the sheriff's porch (5 targets). Wear a target down until they surrender, then hogtie them with E or the lasso for the full reward and +honour. Killing them pays 50% and costs honour. Collect your reward at the board. Fame plus honour gives you a title: Drifter → Known Gun → Seasoned Hunter → Hero of Red Creek / Notorious Outlaw.
+- **Saloon:** blackjack (with side bets) and roulette with dealers, Liar's Dice ($25 buy-in, ones are wild, the AI bluffs), and whiskey ($2: you get a little health back but the view sways).
+- **Duel:** challenge Slim Calloway on Main Street ($50). Fire only after "DRAW!". Drawing early is a foul.
+- **Horses:** at the stables and the saloon's hitching post, plus one at your camp once you buy the hitching-post upgrade.
+- **Camp (west of town):** a ledger with upgrades: bedroll (sleep and respawn at camp), ammo crate, trophy wall (+15% on bounties), your own horse.
+- **Story:** 6 missions starting with "A Stranger in Red Creek". Missions now have a `region`, so each map only offers its own.
+- **Gunsmith Gus:** revolver, lever-action rifle, shotgun, Bowie knife, ammunition.
+
+Tests for BOUNTY: `third_person_test`, `red_creek_test` (town, bounties, Liar's Dice, horses, duel, lasso, camp, train, story).
+
+## Starten (Palm Bay)
+Open `project.godot` in Godot 4.7.2. Palm Bay: `scenes/main.tscn`.
 
 Besturing: WASD lopen, Shift sprinten (vooruit), Spatie springen (kort tikken = lagere sprong), muis kijken.
 Esc = pauze + muis vrij; linkermuisklik of Esc = verder + muis vast.
@@ -43,6 +69,10 @@ Elke feature-map bevat zijn eigen scene + script samen.
 | `tools/build_palm_bay.gd` | Genereert Palm Bay, props, gebouwen (incl. casino-interieur). Wapenmodellen: `tools/build_weapons.gd` (bewegende delen: Slide, Magazine, Cylinder, Hammer, Pump, Bolt). Audio: `tools/build_audio.gd` (muziek, ambience, voetstappen → `assets/audio`). Kaart: dorpsplan (kustweg, Plaza del Flamenco, terras met Calle Alta, hellingen, trap, mirador, steeg) bovenaan `build_palm_bay.gd`. Foto's: `tools/screenshot.gd` (JSON met camera/speler/casino-shots, optioneel `hide`) en `tools/npc_lineup.gd` |
 | `world/props/sign_fit.gd` | `SignFit`: laat bordtekst altijd binnen het bord passen |
 | `systems/audio` | `Sfx` (UI/SFX-bussen, 3D-geluid, varianten) en `AudioDirector` (muziek casino/eiland, golven, wind, krekels, meeuwen) |
+| `world/red_creek/` | BOUNTY: `red_creek_town.gd` (town, people, navmesh, camp, station), `train.gd`, `camp.gd` (`HunterCamp`) |
+| `systems/bounty`, `data/bounties` | `Bounties` autoload + `BountyData` (wanted posters) |
+| `systems/casino/liars_dice_game.gd`, `world/props/dice_table.gd` | Liar's Dice (rules + table with UI) |
+| `systems/duel`, `characters/horse`, `player/lasso.gd` | Duel, rideable `Horse`, `Lasso` |
 | `tests/` | Zie hieronder; `run.gd` is de runner |
 
 ## Test
@@ -50,7 +80,7 @@ Elke test draait via de runner (vanuit de map met de Godot-exe):
 ```
 Godot_v4.7.2-stable_win64_console.exe --headless --path <projectmap> --script res://tests/run.gd -- <test>
 ```
-Tests: `smoke_test`, `player_test`, `palm_bay_walk_test`, `interaction_test`, `economy_test`, `shop_test`, `casino_test`, `casino_world_test`, `weapon_test`, `npc_test`, `progression_test`, `mission_test`, `event_test`, `players_test`. Random events staan in tests uit (behalve `event_test`).
+Tests: `smoke_test`, `player_test`, `palm_bay_walk_test`, `interaction_test`, `economy_test`, `shop_test`, `casino_test`, `casino_world_test`, `weapon_test`, `npc_test`, `progression_test`, `mission_test`, `event_test`, `players_test`, `third_person_test`, `red_creek_test`. Random events staan in tests uit (behalve `event_test`).
 
 ## Besturing (combat)
 LMB schieten/slaan · R herladen · 1-4 wapenslot (nogmaals = volgende in slot) · muiswiel wisselen · X holster.

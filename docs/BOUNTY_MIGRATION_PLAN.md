@@ -428,6 +428,18 @@ res://
 
 ## 7. Phased roadmap
 
+> **Status 2026-12-04** (branch `bounty-migration`):
+> - Done: Phases 0, 1 and 2 (third-person camera, avatar, aiming, V toggles first person).
+> - Phase 3 (part): revolver + lasso + knife MVP kit, plus the rifle. Dynamite and binoculars are still open.
+> - Phase 5 (bounty loop with dead/alive, honour and fame titles) is done.
+> - Phase 6 (Red Creek, saloon, townsfolk, built from the Low Poly Wild West kit) is done.
+> - Phase 7 (part): Liar's Dice, whiskey and the quick-draw duel. The `Wagers` service and poker are still open.
+> - Phase 8 (part): horses and the camp. Terrain and regions beyond the desert ring are still open.
+> - Phase 9 (part): station and a shuttle train. Robberies hook into `Train.arrived` and are still open.
+> - Phase 10 (part): a 6-mission Red Creek story arc. Factions and endings are still open.
+> - Still open: Phase 4 (NPC component split; NPCs got a western wardrobe instead) and Phase 5b (co-op).
+> - Decided along the way: the MVP weapon scope is revolver + lasso + knife (+ rifle, since the model already existed). Missions carry a `region`. Red Creek is built at runtime from data tables instead of a generated .tscn.
+
 Every phase ends with the game **playable** and the test suite green. Nothing is deleted before its replacement works.
 
 ### Phase 0 — Safety net (small)
@@ -524,7 +536,7 @@ Why this order:
 | 7 | Co-op timing | **Phase 5b**, right after the single-player core loop. No networking code before that. |
 
 **Still open:**
-- **MVP weapon scope:** the GDD MVP has 1 revolver. Proposal: revolver + lasso + knife for the MVP; rifle, shotgun, dynamite and binoculars after it. Phase 3 shrinks accordingly if you agree.
+- **MVP weapon scope (decided):** revolver + lasso + knife, with the rifle added since its model existed; dynamite and binoculars after the MVP.
 
 ---
 
