@@ -87,10 +87,7 @@ func open() -> void:
 		if Bounties.all_done():
 			var end := Label.new()
 			var e: Array = Factions.ENDINGS[Factions.ending()]
-			end.text = tr("Every outlaw on the board is accounted for.") + "
-
-%s
-%s" % [tr(e[0]), tr(e[1])]
+			end.text = tr("Every outlaw on the board is accounted for.") + "\n\n%s\n%s" % [tr(e[0]), tr(e[1])]
 			end.autowrap_mode = TextServer.AUTOWRAP_WORD
 			box.add_child(end)
 			_button(box, tr("Ride into the sunset"), func() -> void:
