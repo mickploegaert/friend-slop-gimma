@@ -163,6 +163,20 @@ func _ready() -> void:
 	town.duel.player_shoots()
 	check("faster draw wins double", town.duel.phase == Duel.Phase.DONE and Economy.cash == c1 + 50, str(Economy.cash - c1))
 
+	# The train
+	var train: Train = town.train
+	train.x = -60.0
+	train.direction = 1.0
+	train.state = "running"
+	train._stopped_here = false
+	var tx: float = train.x
+	await secs(0.5)
+	check("train runs", train.state == "running" and absf(train.x - tx) > 1.0)
+	train.x = train.station_x - 2.0
+	train.direction = 1.0
+	await secs(1.5)
+	check("train stops at the station", train.state == "stopped" and absf(train.x - train.station_x) < 1.0, "%s %.1f" % [train.state, train.x])
+
 	print("RED CREEK TEST: %s" % ("ALL OK" if failures == 0 else "%d FAILED" % failures))
 	get_tree().quit(failures)
 

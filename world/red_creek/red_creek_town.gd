@@ -57,6 +57,7 @@ func _ready() -> void:
 	_townsfolk()
 	_horses()
 	_bar_and_duels()
+	_station()
 	_navigation()
 
 
@@ -497,3 +498,26 @@ func start_duel(player: Node3D, opponent: Node3D) -> bool:
 	player.pitch = 0.0
 	player.reset_physics_interpolation()
 	return duel.start(opponent, DUEL_WAGER)
+
+
+## Red Creek station: a boardwalk platform by the rail line and the train.
+var train: Train
+
+
+func _station() -> void:
+	var st := group("Station", self, Vector3(0, 0, -44.5))
+	for i in 6:
+		place("floor_roof/floor_b", st, Vector3(-7.5 + i * 3.0, 0.0, 0.0))
+	for i in 3:
+		place("floor_roof/roof_a", st, Vector3(-3.0 + i * 3.0, STOREY + 0.1, 0.0), 0.0, Vector3.ONE, false)
+	for px in [-4.5, 4.5]:
+		for pz in [-1.3, 1.3]:
+			place("balconies/post", st, Vector3(px, 0.72 * 2.25, pz), 0.0, Vector3(1, 2.25, 1))
+	place("signs/sign_a", st, Vector3(0, STOREY + 0.2, 1.4), -PI / 2, Vector3.ONE * 0.6, false)
+	place("clutter/crate", st, Vector3(6.0, 0.17, 0.3), 0.4)
+	place("clutter/barrel_b", st, Vector3(-6.5, 0.67, 0.4))
+	var bench := place("clutter/chair", st, Vector3(-2.0, 0.78, 0.8), PI)
+	bench.scale = Vector3(2.4, 1, 1)
+	train = Train.new()
+	train.name = "Train"
+	add_child(train)
