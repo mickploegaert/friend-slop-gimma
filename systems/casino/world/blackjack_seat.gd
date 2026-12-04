@@ -9,7 +9,7 @@ extends CasinoSeat
 ## Table-local: dealer behind the flat edge (-Z), player around the curve (+Z).
 
 const BJ := preload("res://systems/casino/blackjack_game.gd")
-const Kit := preload("res://tools/mesh_kit.gd")
+const Kit := preload("res://systems/render/mesh_kit.gd")
 const FELT_Y := 0.92
 const C := Vector3(0, FELT_Y, -0.48)  ## centre of the D (middle of the flat edge)
 const R_FELT := 1.12

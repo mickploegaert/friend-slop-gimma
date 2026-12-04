@@ -9,7 +9,7 @@ extends CasinoSeat
 ## Table-local: wheel at -X, layout at +X, player on +Z, croupier on -Z.
 
 const RG := preload("res://systems/casino/roulette_game.gd")
-const Kit := preload("res://tools/mesh_kit.gd")
+const Kit := preload("res://systems/render/mesh_kit.gd")
 const FELT_Y := 0.92
 const WHEEL := Vector3(-0.98, FELT_Y, 0.0)
 const TRACK_R := 0.405  ## ball track radius (against the bowl wall)

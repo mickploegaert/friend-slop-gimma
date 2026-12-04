@@ -1,9 +1,13 @@
 # PARADISE LOST
 
-First-person low-poly sandbox op het tropische eiland San Cordoba. Godot 4.6, GDScript.
+First-person low-poly sandbox op het tropische eiland San Cordoba. Godot 4.7, GDScript.
+
+> **In migratie naar BOUNTY** (third-person western, zie `docs/BOUNTY_MIGRATION_PLAN.md`). De laatste PARADISE LOST-versie staat onder git-tag `paradise-lost-final`.
+>
+> **Let op:** `materials/`, `world/props|buildings|weapons|palm_bay/`, `npcs/npc.tscn` en `assets/audio/` worden gegenereerd door de builders in `tools/`. Handmatige wijzigingen gaan verloren; zie `docs/GENERATED_CONTENT.md`.
 
 ## Starten
-Open `project.godot` in Godot 4.6.1 en druk op **F5**. Hoofdscene: `scenes/main.tscn`.
+Open `project.godot` in Godot 4.7.2 en druk op **F5**. Hoofdscene: `scenes/main.tscn`.
 
 Besturing: WASD lopen, Shift sprinten (vooruit), Spatie springen (kort tikken = lagere sprong), muis kijken.
 Esc = pauze + muis vrij; linkermuisklik of Esc = verder + muis vast.
@@ -34,6 +38,7 @@ Elke feature-map bevat zijn eigen scene + script samen.
 | `systems/missions`, `data/missions` | `Missions`: 7 soorten (levering, handel, casino, gevecht, ontdekking, verzoek, zaken), voortgang, tijdslimiet, beloning, baken. Nieuwe missie = nieuwe `.tres` |
 | `systems/events` | `WorldEvents`: planner (max 1 tegelijk, ≥120 s rust, cooldown per soort) + 6 events in `kinds/` |
 | `systems/save/save_game.gd` | Save-voorbereiding: `SaveGame.collect()/apply()/save_file()/load_file()` (JSON, versie 1) |
+| `systems/render/mesh_kit.gd` | Low-poly mesh-helpers (driehoeken met vertex-kleuren), gebruikt door de builders én door runtime-visuals (casinotafels, kaarten, fiches) |
 | `tools/build_palm_bay.gd` | Genereert Palm Bay, props, gebouwen (incl. casino-interieur). Wapenmodellen: `tools/build_weapons.gd` (bewegende delen: Slide, Magazine, Cylinder, Hammer, Pump, Bolt). Audio: `tools/build_audio.gd` (muziek, ambience, voetstappen → `assets/audio`). Kaart: dorpsplan (kustweg, Plaza del Flamenco, terras met Calle Alta, hellingen, trap, mirador, steeg) bovenaan `build_palm_bay.gd`. Foto's: `tools/screenshot.gd` (JSON met camera/speler/casino-shots, optioneel `hide`) en `tools/npc_lineup.gd` |
 | `world/props/sign_fit.gd` | `SignFit`: laat bordtekst altijd binnen het bord passen |
 | `systems/audio` | `Sfx` (UI/SFX-bussen, 3D-geluid, varianten) en `AudioDirector` (muziek casino/eiland, golven, wind, krekels, meeuwen) |
@@ -42,7 +47,7 @@ Elke feature-map bevat zijn eigen scene + script samen.
 ## Test
 Elke test draait via de runner (vanuit de map met de Godot-exe):
 ```
-Godot_v4.6.1-stable_win64_console.exe --headless --path C:/vesper-the-world-beneath --script res://tests/run.gd -- <test>
+Godot_v4.7.2-stable_win64_console.exe --headless --path <projectmap> --script res://tests/run.gd -- <test>
 ```
 Tests: `smoke_test`, `player_test`, `palm_bay_walk_test`, `interaction_test`, `economy_test`, `shop_test`, `casino_test`, `casino_world_test`, `weapon_test`, `npc_test`, `progression_test`, `mission_test`, `event_test`. Random events staan in tests uit (behalve `event_test`).
 

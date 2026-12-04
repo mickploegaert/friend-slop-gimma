@@ -1,3 +1,8 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# Design document (local only)
+/gdd.png
+/gdd.png.import
+/BOUNTY_Game_Design_Document.docx

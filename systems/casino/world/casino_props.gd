@@ -3,7 +3,7 @@ extends RefCounted
 ## Shared casino visuals built in code: chips with edge spots, chip stacks,
 ## shared materials. Meshes are cached (static) and reused by every table.
 
-const Kit := preload("res://tools/mesh_kit.gd")
+const Kit := preload("res://systems/render/mesh_kit.gd")
 const CHIP_R := 0.02
 const CHIP_H := 0.0065
 ## Denominations, high to low: value -> [body colour, spot colour]

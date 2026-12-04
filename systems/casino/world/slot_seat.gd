@@ -8,7 +8,7 @@ extends CasinoSeat
 ## Machine-local: front faces +Z, origin on the floor.
 
 const SG := preload("res://systems/casino/slot_machine_game.gd")
-const Kit := preload("res://tools/mesh_kit.gd")
+const Kit := preload("res://systems/render/mesh_kit.gd")
 const FACES := 12
 const REEL_R := 0.16
 const REEL_W := 0.13

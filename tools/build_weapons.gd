@@ -6,7 +6,7 @@ extends RefCounted
 ## own nodes: Slide, Magazine, Cylinder, Hammer, Pump, Bolt (see WeaponHolder).
 ## Forward = -Z, up = +Y, origin = where the right hand holds the grip.
 
-const Kit := preload("res://tools/mesh_kit.gd")
+const Kit := preload("res://systems/render/mesh_kit.gd")
 
 const STEEL := Color(0.15, 0.16, 0.18)
 const STEEL_HI := Color(0.32, 0.34, 0.38)

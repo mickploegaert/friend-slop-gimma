@@ -4,7 +4,7 @@ extends SceneTree
 ## WARNING: overwrites those generated files (hand edits in them are lost). Run:
 ##   Godot_console.exe --headless --path . --script res://tools/build_palm_bay.gd
 
-const Kit := preload("res://tools/mesh_kit.gd")
+const Kit := preload("res://systems/render/mesh_kit.gd")
 const SignFit := preload("res://world/props/sign_fit.gd")
 
 # Loaded at runtime: scripts using autoloads cannot be preloaded in --script mode.

@@ -1,6 +1,6 @@
 extends RefCounted
 ## Procedural low-poly meshes: flat shaded, coloured per face (vertex colours).
-## Only used by tools/build_palm_bay.gd. A "tris" list holds [a, b, c, color, facing_hint].
+## Used by the builders in tools/ and by runtime visuals (casino tables, cards, chips). A "tris" list holds [a, b, c, color, facing_hint].
 
 
 static func tri(tris: Array, a: Vector3, b: Vector3, c: Vector3, col: Color, hint: Vector3) -> void:

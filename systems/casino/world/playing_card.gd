@@ -5,7 +5,7 @@ extends Node3D
 ## patterned back. Face = +Y, back = -Y, local -Z is the top of the face.
 ## Meshes are cached per card id; only the two corner indices are labels.
 
-const Kit := preload("res://tools/mesh_kit.gd")
+const Kit := preload("res://systems/render/mesh_kit.gd")
 const BJ := preload("res://systems/casino/blackjack_game.gd")
 const W := 0.08
 const L := 0.112
