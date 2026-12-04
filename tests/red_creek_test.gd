@@ -27,6 +27,11 @@ func _ready() -> void:
 	var nav: NavigationRegion3D = town.get_node("Navigation")
 	check("navmesh baked", nav.navigation_mesh.get_polygon_count() > 20, str(nav.navigation_mesh.get_polygon_count()))
 
+	# Frontier gunsmith with the MVP kit
+	var gus: Node3D = NpcDirector.find_npc("gus_the_gunsmith")
+	check("Gus sells frontier guns", gus != null and gus.shop and gus.shop.id == "frontier_gunsmith")
+	check("rifle and knife exist", WeaponData.for_item(load("res://data/items/rifle.tres")) != null and WeaponData.for_item(load("res://data/items/knife.tres")).is_melee())
+
 	# Story missions: only Red Creek's are offered here
 	check("red creek region", Missions.current_region() == "red_creek")
 	check("first story mission offered", "rc_stranger" in Missions.available() and not "lupe_message" in Missions.available())

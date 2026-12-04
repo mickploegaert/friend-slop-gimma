@@ -11,6 +11,8 @@ const PATHS := [
 	"res://data/weapons/revolver.tres",
 	"res://data/weapons/smg.tres",
 	"res://data/weapons/shotgun.tres",
+	"res://data/weapons/rifle.tres",
+	"res://data/weapons/knife.tres",
 	"res://data/weapons/machete.tres",
 	"res://data/weapons/bat.tres",
 ]

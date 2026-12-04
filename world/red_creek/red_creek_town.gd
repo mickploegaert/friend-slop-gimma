@@ -365,7 +365,7 @@ const TOWNSFOLK := [
 	["Deputy Ruth", "police", "", Vector3(-24, 0.1, 3), ["Keep your iron holstered on Main Street.", "Sheriff's been short of hands since the train job."], ""],
 	["Miss Kitty", "casino_staff", "Saloon", Vector3(-5.0, 0.2, -2.4), ["Whiskey's a dollar, trouble's extra.", "Hank cheats at dice. Everybody knows. Nobody can prove it."], ""],
 	["Abe the Storekeep", "merchant_friendly", "GeneralStore", Vector3(0, 0.2, -2), [], "general_store"],
-	["Gus the Gunsmith", "merchant_grumpy", "Gunsmith", Vector3(0, 0.2, -2.5), [], "weapon_shop"],
+	["Gus the Gunsmith", "merchant_grumpy", "Gunsmith", Vector3(0, 0.2, -2.5), [], "frontier_gunsmith"],
 	["Doc Whitlow", "resident", "Doctor", Vector3(0, 0.2, 0), ["Hold still. This'll only hurt a lot.", "Bring me a live one some day - the dead ones don't pay."], ""],
 	["Old Pete", "resident", "", Vector3(6, 0.1, -6.5), ["Seen a man ride out east last night. Fast. Real fast.", "Red Creek used to be quiet. Then they laid the rails."], ""],
 	["Mabel", "tourist", "", Vector3(-8, 0.1, 5.5), [], ""],
