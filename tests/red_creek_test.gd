@@ -85,6 +85,11 @@ func _ready() -> void:
 	await secs(0.3)
 	var t: Node3D = Bounties.target
 	check("target at the outlaw camp", t.global_position.distance_to(Vector3(95, 0, -85)) < 8.0)
+	var look: Vector3 = t.global_position + Vector3(0, 1.2, 0) - player.camera.global_position
+	player.rotation.y = atan2(-look.x, -look.z)
+	player.pitch = atan2(look.y, Vector2(look.x, look.z).length())
+	await frames(3)
+	check("binoculars spot the outlaw", player.spot_target() == t)
 	check("gang-free for one star", Bounties.gang.is_empty())
 	Combat.hit(t, t.health.max_health - 20, {"source": player})
 	await frames(2)

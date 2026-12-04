@@ -16,6 +16,7 @@ Open `project.godot` in Godot 4.7.2 and press **F5**. The main scene is now `sce
 | V | switch between third and first person |
 | LMB · R · 1-4 · X | shoot or swing · reload · weapon slot · holster |
 | G | throw dynamite (from Gus, $40) |
+| B | binoculars (zoom; spots your bounty target) |
 | Q | lasso: hold someone for a few seconds; a wounded bounty target gets hogtied |
 | E | use / talk / mount and dismount a horse |
 | H | whistle for your horse |

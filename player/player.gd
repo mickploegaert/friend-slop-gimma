@@ -71,6 +71,9 @@ signal respawned(fee: int)
 
 ## True while RMB is held in third person: the avatar faces the crosshair.
 var aiming := false
+## True while B is held: a narrow zoom, and an outlaw in view gets spotted.
+var binoculars := false
+var _spotted: Node3D
 ## 0 sober .. 1 blind drunk: the view sways and aim spreads (saloon whiskey). Wears off.
 var drunk := 0.0
 ## The Horse being ridden (it moves us; see Horse), or null on foot.
@@ -154,6 +157,9 @@ func _process(delta: float) -> void:
 	drunk = maxf(0.0, drunk - delta * 0.012)  # sober in about a minute and a half
 	if controls_enabled and GameManager.current_menu == null and input.pressed("throw_dynamite"):
 		Dynamite.throw_from(self)
+	binoculars = controls_enabled and mount == null and input.held("binoculars")
+	if binoculars:
+		spot_target()
 	aiming = third_person and controls_enabled and input.held("secondary_action")
 	_recover_recoil(delta)
 	_update_camera(delta)
@@ -171,6 +177,21 @@ func whistle() -> Node3D:
 		best.call_to(self)
 		Notify.push(tr("*whistle*"), tr("%s is coming.") % best.horse_name)
 	return best
+
+
+## Through the binoculars: is the bounty target near the middle of the view?
+## Spotting them once tells you who and how far (the GDD's tracking step).
+func spot_target() -> Node3D:
+	var t: Node3D = Bounties.target if Bounties.status == "hunting" else null
+	if t == null or not is_instance_valid(t):
+		return null
+	var to := t.global_position + Vector3(0, 1.2, 0) - camera.global_position
+	if to.length() > 400.0 or to.normalized().dot(aim_direction()) < cos(deg_to_rad(8.0)):
+		return null
+	if _spotted != t:
+		_spotted = t
+		Notify.push(tr("Spotted: %s") % Bounties.active.target_name, tr("About %d m away.") % roundi(to.length()), Notify.GOLD)
+	return t
 
 
 ## Where shots and interaction traces start: on the view line, level with the head.
@@ -319,7 +340,7 @@ func _update_camera(delta: float) -> void:
 	_land_offset = lerpf(_land_offset, 0.0, 1.0 - exp(-8.0 * delta))
 	_tilt = lerpf(_tilt, -get_move_input().x * deg_to_rad(strafe_tilt_degrees), smooth)
 
-	var target_fov := aim_fov if aiming else fov + (sprint_fov_boost if is_sprinting() and horizontal_speed > walk_speed else 0.0)
+	var target_fov := 14.0 if binoculars else aim_fov if aiming else fov + (sprint_fov_boost if is_sprinting() and horizontal_speed > walk_speed else 0.0)
 	camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-6.0 * delta))
 
 	trauma = maxf(0.0, trauma - delta * 1.6)
