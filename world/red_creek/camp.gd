@@ -93,7 +93,8 @@ func take_ammo() -> bool:
 	_ammo_ready_at = now + AMMO_COOLDOWN
 	PlayerInventory.add_item(load("res://data/items/speedloader.tres"), 2)
 	PlayerInventory.add_item(load("res://data/items/rifle_cartridges.tres"), 1)
-	Notify.push(tr("Ammo crate"), tr("2 speedloaders and a box of .44 cartridges."), Notify.GOOD)
+	PlayerInventory.add_item(load("res://data/items/bandage.tres"), 1)
+	Notify.push(tr("Supply crate"), tr("2 speedloaders, a box of .44 cartridges and a bandage."), Notify.GOOD)
 	return true
 
 

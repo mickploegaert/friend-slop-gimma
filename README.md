@@ -19,6 +19,7 @@ Open `project.godot` in Godot 4.7.2 and press **F5**. The main scene is now `sce
 | B | binoculars (zoom; spots your bounty target) |
 | Q | lasso: hold someone for a few seconds; a wounded bounty target gets hogtied |
 | E | use / talk / mount and dismount a horse |
+| C | wrap a bandage: +40 health (Abe sells them; one in each camp supply crate) |
 | H | whistle for your horse |
 | J | journal (missions) |
 | F8 | co-op: host / join / leave |

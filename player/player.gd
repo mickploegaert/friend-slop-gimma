@@ -148,6 +148,29 @@ func _physics_process(delta: float) -> void:
 			health.take_damage(roundi((-fall_speed - safe_fall_speed) * fall_damage_per_speed), {"cause": "fall"})
 
 
+const BANDAGE_HEAL := 40
+const BANDAGE := "res://data/items/bandage.tres"
+var _bandage_ready := 0.0
+
+
+## C: wraps a bandage (from your saddlebags) round the worst of it.
+func use_bandage() -> bool:
+	var now := Time.get_ticks_msec() / 1000.0
+	if dead or now < _bandage_ready:
+		return false
+	if health.health >= health.max_health:
+		Notify.push(tr("Bandage"), tr("You're not hurt."), Notify.INFO)
+		return false
+	var item: ItemData = load(BANDAGE)
+	if not PlayerInventory.remove_item(item, 1):
+		Notify.push(tr("Bandage"), tr("No bandages left. Abe sells them at the general store."), Notify.BAD)
+		return false
+	_bandage_ready = now + 2.0
+	var healed: int = health.heal(BANDAGE_HEAL)
+	Notify.push(tr("Patched up"), tr("+%d health. %d bandages left.") % [healed, PlayerInventory.count(item)], Notify.GOOD)
+	return true
+
+
 ## A shot of whiskey: a little health back, a little less steady.
 func drink(strength := 0.25, heal := 10) -> void:
 	drunk = minf(1.0, drunk + strength)
@@ -159,6 +182,8 @@ func _process(delta: float) -> void:
 	drunk = maxf(0.0, drunk - delta * 0.012)  # sober in about a minute and a half
 	if controls_enabled and GameManager.current_menu == null and input.pressed("throw_dynamite"):
 		Dynamite.throw_from(self)
+	if controls_enabled and GameManager.current_menu == null and input.pressed("bandage"):
+		use_bandage()
 	binoculars = controls_enabled and mount == null and input.held("binoculars")
 	if binoculars:
 		spot_target()
