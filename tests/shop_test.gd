@@ -83,6 +83,7 @@ func _ready() -> void:
 
 	# --- UI via the world: weapon shop hatch
 	var player: CharacterBody3D = main.get_node("Player")
+	player.third_person = false
 	var interactor: Interactor = player.get_node("Head/Camera3D/Interactor")
 	var ui: Control = main.get_node("Menus/ShopUI")
 	await aim(player, Vector3(-20.6, 0.1, -23.4), Vector3(-22.4, 1.6, -23.4))

@@ -17,6 +17,7 @@ func _ready() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	player = main.get_node("Player")
+	player.third_person = false  # these checks aim along the head line (first person)
 	npcs = main.get_node("World/Npcs")
 	notes = main.get_node("HUD/Notifications")
 	inv = get_tree().root.get_node("PlayerInventory")

@@ -14,6 +14,7 @@ func _ready() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	player = main.get_node("Player")
+	player.third_person = false  # these checks aim along the head line (first person)
 	hud = main.get_node("HUD")
 	interactor = player.get_node("Head/Camera3D/Interactor")
 	interactor.message.connect(func(t: String) -> void: messages.append(t))

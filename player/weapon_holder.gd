@@ -190,13 +190,16 @@ func fire() -> bool:
 	_inspect = -1.0
 	magazines[current.item.id] = magazine() - 1
 	_cooldown = 1.0 / current.fire_rate
-	var origin := camera.global_position
+	var origin := _aim_origin()
 	var forward := -camera.global_basis.z
-	var muzzle_pos := _muzzle.global_position if _muzzle else origin
+	var muzzle_node: Node3D = player.avatar_muzzle() if player.has_method("avatar_muzzle") else null
+	if muzzle_node == null:
+		muzzle_node = _muzzle
+	var muzzle_pos := muzzle_node.global_position if muzzle_node else origin
 	for i in current.pellets:
 		_shoot_ray(origin, _spread(forward, current.spread_degrees), muzzle_pos)
-	if _muzzle:
-		WeaponFx.muzzle_flash(_muzzle, 0.3 if current.pellets > 1 else 0.2)
+	if muzzle_node:
+		WeaponFx.muzzle_flash(muzzle_node, 0.3 if current.pellets > 1 else 0.2)
 	Sfx.play(current.fire_sound, 0.06)
 	NpcDirector.report("gunshot", player.global_position, player, 35.0)
 	player.add_recoil(current.recoil_pitch_degrees, _rng.randf_range(-1, 1) * current.recoil_yaw_degrees)
@@ -503,6 +506,17 @@ func _eject_shell(from: Vector3, size: float, drop := false) -> void:
 	t.tween_callback(shell.queue_free)
 
 
+## Shots start on the view line level with the head, so in third person the
+## camera boom behind the player can't hit cover between camera and player.
+func _aim_origin() -> Vector3:
+	return player.aim_origin() if player.has_method("aim_origin") else camera.global_position
+
+
+## True while a shot, swing or reload is still going (the avatar keeps its gun up).
+func is_busy() -> bool:
+	return current != null and (_cooldown > 0.0 or reloading or _swing < 1.0)
+
+
 func _spread(forward: Vector3, degrees: float) -> Vector3:
 	if degrees <= 0.0:
 		return forward
@@ -540,7 +554,7 @@ func _melee(weapon: WeaponData) -> void:
 func _melee_hit(weapon: WeaponData) -> void:
 	if current != weapon:
 		return
-	var origin := camera.global_position
+	var origin := _aim_origin()
 	var forward := -camera.global_basis.z
 	var best := {}
 	for yaw in [0.0, -10.0, 10.0]:  # forgiving: three rays in a small fan

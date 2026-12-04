@@ -20,6 +20,7 @@ func _ready() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	player = main.get_node("Player")
+	player.third_person = false  # these checks aim along the head line (first person)
 	interactor = player.get_node("Head/Camera3D/Interactor")
 	eco = get_tree().root.get_node("Economy")
 	gm = get_tree().root.get_node("GameManager")

@@ -1,7 +1,11 @@
 extends CharacterBody3D
-## First-person controller.
-## Extend via `camera` (weapons/interaction raycasts attach there) and
-## `controls_enabled` (set false when e.g. entering a vehicle or a menu).
+## Third-person (BOUNTY) controller with an optional first-person view (V).
+## The camera sits behind the shoulder; RMB aims (closer camera, narrower FOV).
+## Movement is camera-relative: the body's yaw is the view yaw, the visible
+## Avatar (built with NpcModel) turns towards where you walk, or forward while aiming.
+## Weapons and the Interactor still trace along the camera's view line, but
+## start at the head plane (see aim_origin) so cover behind you never counts.
+## Extend via `camera` and `controls_enabled` (false in menus, on a horse...).
 
 @export_group("Movement")
 @export var walk_speed := 5.0
@@ -57,6 +61,24 @@ var _spawn: Transform3D
 
 signal respawned(fee: int)
 
+@export_group("Third person")
+@export var third_person := true
+@export var camera_distance := 3.2
+@export var aim_camera_distance := 1.6
+@export var shoulder_offset := Vector2(0.55, 0.3)  ## right / up from the eyes
+@export_range(30.0, 90.0) var aim_fov := 58.0
+@export var avatar_turn_speed := 12.0
+
+## True while RMB is held in third person: the avatar faces the crosshair.
+var aiming := false
+## Distance along the view line from the camera to the head plane (0 in first person).
+var aim_offset := 0.0
+var avatar: Node3D
+var _avatar_gun: Node3D
+var _avatar_yaw := 0.0
+var _walk_phase := 0.0
+var _boom := 0.0
+
 @export_group("Combat")
 @export var recoil_recovery := 7.0  ## how fast the aim drifts back after a shot
 @export var safe_fall_speed := 11.0  ## m/s; harder landings hurt
@@ -73,6 +95,8 @@ func _ready() -> void:
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	camera.fov = fov
 	_spawn = global_transform
+	_build_avatar()
+	weapons.weapon_changed.connect(_on_weapon_changed)
 	health.died.connect(_on_died)
 	health.damaged.connect(func(a: int, _i: Dictionary) -> void:
 		Sfx.play("hurt", 0.1)
@@ -80,6 +104,9 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if controls_enabled and input.is_local and event.is_action_pressed("toggle_view"):
+		third_person = not third_person
+		return
 	if not controls_enabled or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	if event is InputEventMouseMotion:
@@ -107,8 +134,26 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	aiming = third_person and controls_enabled and input.held("secondary_action")
 	_recover_recoil(delta)
 	_update_camera(delta)
+	_update_avatar(delta)
+
+
+## Where shots and interaction traces start: on the view line, level with the head.
+func aim_origin() -> Vector3:
+	return camera.global_position - camera.global_basis.z * aim_offset
+
+
+func aim_direction() -> Vector3:
+	return -camera.global_basis.z
+
+
+## The muzzle of the gun in the avatar's hand (third person), for tracers and flashes.
+func avatar_muzzle() -> Node3D:
+	if third_person and _avatar_gun and _avatar_gun.visible:
+		return _avatar_gun.get_node_or_null("Muzzle") as Node3D
+	return null
 
 
 ## Weapons kick the aim up; most of it drifts back so sustained fire stays controllable.
@@ -241,7 +286,7 @@ func _update_camera(delta: float) -> void:
 	_land_offset = lerpf(_land_offset, 0.0, 1.0 - exp(-8.0 * delta))
 	_tilt = lerpf(_tilt, -get_move_input().x * deg_to_rad(strafe_tilt_degrees), smooth)
 
-	var target_fov := fov + (sprint_fov_boost if is_sprinting() and horizontal_speed > walk_speed else 0.0)
+	var target_fov := aim_fov if aiming else fov + (sprint_fov_boost if is_sprinting() and horizontal_speed > walk_speed else 0.0)
 	camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-6.0 * delta))
 
 	trauma = maxf(0.0, trauma - delta * 1.6)
@@ -250,4 +295,105 @@ func _update_camera(delta: float) -> void:
 	var shake_rot := Vector3(sin(now * 47.0) * 0.035, sin(now * 39.0 + 1.3) * 0.035, sin(now * 31.0 + 2.1) * 0.05) * sh
 	var view_basis := Basis.from_euler(Vector3(pitch + shake_rot.x, rotation.y + shake_rot.y, _tilt + _death_roll + shake_rot.z))
 	var eye := head.get_global_transform_interpolated().origin
-	camera.global_transform = Transform3D(view_basis, eye + view_basis * _bob_offset + Vector3(0.0, _land_offset, 0.0))
+	var cam_pos := eye + view_basis * _bob_offset + Vector3(0.0, _land_offset, 0.0)
+	aim_offset = 0.0
+	if third_person:
+		_boom = lerpf(_boom, aim_camera_distance if aiming else camera_distance, 1.0 - exp(-10.0 * delta))
+		var arm := view_basis * Vector3(shoulder_offset.x, shoulder_offset.y, _boom)
+		var start := eye + Vector3(0.0, _land_offset * 0.5, 0.0)
+		# Spring arm: walls and ceilings pull the camera in instead of blocking the view.
+		var q := PhysicsRayQueryParameters3D.create(start, start + arm + arm.normalized() * 0.25)
+		q.exclude = [get_rid()]
+		q.collision_mask = 1
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		var k := 1.0
+		if hit:
+			k = clampf((start.distance_to(hit.position) - 0.25) / arm.length(), 0.05, 1.0)
+		cam_pos = start + arm * k
+		aim_offset = maxf(0.0, (eye - cam_pos).dot(-view_basis.z))
+	else:
+		_boom = 0.0
+	camera.global_transform = Transform3D(view_basis, cam_pos)
+	var interactor := camera.get_node_or_null("Interactor") as Node3D
+	if interactor:
+		interactor.position = Vector3(0.0, 0.0, -aim_offset)
+	weapons.visible = not third_person  # the first-person viewmodel
+
+
+# ---------------------------------------------------------------- avatar
+func _build_avatar() -> void:
+	avatar = Node3D.new()
+	avatar.name = "Avatar"
+	avatar.top_level = true  # turns on its own; the body's yaw is the camera yaw
+	add_child(avatar)
+	var body := Node3D.new()
+	body.name = "Body"
+	avatar.add_child(body)
+	var look: Dictionary = NpcModel.make_look(NpcProfile.new(), 1873)
+	look.merge({"height": 1.0, "width": 1.02, "belly": 0.0, "skin": NpcModel.SKINS[1], "hair": NpcModel.HAIRS[2],
+		"hair_style": "short", "facial": "stubble", "shirt": Color(0.55, 0.22, 0.16), "pants": Color(0.3, 0.24, 0.18),
+		"top": "shirt", "sleeves": "long", "legs": "long", "shoes": "boots", "hat": "cowboy",
+		"hat_color": Color(0.36, 0.25, 0.15), "glasses": false, "extras": ["bandana", "holster"]}, true)
+	NpcModel.build(body, look, StandardMaterial3D.new())
+	_avatar_yaw = rotation.y + PI
+
+
+func _on_weapon_changed(weapon: WeaponData) -> void:
+	if _avatar_gun:
+		_avatar_gun.queue_free()
+		_avatar_gun = null
+	if weapon == null or weapon.model == null or avatar == null:
+		return
+	_avatar_gun = weapon.model.instantiate()
+	_avatar_gun.position = Vector3(0.3, 1.27, 0.34)
+	_avatar_gun.rotation.y = PI
+	_avatar_gun.scale = Vector3.ONE * 1.25
+	for hand in ["Hand", "SupportHand"]:  # viewmodel hands: the avatar has its own arms
+		if _avatar_gun.has_node(hand):
+			_avatar_gun.get_node(hand).visible = false
+	avatar.get_node("Body").add_child(_avatar_gun)
+
+
+func _update_avatar(delta: float) -> void:
+	if avatar == null:
+		return
+	avatar.visible = third_person
+	var move := get_move_input()
+	var speed := Vector2(velocity.x, velocity.z).length()
+	var armed := weapons.current != null and not weapons.current.is_melee()
+	var target := _avatar_yaw
+	if aiming or (armed and weapons.is_busy()):
+		target = rotation.y + PI
+	elif move != Vector2.ZERO:
+		target = rotation.y + atan2(move.x, move.y)
+	_avatar_yaw = lerp_angle(_avatar_yaw, target, 1.0 - exp(-avatar_turn_speed * delta))
+	var basis := Basis(Vector3.UP, _avatar_yaw) * Basis(Vector3.RIGHT, -_death_roll * 1.3)
+	avatar.global_transform = Transform3D(basis, get_global_transform_interpolated().origin)
+	var body := avatar.get_node("Body") as Node3D
+	if is_on_floor() and speed > 0.3:
+		_walk_phase += speed * 1.9 * delta
+	var stride := sin(_walk_phase * 2.0) * 0.55 * clampf(speed / walk_speed, 0.0, 1.3)
+	if not is_on_floor():
+		stride = 0.35
+	var w := 1.0 - exp(-14.0 * delta)
+	for leg in [["LegL", stride], ["LegR", -stride]]:
+		var n := body.get_node_or_null(leg[0]) as Node3D
+		if n:
+			n.rotation.x = lerpf(n.rotation.x, leg[1], w)
+	var swing := sin(_walk_phase * 2.0) * 0.5 * clampf(speed / walk_speed, 0.0, 1.2)
+	var arm_r := body.get_node_or_null("ArmR") as Node3D
+	var arm_l := body.get_node_or_null("ArmL") as Node3D
+	var gun_up := _avatar_gun != null and armed
+	if _avatar_gun:
+		_avatar_gun.visible = true
+	# Arms follow the aim pitch while a gun is up, swing while walking otherwise.
+	var raise := -PI / 2.0 - pitch if gun_up and (aiming or weapons.is_busy()) else (-0.5 if gun_up else swing)
+	if arm_r:
+		arm_r.rotation.x = lerpf(arm_r.rotation.x, raise, w)
+	if arm_l:
+		arm_l.rotation.x = lerpf(arm_l.rotation.x, raise if gun_up and aiming and weapons.current.slot > 2 else -swing, w)
+	if _avatar_gun and arm_r:  # the gun stays in the right hand
+		var hand := arm_r.position + Basis(Vector3.RIGHT, arm_r.rotation.x) * Vector3(0.0, -0.58, 0.04)
+		_avatar_gun.position = hand
+		_avatar_gun.rotation = Vector3(-(arm_r.rotation.x + PI / 2.0), PI, 0.0)
+	body.rotation.x = lerpf(body.rotation.x, 0.18 if is_sprinting() and speed > walk_speed else 0.0, w)

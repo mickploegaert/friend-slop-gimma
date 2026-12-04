@@ -201,6 +201,19 @@ static func build(body: Node3D, lk: Dictionary, shirt: StandardMaterial3D) -> vo
 		t.box(ac, Vector3(0, 1.0, 0), Vector3(0.36 * w, 0.03, 0.24 + belly * 0.05))  # apron string
 		if top != "barman":
 			panel.call(ac, 0.1, 1.42, 0.13 * w, 1.0, 0.008)
+	if "bandana" in lk.extras:  # knotted around the neck
+		t.loft(mat(Color(0.62, 0.12, 0.1), 0.95), [[1.5, 0.1, 0.085], [1.56, 0.085, 0.075]], 8, false, false)
+		t.box(mat(Color(0.62, 0.12, 0.1), 0.95), Vector3(0, 1.46, 0.08), Vector3(0.09, 0.08, 0.02), Basis(Vector3.RIGHT, 0.3))
+	if "holster" in lk.extras:  # gun belt with a holster on the right hip
+		var leather := mat(Color(0.33, 0.2, 0.11), 0.7)
+		t.loft(leather, [[0.9, 0.185 * w + 0.01, 0.135], [0.95, 0.185 * w + 0.01, 0.135]], 10, false, false)
+		t.box(leather, Vector3(0.2 * w, 0.8, 0.02), Vector3(0.05, 0.2, 0.09))
+		t.box(mat(Color(0.75, 0.62, 0.3), 0.4, 0.6), Vector3(0, 0.925, 0.14), Vector3(0.06, 0.045, 0.012))
+	if "vest" in lk.extras:  # open waistcoat over the shirt
+		var vm := mat(Color(0.22, 0.17, 0.13), 0.85)
+		for side in [-1.0, 1.0]:
+			t.box(vm, Vector3(side * 0.1 * w, 1.22, 0.115 + belly * 0.03), Vector3(0.11 * w, 0.5, 0.025), Basis(Vector3.FORWARD, side * 0.05))
+		t.box(vm, Vector3(0, 1.22, -0.12), Vector3(0.36 * w, 0.5, 0.02))
 	if "badge" in lk.extras:
 		t.box(gold, Vector3(-0.09 * w, 1.36, front.call(1.36, 0.008)), Vector3(0.04, 0.05, 0.008), Basis(Vector3.BACK, 0.785))
 	if "chain" in lk.extras:
@@ -281,6 +294,13 @@ static func build(body: Node3D, lk: Dictionary, shirt: StandardMaterial3D) -> vo
 	var hc := mat(lk.hat_color, 0.9)
 	var ht := Parts.new()
 	match lk.hat:
+		"cowboy":  # wide brim curled up at the sides, pinched crown with a band
+			ht.loft(hc, [[1.858, 0.3, 0.31, 0.0], [1.868, 0.3, 0.31, 0.0]], 14, true, true)
+			for side in [-1.0, 1.0]:
+				ht.box(hc, Vector3(side * 0.29, 1.885, 0.0), Vector3(0.03, 0.05, 0.36), Basis(Vector3.BACK, side * 0.6))
+			ht.loft(hc, [[1.862, 0.118, 0.13], [1.95, 0.112, 0.124], [1.995, 0.1, 0.11], [2.01, 0.05, 0.07]], 10, true, false)
+			ht.box(mat((lk.hat_color as Color).darkened(0.25), 0.9), Vector3(0, 2.0, 0.0), Vector3(0.03, 0.03, 0.2))
+			ht.loft(mat(Color(0.12, 0.09, 0.07)), [[1.866, 0.122, 0.134], [1.895, 0.12, 0.132]], 10, false, false)
 		"straw":
 			ht.loft(hc, [[1.85, 0.27, 0.28], [1.865, 0.26, 0.27]], 12, true, true)
 			ht.loft(hc, [[1.86, 0.12, 0.13], [1.955, 0.112, 0.122], [1.975, 0.085, 0.1]], 12, true, false)
