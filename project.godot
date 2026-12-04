@@ -28,9 +28,9 @@ Progression="*res://systems/progression/progression.gd"
 Businesses="*res://systems/business/businesses.gd"
 Missions="*res://systems/missions/missions.gd"
 WorldEvents="*res://systems/events/world_events.gd"
-Coop="*res://systems/net/coop.gd"
 AudioDirector="*res://systems/audio/audio_director.gd"
 Bounties="*res://systems/bounty/bounties.gd"
+Coop="*res://systems/net/coop.gd"
 
 [display]
 

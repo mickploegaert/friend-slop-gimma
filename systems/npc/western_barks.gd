@@ -107,6 +107,7 @@ static func profile(kind: String) -> NpcProfile:
 	if not LINES.has(kind):
 		return base
 	var p: NpcProfile = base.duplicate()
+	p.set_meta("kind", kind)  # co-op sends this so a client can build the same NPC
 	var d: Dictionary = LINES[kind]
 	p.names = _tr(d.names)
 	p.lines_talk = _tr(d.talk)

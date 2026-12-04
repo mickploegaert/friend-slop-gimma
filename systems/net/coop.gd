@@ -10,8 +10,10 @@ extends Node
 ## where the host has them (position, facing, health, ~10x a second); shots fired
 ## by a client are applied by the host, so damage and the friendly-fire rule
 ## (Combat.pvp_enabled) live in one place.
-## Not shared yet: bounty outlaws and train robbers (spawned on the host only),
-## horses and money run on each machine.
+## NPCs the host spawns later (bounty gangs, train robbers) appear on clients
+## too, and vanish there when the host removes them. A bounty the host claims
+## pays every rider the same reward (the posse splits nothing: each gets it).
+## Not shared yet: horses, and the bounty board itself (only the host takes posters).
 ##
 ## Every peer gets a Player body named "Player_<peer id>". Only the owner's
 ## PlayerInput.is_local is true, so the other bodies ignore this machine's keys.
@@ -30,10 +32,13 @@ var _send_timer := 0.0
 var _targets := {}  ## peer id -> {"pos": Vector3, "yaw": float, "pitch": float}
 var _npc_timer := 0.0
 var _npc_targets := {}  ## npc_id -> [position, yaw, velocity] (clients)
+var _announced := {}  ## host: npc ids the clients have been told to spawn
+var _spawned := {}  ## client: npc id -> NPC we built because the host has it
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # keep talking to the others while a menu is open
+	Bounties.claimed.connect(_on_bounty_claimed)
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--host":
 			host.call_deferred()
@@ -138,6 +143,7 @@ func _on_connected() -> void:
 
 
 func _on_peer_connected(id: int) -> void:
+	_announced.clear()  # the newcomer needs to hear about every spawned NPC
 	_spawn_remote(id)
 	joined.emit(id)
 	Notify.push(tr("Co-op"), tr("A partner rode into town."))
@@ -231,14 +237,59 @@ func _send_npcs() -> void:
 	for npc in get_tree().get_nodes_in_group("npcs"):
 		if npc.npc_id == "" or not npc.is_inside_tree():
 			continue
+		if multiplayer.is_server() and not _announced.has(npc.npc_id):
+			_announced[npc.npc_id] = true
+			var kind: String = npc.profile.get_meta("kind", npc.profile.resource_path.get_file().get_basename()) if npc.profile else ""
+			_spawn_npc.rpc(npc.npc_id, npc.npc_name, kind, npc.health.max_health, npc.global_position)
 		ids.append(npc.npc_id)
 		var p: Vector3 = npc.global_position
 		data.append_array([p.x, p.y, p.z, npc.rotation.y, npc.velocity.x, npc.velocity.z, npc.health.health])
 	_npc_states.rpc(ids, data)
 
 
+## Client: build an NPC the host has and we don't (a bounty gang, robbers).
+@rpc("authority", "reliable")
+func _spawn_npc(npc_id: String, display: String, kind: String, max_health: int, pos: Vector3) -> void:
+	if NpcDirector.find_npc(npc_id, true) or kind == "":
+		return
+	var world := _world()
+	if world == null:
+		return
+	var npc := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
+	npc.profile = WesternBarks.profile(kind)
+	npc.npc_name = display
+	npc.npc_id = npc_id
+	npc.name = npc_id
+	npc.stay_home = true
+	npc.respawn_time = 1.0e9
+	npc.puppet = true
+	world.add_child(npc)
+	npc.global_position = pos
+	npc.health.max_health = max_health
+	npc.health.revive()
+	_spawned[npc_id] = npc
+
+
+## Host: a bounty came in. Every rider in the posse gets the reward too.
+func _on_bounty_claimed(b: BountyData, _alive: bool, paid: int) -> void:
+	if is_online() and multiplayer.is_server() and paid > 0:
+		_posse_reward.rpc(b.target_name, paid)
+
+
+@rpc("authority", "reliable")
+func _posse_reward(target_name: String, paid: int) -> void:
+	Economy.earn(paid, tr("Posse share: %s") % target_name, "bounty")
+	Notify.push(tr("Bounty collected"), tr("%s brought in. Your share: $%d.") % [target_name, paid], Notify.GOLD)
+
+
 @rpc("authority", "unreliable_ordered")
 func _npc_states(ids: PackedStringArray, data: PackedFloat32Array) -> void:
+	for id in _spawned.keys():  # gone on the host: gone here
+		if not id in ids:
+			if is_instance_valid(_spawned[id]):
+				_spawned[id].queue_free()
+			_spawned.erase(id)
+			_npc_targets.erase(id)
 	for i in ids.size():
 		var npc := NpcDirector.find_npc(ids[i], true)
 		if npc == null:

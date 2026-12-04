@@ -69,7 +69,13 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 	check("client's shot hurt the deputy (applied by the host)", dep_health.health == dep_before - 25,
 		"%d -> %d" % [dep_before, dep_health.health])
 	check("friendly fire blocked", me.health.health == my_before)
-	await get_tree().create_timer(2.0).timeout  # let the client finish its checks
+	# A bounty: the gang spawns here and on the client; the reward reaches the client.
+	check("host takes the card shark poster", Bounties.accept("card_shark"))
+	await get_tree().create_timer(2.0).timeout
+	Combat.hit(Bounties.target, 9999, {"source": me})
+	await get_tree().create_timer(0.5).timeout
+	check("host collects", Bounties.claim() > 0)
+	await get_tree().create_timer(6.0).timeout  # let the client finish its checks
 
 
 func _client(main: Node, me: CharacterBody3D) -> void:
@@ -101,7 +107,15 @@ func _client(main: Node, me: CharacterBody3D) -> void:
 	await _wait_until(func() -> bool: return deputy.health.health < hp_before, 6.0)
 	check("deputy's wound shows up here too", deputy.health.health == hp_before - 25,
 		"%d -> %d" % [hp_before, deputy.health.health])
-	await get_tree().create_timer(2.0).timeout
+	var money := Economy.cash
+	await _wait_until(func() -> bool: return NpcDirector.find_npc("bounty_card_shark_0", true) != null, 10.0)
+	var shark := NpcDirector.find_npc("bounty_card_shark_0", true)
+	check("the host's bounty target shows up here", shark != null)
+	if shark:
+		await _wait_until(func() -> bool: return shark.is_dead(), 10.0)
+		check("and falls here when the host shoots him", shark.is_dead())
+	await _wait_until(func() -> bool: return Economy.cash > money, 10.0)
+	check("posse share paid to us", Economy.cash > money, "$%d -> $%d" % [money, Economy.cash])
 
 
 func _wait_until(cond: Callable, timeout: float) -> void:
