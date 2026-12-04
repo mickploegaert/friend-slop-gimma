@@ -293,10 +293,18 @@ func _desert() -> void:
 	for i in 24:  # rock outcrops (low-poly boxes) on the horizon
 		var a := _rng.randf() * TAU
 		var r := _rng.randf_range(120.0, 260.0)
-		var size := Vector3(_rng.randf_range(6, 18), _rng.randf_range(4, 16), _rng.randf_range(6, 18))
-		var mesa := _slab("Mesa%d" % i, size, Vector3(cos(a) * r, size.y / 2.0 - 0.5, sin(a) * r),
-			Color(0.66, 0.36, 0.22).lerp(Color(0.8, 0.55, 0.36), _rng.randf()), nature)
-		mesa.rotation.y = _rng.randf() * TAU
+		var size := Vector3(_rng.randf_range(10, 26), _rng.randf_range(5, 16), _rng.randf_range(10, 26))
+		var mesa := group("Mesa%d" % i, nature, Vector3(cos(a) * r, 0, sin(a) * r), _rng.randf() * TAU)
+		var tiers := 2 + _rng.randi() % 2  # stepped, banded rock: wide base, narrower cap
+		var y := -0.5
+		for k in tiers:
+			var shrink := 1.0 - k * 0.28
+			var h := size.y / tiers * (1.15 if k == 0 else 0.9)
+			var band := Color(0.66, 0.36, 0.22).lerp(Color(0.84, 0.6, 0.4), float(k) / tiers + _rng.randf() * 0.2)
+			var tier := _slab("Tier%d" % k, Vector3(size.x * shrink, h, size.z * shrink), Vector3(_rng.randf_range(-1, 1), y + h / 2.0, _rng.randf_range(-1, 1)), band, mesa)
+			tier.rotation.y = _rng.randf_range(-0.2, 0.2)
+			y += h
+		_slab("Scree", Vector3(size.x * 1.2, 1.2, size.z * 1.2), Vector3(0, 0.0, 0), Color(0.72, 0.5, 0.33), mesa).rotation.y = 0.4
 	# The rail line north of town (Phase 9 runs the train on it).
 	var rail := group("Railway")
 	for i in 70:
