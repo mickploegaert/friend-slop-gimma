@@ -235,7 +235,22 @@ func _on_died(_info: Dictionary) -> void:
 	var t := create_tween().set_parallel()
 	t.tween_property(head, "position:y", 0.35, 0.9).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	t.tween_property(self, "_death_roll", 1.2, 0.9)
-	get_tree().create_timer(respawn_delay).timeout.connect(respawn)  # not await: safe on quit
+	var delay := respawn_delay * (4.0 if Coop.is_online() else 1.0)  # co-op: time for a partner to revive you
+	get_tree().create_timer(delay).timeout.connect(func() -> void:  # not await: safe on quit
+		if dead:  # a partner may have picked us up already
+			respawn())
+
+
+## Co-op: a partner picked you up. Back on your feet where you fell, at half health.
+func revive_here() -> void:
+	if not dead:
+		return
+	health.revive()
+	health.health = maxi(1, health.max_health / 2)
+	head.position.y = 1.62
+	_death_roll = 0.0
+	dead = false
+	Notify.push(tr("Back on your feet"), tr("Your partner picked you up."), Notify.GOOD)
 
 
 ## Wake up at the spawn point; the hospital of San Cordoba sends a bill.

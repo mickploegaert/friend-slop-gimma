@@ -89,6 +89,13 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 	check("client's poster taken on the host", Bounties.active != null and Bounties.active.id == "snake_oil")
 	await _wait_until(func() -> bool: return Bounties.active == null, 10.0)
 	check("client's drop handled by the host", Bounties.active == null)
+	# We go down; the client picks us up before the respawn timer.
+	var fell_at := me.global_position
+	Combat.hit(me, 9999)
+	check("host is down", me.dead)
+	await _wait_until(func() -> bool: return not me.dead, 10.0)
+	check("partner picked us up", not me.dead and me.health.health > 0)
+	check("still where we fell (not respawned)", me.global_position.distance_to(fell_at) < 1.0)
 	await get_tree().create_timer(2.0).timeout
 
 
@@ -146,6 +153,12 @@ func _client(main: Node, me: CharacterBody3D) -> void:
 	Coop.bounty_action("abandon")
 	await _wait_until(func() -> bool: return Bounties.active == null, 10.0)
 	check("dropped on our board too", Bounties.active == null)
+	var revive := host_body.get_node("Revive") as Interactable
+	await _wait_until(func() -> bool: return revive.enabled, 10.0)
+	check("downed host can be helped up", revive.enabled)
+	revive.action.call(null)
+	await _wait_until(func() -> bool: return not revive.enabled, 6.0)
+	check("host stands again on our screen", not revive.enabled)
 	await get_tree().create_timer(1.0).timeout
 
 

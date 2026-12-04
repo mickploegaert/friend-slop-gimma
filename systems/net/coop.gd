@@ -16,7 +16,7 @@ extends Node
 ## A partner on horseback rides the same-named horse on every machine.
 ## The bounty board is the host's: a client taking, collecting or dropping a
 ## poster asks the host, and every board shows the host's posters.
-## Not shared yet: reviving a downed partner.
+## A downed partner can be picked up (E on their body) before they respawn.
 ##
 ## Every peer gets a Player body named "Player_<peer id>". Only the owner's
 ## PlayerInput.is_local is true, so the other bodies ignore this machine's keys.
@@ -193,6 +193,12 @@ func _spawn_remote(id: int) -> Node3D:
 		(me.get_node("Head/Camera3D") as Camera3D).make_current()
 		p.global_position = me.global_position + Vector3(2.0, 0, 2.0)
 	p.set_physics_process(false)
+	var it := CallbackInteractable.new()  # pick up a downed partner
+	it.name = "Revive"
+	it.prompt = tr("Help your partner up")
+	it.enabled = false
+	it.action = func(_i: Interactor) -> void: revive(id)
+	p.add_child(it)
 	return p
 
 
@@ -210,7 +216,8 @@ func _process(delta: float) -> void:
 		_send_timer = 1.0 / SEND_RATE
 		var horse: Node3D = me.get("mount")
 		_state.rpc(me.global_position, me.rotation.y, float(me.get("pitch")),
-			horse.horse_name if horse else "", horse.rotation.y if horse else 0.0, horse.speed() if horse else 0.0)
+			horse.horse_name if horse else "", horse.rotation.y if horse else 0.0, horse.speed() if horse else 0.0,
+			bool(me.get("dead")))
 	var k := 1.0 - exp(-15.0 * delta)
 	for id in _targets:
 		var p := _body(id)
@@ -223,6 +230,10 @@ func _process(delta: float) -> void:
 		p.rotation.y = lerp_angle(p.rotation.y, t.yaw, k)
 		p.set("pitch", t.pitch)
 		_ride(p, t, k)
+		p.set("_death_roll", 1.2 if t.down else 0.0)  # lying down on our screen too
+		var it := p.get_node_or_null("Revive") as Interactable
+		if it:
+			it.enabled = t.down
 	if multiplayer.is_server():
 		_npc_timer -= delta
 		if _npc_timer <= 0.0 and peer_count() > 0:
@@ -348,9 +359,21 @@ func _npc_states(ids: PackedStringArray, data: PackedFloat32Array) -> void:
 
 
 @rpc("any_peer", "unreliable_ordered")
-func _state(pos: Vector3, yaw: float, pitch: float, horse: String, horse_yaw: float, horse_speed: float) -> void:
+func _state(pos: Vector3, yaw: float, pitch: float, horse: String, horse_yaw: float, horse_speed: float, down: bool) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	_targets[id] = {"pos": pos, "yaw": yaw, "pitch": pitch, "horse": horse, "horse_yaw": horse_yaw, "horse_speed": horse_speed}
+	_targets[id] = {"pos": pos, "yaw": yaw, "pitch": pitch, "horse": horse, "horse_yaw": horse_yaw, "horse_speed": horse_speed, "down": down}
+
+
+## E on a downed partner: ask their machine to stand them up.
+func revive(peer_id: int) -> void:
+	_revive_me.rpc_id(peer_id)
+
+
+@rpc("any_peer", "reliable")
+func _revive_me() -> void:
+	var me := Players.local()
+	if me and me.has_method("revive_here"):
+		me.revive_here()
 
 
 ## A partner on horseback: put that horse under their body and let it gallop.
