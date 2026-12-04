@@ -301,6 +301,60 @@ func _ready() -> void:
 	Factions.change(Factions.RAILROAD, 50)
 	check("railroad loyalty leads to the baron ending", Factions.ending() == "baron")
 
+	# Target tempers (GDD §5): scared bolts, smart slips away, aggressive calls you out
+	if Bounties.active:
+		Bounties.abandon()
+	Bounties.completed.clear()
+	Bounties.travel_chance = 0.0
+	check("accept the scared snake-oil doctor", Bounties.accept("snake_oil"))
+	var quack: Node3D = Bounties.target
+	await frames(3)
+	player.global_position = _sight_spot(quack, 14.0)
+	player.reset_physics_interpolation()
+	var tq := Time.get_ticks_msec()
+	while not quack.get_meta("fleeing", false) and Time.get_ticks_msec() - tq < 3000:
+		await frames(3)
+	var d_run: float = quack.global_position.distance_to(player.global_position)
+	check("scared: bolts when they see you", quack.get_meta("fleeing", false) and quack.state == "travel")
+	await secs(1.5)
+	check("scared: running away", quack.global_position.distance_to(player.global_position) > d_run + 1.5)
+	player.global_position = quack.global_position + Vector3(2.0, 0.3, 0)
+	player.reset_physics_interpolation()
+	await secs(0.8)
+	check("scared: gives up when run down", quack.get_meta("surrendered", false) and not quack.has_meta("fleeing"))
+	Bounties.abandon()
+
+	check("accept the smart horse thief", Bounties.accept("horse_thief") and Bounties.hideout == "DryGulchRanch")
+	await frames(3)
+	player.global_position = Vector3(0, 0.3, 10)  # far off: only his gang's losses tip him off
+	player.reset_physics_interpolation()
+	Combat.hit(Bounties.gang[0], 9999, {"source": player})
+	await secs(0.8)
+	check("smart: slips off to another hideout once the gang falls", Bounties.target.state == "travel" and Bounties.hideout != "DryGulchRanch"
+		and Bounties.on_the_move() and Bounties.destination() != tr("the Dry Gulch ranch"), "%s -> %s" % [Bounties.target.state, Bounties.hideout])
+	Bounties.abandon()
+
+	check("accept the aggressive card shark", Bounties.accept("card_shark"))
+	var shark: Node3D = Bounties.target
+	await frames(3)
+	player.global_position = _sight_spot(shark, 15.0)
+	player.reset_physics_interpolation()
+	var dialog: Node = get_tree().get_first_node_in_group("choice_dialog")
+	var tc := Time.get_ticks_msec()
+	while shark.state != "scripted" and Time.get_ticks_msec() - tc < 3000:
+		await frames(3)
+	check("aggressive: calls you out", shark.state == "scripted" and dialog.visible)
+	dialog.choose(0)  # face him
+	check("the duel is on", Bounties.duel.phase == Duel.Phase.STEADY)
+	tc = Time.get_ticks_msec()
+	while Bounties.duel.phase == Duel.Phase.STEADY and Time.get_ticks_msec() - tc < 5000:
+		await frames(1)
+	Bounties.duel.player_shoots()
+	await frames(2)
+	check("win the draw: winged and surrenders", shark.get_meta("surrendered", false) and not shark.is_dead() and Bounties.status == "hunting")
+	Bounties.abandon()
+	player.health.health = player.health.max_health
+
 	# Travel: the train robber is still riding out to Blackstone Canyon
 	if Bounties.active:
 		Bounties.abandon()
@@ -391,6 +445,21 @@ func _ready() -> void:
 
 	print("RED CREEK TEST: %s" % ("ALL OK" if failures == 0 else "%d FAILED" % failures))
 	get_tree().quit(failures)
+
+
+## A spot `dist` m from `npc` with a clear line of sight to them.
+func _sight_spot(npc: Node3D, dist: float) -> Vector3:
+	var space := npc.get_world_3d().direct_space_state
+	for i in 16:
+		var a := TAU * i / 16.0
+		var p: Vector3 = npc.global_position + Vector3(cos(a), 0, sin(a)) * dist
+		var q := PhysicsRayQueryParameters3D.create(npc.global_position + Vector3(0, 1.5, 0), p + Vector3(0, 1.5, 0))
+		q.exclude = [npc.get_rid()]
+		if space.intersect_ray(q).is_empty():
+			var g := PhysicsRayQueryParameters3D.create(p + Vector3(0, 10, 0), p + Vector3(0, -10, 0))
+			var gh := space.intersect_ray(g)
+			return (gh.position as Vector3) + Vector3(0, 0.3, 0) if gh else p
+	return npc.global_position + Vector3(dist, 0.3, 0)
 
 
 func frames(n: int) -> void:

@@ -61,7 +61,10 @@ func tick(npc: Node, dt: float) -> String:
 			_timer = 4.0
 			npc.steer_to(_cover, true)
 			return ""
-	var in_range: bool = dist <= p.attack_range and (npc.combat_kind() == NpcProfile.Combat.MELEE or npc.can_see(target))
+	var melee: bool = npc.combat_kind() == NpcProfile.Combat.MELEE
+	# a brawler lunges the last bit (bodies and the navmesh edge can keep them a hair too far)
+	var reach: float = p.attack_range + (0.3 if melee else 0.0)
+	var in_range: bool = dist <= reach and (melee or npc.can_see(target))
 	if in_range:
 		npc.stop()
 		npc.face(target)

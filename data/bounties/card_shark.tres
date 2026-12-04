@@ -15,3 +15,4 @@ hideout = "OutlawCamp"
 taunts = PackedStringArray("You can't prove a thing!", "Ace up my sleeve, lead in my gun!")
 surrender_lines = PackedStringArray("Easy now! I'll fold!", "Alright, the jig's up!")
 fame = 12
+temper = "aggressive"

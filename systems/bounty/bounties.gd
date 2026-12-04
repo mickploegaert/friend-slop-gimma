@@ -33,6 +33,10 @@ var lead_radius := 0.0  ## how sure: metres of guesswork round `lead`
 var clues: Array[Node3D] = []  ## campfire + tracks laid for this hunt
 var witness: Node3D  ## a townsperson who saw the target ride out
 var hideout_pos := Vector3.INF  ## where the target is headed / holed up (clues point here)
+var hideout := ""  ## the camp the target is at or riding to (smart ones move)
+var duel: Duel  ## an aggressive target's call-out
+var _temper_done := false  ## the target's temper has shown itself this hunt
+var _temper_tick := 0.0
 var travel_chance := 0.35  ## a target may still be on the trail out to the hideout (tests set 0 / 1)
 var honor := 0  ## + brought in alive, - killed; names the 500 fame tier Hero or Outlaw
 
@@ -44,6 +48,144 @@ func _ready() -> void:
 			if b:
 				posters.append(b)
 	posters.sort_custom(func(a: BountyData, b: BountyData) -> bool: return a.reward < b.reward)
+	duel = Duel.new()
+	duel.name = "BountyDuel"
+	add_child(duel)
+	duel.finished.connect(_on_duel_finished)
+
+
+## The target's temper (BountyData.temper), checked a few times a second on
+## the host: scared ones bolt, smart ones slip away, aggressive ones call you out.
+func _process(dt: float) -> void:
+	if status != "hunting" or not is_instance_valid(target) or target.is_dead() or target.get_meta("surrendered", false) or Coop.is_client():
+		return
+	_temper_tick -= dt
+	if _temper_tick > 0.0:
+		return
+	_temper_tick = 0.3
+	var p: Node3D = Players.nearest(target.global_position)
+	if p == null:
+		return
+	var d: float = p.global_position.distance_to(target.global_position)
+	if target.get_meta("fleeing", false) and d < 4.0:
+		surrender()  # run down
+		return
+	if _temper_done:
+		return
+	match active.temper:
+		"aggressive":
+			if d < 22.0 and target.can_see(p):
+				_temper_done = true
+				challenge(p)
+		"scared":
+			if d < 24.0 and (d < 9.0 or target.can_see(p)):
+				_temper_done = true
+				bolt(p)
+		"smart":
+			var hurt: bool = float(target.health.health) / target.health.max_health < 0.8
+			if hurt or gang.any(func(g: Node3D) -> bool: return not is_instance_valid(g) or g.is_dead()):
+				_temper_done = true
+				relocate()
+
+
+## Scared: runs straight away from `from` for a good stretch, not looking back.
+func bolt(from: Node3D) -> void:
+	var away: Vector3 = target.global_position - from.global_position
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.1 else Vector3.FORWARD
+	target.set_meta("fleeing", true)
+	target.speed_mult = 1.2
+	target.route = PackedVector3Array([target.global_position + _escape_direction(away) * 45.0])
+	target.route_index = 0
+	target.arrive_behavior = target.rest_behavior
+	target.set_behavior("travel")
+	target.say(tr("Not me! You got the wrong man!"), Color(1, 0.85, 0.6), true)
+	Notify.push(tr("%s is running!") % active.target_name, tr("Run them down - a scared one gives up the moment you catch them."), Notify.INFO)
+
+
+## The clearest way out roughly along `away`: the open direction (no wall, rock or
+## barn within 12 m at waist height) closest to straight away from the threat.
+func _escape_direction(away: Vector3) -> Vector3:
+	var space: PhysicsDirectSpaceState3D = target.get_world_3d().direct_space_state
+	var from: Vector3 = target.global_position + Vector3(0, 0.8, 0)
+	var best := away
+	var best_score := -INF
+	for i in 16:
+		var dir := away.rotated(Vector3.UP, (i - 8) * TAU / 16.0)
+		var q := PhysicsRayQueryParameters3D.create(from, from + dir * 12.0)
+		q.exclude = [target.get_rid()]
+		var hit := space.intersect_ray(q)
+		var room: float = 12.0 if hit.is_empty() else from.distance_to(hit.position)
+		var score: float = room + dir.dot(away) * 4.0
+		if score > best_score:
+			best_score = score
+			best = dir
+	return best
+
+
+## Smart: slips off to the nearest other hideout while the gang holds you up.
+func relocate() -> void:
+	var best: Node3D = null
+	for c in get_tree().get_nodes_in_group("bounty_camps"):
+		if c.name != hideout and (best == null or c.global_position.distance_to(target.global_position) < best.global_position.distance_to(target.global_position)):
+			best = c
+	if best == null:
+		return
+	hideout = best.name
+	hideout_pos = best.global_position
+	target.route = PackedVector3Array([best.global_position + Vector3(1.5, 0, 1.5)])
+	target.route_index = 0
+	target.arrive_behavior = target.rest_behavior
+	target.set_behavior("travel")
+	for g in gang:
+		if is_instance_valid(g) and not g.is_dead():
+			g.say(tr("Boss is lightin' out the back!"), Color(1, 0.6, 0.5), true)
+			break
+
+
+## Aggressive: stops, waves the gang off and calls you out.
+func challenge(p: Node3D) -> void:
+	target.set_behavior("scripted")
+	target.stop()
+	target.face(p, 4.0)
+	for g in gang:
+		if is_instance_valid(g) and not g.is_dead():
+			g.set_behavior("scripted")
+			g.stop()
+	target.say(tr("You and me, bounty hunter. Right here. Boys, stay outta this."), Color(1, 0.8, 0.6), true)
+	WorldEvents.ask(tr("%s calls you out") % active.target_name,
+		tr("A quick-draw duel. Win and he's yours - winged, alive. Lose and you take a bullet, and the gang's still here."),
+		[tr("Face him"), tr("Shoot it out with the lot of them")], _on_challenge_answer)
+
+
+func _on_challenge_answer(choice: int) -> void:
+	if status != "hunting" or not is_instance_valid(target) or target.is_dead():
+		return
+	if choice == 0 and duel.start(target, 0, 0.55 - active.danger * 0.04):
+		return
+	_release_gang()
+	target.engage(Players.nearest(target.global_position))
+
+
+func _on_duel_finished(won: bool, _reason: String) -> void:
+	if duel.opponent != target or not is_instance_valid(target):
+		return
+	_release_gang()
+	if won:
+		var h: Health = target.health
+		var wing: int = h.health - floori(h.max_health * SURRENDER_HEALTH)
+		if wing > 0 and not target.get_meta("surrendered", false):
+			Combat.hit(target, wing, {"source": Players.nearest(target.global_position), "cause": "duel"})
+		if not target.get_meta("surrendered", false):
+			surrender()
+	else:
+		target.engage(Players.nearest(target.global_position))
+
+
+func _release_gang() -> void:
+	for g in gang:
+		if is_instance_valid(g) and not g.is_dead() and g.state == "scripted":
+			g.set_behavior(g.rest_behavior)
 
 
 func find(id: String) -> BountyData:
@@ -67,6 +209,8 @@ func accept(id: String) -> bool:
 		return false
 	active = b
 	status = "hunting"
+	hideout = camp.name
+	_temper_done = false
 	target = _spawn_outlaw(camp, b, b.target_name, 0, true)
 	for i in range(1, mini(b.danger, 4)):
 		gang.append(_spawn_outlaw(camp, b, tr("%s's gang") % b.target_name, i, false))
@@ -226,7 +370,7 @@ func on_the_move() -> bool:
 
 ## Where the active target is headed / holed up ("the old silver mine").
 func destination() -> String:
-	return tr(HIDEOUT_NAMES.get(active.hideout, "their hideout")) if active else ""
+	return tr(HIDEOUT_NAMES.get(hideout if hideout != "" else active.hideout, "their hideout")) if active else ""
 
 
 # ------------------------------------------------------------------ internals
@@ -330,19 +474,29 @@ func _on_target_damaged(_amount: int, info: Dictionary) -> void:
 	if target == null or status != "hunting" or target.get_meta("surrendered", false):
 		return
 	var h: Health = target.health
-	if h.health > 0 and float(h.health) / h.max_health <= SURRENDER_HEALTH and not info.get("headshot", false):
-		target.set_meta("surrendered", true)
-		target.set_behavior("scripted")
-		target.stop()
-		target.pose = "cower"
-		var lines := active.surrender_lines if not active.surrender_lines.is_empty() else PackedStringArray([tr("Don't shoot! I give up!")])
-		target.say(lines[randi() % lines.size()], Color(1, 0.9, 0.6), true)
-		_set_target_prompt(tr("Hogtie %s") % active.target_name, true)
-		if active.bribe > 0:
-			Notify.push(tr("%s surrenders") % active.target_name, tr("He offers $%d to let him ride. Press E to decide.") % active.bribe, Notify.INFO)
-		else:
-			Notify.push(tr("%s surrenders") % active.target_name, tr("Press E to hogtie - alive pays full."), Notify.INFO)
-		changed.emit()
+	var give_up: float = 0.6 if active.temper == "scared" else SURRENDER_HEALTH  # scared ones fold early
+	if h.health > 0 and float(h.health) / h.max_health <= give_up and not info.get("headshot", false):
+		surrender()
+
+
+## The target gives up: hands up, kneels, waits to be hogtied (or bribes).
+func surrender() -> void:
+	if target == null or status != "hunting" or target.get_meta("surrendered", false):
+		return
+	target.set_meta("surrendered", true)
+	target.remove_meta("fleeing")
+	target.speed_mult = 1.0
+	target.set_behavior("scripted")
+	target.stop()
+	target.pose = "cower"
+	var lines := active.surrender_lines if not active.surrender_lines.is_empty() else PackedStringArray([tr("Don't shoot! I give up!")])
+	target.say(lines[randi() % lines.size()], Color(1, 0.9, 0.6), true)
+	_set_target_prompt(tr("Hogtie %s") % active.target_name, true)
+	if active.bribe > 0:
+		Notify.push(tr("%s surrenders") % active.target_name, tr("He offers $%d to let him ride. Press E to decide.") % active.bribe, Notify.INFO)
+	else:
+		Notify.push(tr("%s surrenders") % active.target_name, tr("Press E to hogtie - alive pays full."), Notify.INFO)
+	changed.emit()
 
 
 func _on_target_died(_info: Dictionary) -> void:
@@ -389,6 +543,8 @@ func _clear_clues() -> void:
 
 func _clear() -> void:
 	_clear_clues()
+	hideout = ""
+	_temper_done = false
 	for n in gang:
 		if is_instance_valid(n):
 			n.queue_free()

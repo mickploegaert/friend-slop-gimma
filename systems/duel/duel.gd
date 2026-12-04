@@ -22,14 +22,15 @@ var rng := RandomNumberGenerator.new()
 
 
 func start(npc: Node3D, stake: int, opponent_reaction := -1.0) -> bool:
-	if phase in [Phase.STEADY, Phase.DRAW] or not Economy.can_afford(stake):
+	if phase in [Phase.STEADY, Phase.DRAW] or (stake > 0 and not Economy.can_afford(stake)):
 		return false
 	opponent = npc
 	wager = stake
 	reaction = opponent_reaction if opponent_reaction > 0.0 else rng.randf_range(0.35, 0.6)
 	phase = Phase.STEADY
 	_timer = rng.randf_range(1.5, 3.5)
-	Economy.spend(stake, "Duel wager", "duel")
+	if stake > 0:  # a bounty call-out is for your life, not money
+		Economy.spend(stake, "Duel wager", "duel")
 	_show(tr("Steady..."))
 	if opponent and opponent.has_method("say"):
 		opponent.say(tr("This town ain't big enough, stranger."), Color(1, 0.8, 0.6), true)
@@ -42,7 +43,7 @@ func player_shoots() -> void:
 		Phase.STEADY:
 			_end(false, tr("Foul! You drew before the call."))
 		Phase.DRAW:
-			_end(true, tr("You were faster. ($%d)") % (wager * 2))
+			_end(true, tr("You were faster. ($%d)") % (wager * 2) if wager > 0 else tr("You were faster."))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -69,7 +70,8 @@ func _end(won: bool, reason: String) -> void:
 	phase = Phase.DONE
 	var player := Players.local()
 	if won:
-		Economy.earn(wager * 2, "Duel won", "duel")
+		if wager > 0:
+			Economy.earn(wager * 2, "Duel won", "duel")
 		Progression.add_reputation(5 + wager / 20, tr("Won a duel"))
 		if is_instance_valid(opponent) and opponent.get("health"):
 			Combat.hit(opponent, 40, {"source": player, "cause": "duel"})  # winged, not killed

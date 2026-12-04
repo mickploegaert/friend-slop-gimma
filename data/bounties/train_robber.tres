@@ -16,3 +16,4 @@ bribe = 450
 taunts = PackedStringArray("Nobody stops the Morrow gang!")
 surrender_lines = PackedStringArray("Fine. Take me in, but I'll hang proud.")
 fame = 45
+temper = "steady"

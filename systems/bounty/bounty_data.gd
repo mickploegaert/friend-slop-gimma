@@ -16,6 +16,11 @@ extends Resource
 @export var taunts: PackedStringArray = []  ## shouted in the fight
 @export var surrender_lines: PackedStringArray = []
 @export var fame := 10  ## reputation on hand-in
+## How the target behaves when you come for them (GDD §5 target profiles):
+## steady = holds the hideout; scared = bolts when they see you (and gives up
+## easy); smart = slips off to another hideout once the gang starts falling;
+## aggressive = calls you out to a quick-draw duel. Corrupt = `bribe` > 0.
+@export_enum("steady", "scared", "smart", "aggressive") var temper := "steady"
 @export var bribe := 0  ## a corrupt target offers this to be let go once they surrender (0 = never)
 
 
