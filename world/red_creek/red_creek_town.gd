@@ -57,6 +57,7 @@ func _ready() -> void:
 	_outlaw_camp()
 	_silver_mine()
 	_ranch()
+	_terrain()
 	_trails()
 	_boards()
 	_places()
@@ -414,7 +415,7 @@ func _ranch() -> void:
 ## Wagon trails from town out to each place, so you can find your way.
 func _trails() -> void:
 	var trail_color := Color(0.68, 0.5, 0.33)
-	for target in [Vector3(-135, 0, -105), Vector3(-30, 0, 135), Vector3(95, 0, -85), Vector3(-62, 0, 20)]:
+	for target in [Vector3(-135, 0, -105), Vector3(-30, 0, 135), Vector3(95, 0, -85), Vector3(-62, 0, 20), CANYON_MOUTH]:
 		var from := Vector3(-50.0 if target.x < 0 else 50.0, 0, 0)
 		var d: Vector3 = target - from
 		var t := MeshInstance3D.new()  # painted on the ground: no collision, nothing to trip on
@@ -427,6 +428,181 @@ func _trails() -> void:
 		t.position = from + d / 2.0 + Vector3(0, 0.012, 0)
 		t.rotation.y = atan2(d.x, d.z)
 	place("signs/small_sign", self, Vector3(-52, 0, 3), PI / 2)
+
+# ------------------------------------------------------------------ terrain
+const CANYON := Vector3(175, 0, 40)  ## middle of Blackstone Canyon (runs west-east)
+const CANYON_MOUTH := Vector3(135, 0, 40)  ## its west end, where the trail from town arrives
+const PINE_RIDGE := Vector3(-215, 0, 10)
+## Rolling hills: centre, radius x, radius z, height. Kept clear of town, the
+## rail line (z -48), the creek, the trails and the hideouts.
+const HILLS := [
+	[Vector3(115, 0, -15), 22.0, 16.0, 5.0],
+	[Vector3(-110, 0, 55), 26.0, 20.0, 7.0],
+	[Vector3(30, 0, -100), 20.0, 14.0, 4.5],
+	[Vector3(75, 0, 150), 30.0, 22.0, 9.0],
+	[Vector3(-150, 0, -40), 18.0, 24.0, 6.0],
+]
+
+
+## Hills, Blackstone Canyon and Pine Ridge: the land between the places.
+func _terrain() -> void:
+	var land := group("Terrain")
+	var grass := Color(0.74, 0.58, 0.38)
+	for h in HILLS:
+		_mound("Hill", land, h[0], h[1], h[2], h[3], grass)
+	_canyon()
+	_pine_ridge()
+
+
+## A smooth low-poly hill: a grid of flat-shaded triangles whose height falls
+## off with a cosine from the middle; the rim sinks just under the desert floor.
+## Collision is a concave shape that collides from both sides, so the triangle
+## winding can't let anyone fall through.
+func _mound(node_name: String, parent: Node3D, center: Vector3, rx: float, rz: float, height: float, color: Color) -> StaticBody3D:
+	const N := 10
+	var heights: Array[PackedFloat32Array] = []
+	for i in N + 1:
+		var row := PackedFloat32Array()
+		for j in N + 1:
+			var x: float = (float(i) / N * 2.0 - 1.0)
+			var z: float = (float(j) / N * 2.0 - 1.0)
+			var y: float = mound_height(x, z, height)
+			if y > 0.5:
+				y += _rng.randf_range(-0.15, 0.15) * height / 6.0  # a little roughness
+			row.append(y)
+		heights.append(row)
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	for i in N:
+		for j in N:
+			var p00 := Vector3((float(i) / N * 2.0 - 1.0) * rx, heights[i][j], (float(j) / N * 2.0 - 1.0) * rz)
+			var p10 := Vector3((float(i + 1) / N * 2.0 - 1.0) * rx, heights[i + 1][j], (float(j) / N * 2.0 - 1.0) * rz)
+			var p01 := Vector3((float(i) / N * 2.0 - 1.0) * rx, heights[i][j + 1], (float(j + 1) / N * 2.0 - 1.0) * rz)
+			var p11 := Vector3((float(i + 1) / N * 2.0 - 1.0) * rx, heights[i + 1][j + 1], (float(j + 1) / N * 2.0 - 1.0) * rz)
+			for tri in [[p00, p10, p11], [p00, p11, p01]]:
+				var a: Vector3 = tri[0]
+				var b: Vector3 = tri[1]
+				var c: Vector3 = tri[2]
+				var n := (b - a).cross(c - a).normalized()
+				if n.y < 0.0:
+					n = -n
+				verts.append_array(PackedVector3Array([a, b, c]))
+				normals.append_array(PackedVector3Array([n, n, n]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mat := ground_material(color)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.surface_set_material(0, mat)
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.position = center
+	body.set_meta("surface", "sand")
+	parent.add_child(body)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	body.add_child(mi)
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(verts)
+	shape.backface_collision = true
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	body.add_child(cs)
+	return body
+
+
+## Height of a mound at (x, z) in -1..1 units of its radii (rim at distance 1).
+static func mound_height(x: float, z: float, height: float) -> float:
+	var d: float = minf(sqrt(x * x + z * z), 1.0)
+	return height * (0.5 + 0.5 * cos(PI * d)) - 0.3
+
+
+## Blackstone Canyon: a narrow pass between two walls of dark, banded rock,
+## east of the creek. The train robbers hole up inside (a bounty hideout).
+func _canyon() -> void:
+	var canyon := _hideout("BlackstoneCanyon", CANYON, PI / 2)  # local z runs west-east
+	for side in [-1.0, 1.0]:
+		for i in 8:
+			var z: float = -38.0 + i * 10.8
+			var wall := group("Wall", canyon, Vector3(side * (4.6 + 5.0), 0, z), _rng.randf_range(-0.08, 0.08))
+			var tall: float = _rng.randf_range(11.0, 17.0)
+			var y := -0.5
+			for k in 3:
+				var h: float = tall / 3.0
+				var inset: float = k * 1.1  # each band steps back from the canyon floor
+				var band := Color(0.3, 0.22, 0.2).lerp(Color(0.5, 0.33, 0.25), float(k) / 3.0 + _rng.randf() * 0.15)
+				_slab("Band%d" % k, Vector3(10.0 - inset, h, 11.6), Vector3(side * inset / 2.0, y + h / 2.0, 0), band, wall)
+				y += h
+	for p in [Vector3(-2.5, 0.0, -14.0), Vector3(2.8, 0.0, 9.0), Vector3(-2.0, 0.0, 22.0)]:  # fallen boulders
+		var rock := _slab("Boulder", Vector3(1.6, 1.2, 1.8), p + Vector3(0, 0.5, 0), Color(0.33, 0.25, 0.22), canyon)
+		rock.rotation = Vector3(0.2, _rng.randf() * TAU, 0.15)
+	place("transportation/cart_c", canyon, Vector3(-1.5, 0.91, -11.0), 0.2)
+	place("clutter/crate", canyon, Vector3(2.4, 0.0, -4.0), 0.6)
+	place("clutter/barrel_a", canyon, Vector3(2.6, 0.5, -2.6))
+	place("clutter/dynamite_a", canyon, Vector3(2.4, 0.62, -4.0), 0.0, Vector3.ONE, false)
+	place("clutter/gold_bar", canyon, Vector3(-1.2, 0.95, -11.2), 0.4, Vector3.ONE, false)
+
+
+## Pine Ridge, west of town: a long wooded hill. The kit has no trees, so the
+## pines are cones on a trunk (one shared mesh each), with a trunk collider.
+func _pine_ridge() -> void:
+	var ridge := group("PineRidge", self, PINE_RIDGE)
+	var rx := 34.0  # slopes stay under ~35 degrees, so you can walk and ride up
+	var rz := 60.0
+	var top := 14.0
+	_mound("Ridge", ridge, Vector3.ZERO, rx, rz, top, Color(0.52, 0.5, 0.34))
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.18
+	trunk_mesh.bottom_radius = 0.26
+	trunk_mesh.height = 2.0
+	trunk_mesh.radial_segments = 6
+	trunk_mesh.material = ground_material(Color(0.33, 0.22, 0.14))
+	var cones: Array[CylinderMesh] = []
+	for k in 3:
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = 1.6 - k * 0.4
+		cone.height = 2.2 - k * 0.3
+		cone.radial_segments = 7
+		cone.material = ground_material(Color(0.16, 0.32, 0.2).lerp(Color(0.24, 0.42, 0.26), k / 3.0))
+		cones.append(cone)
+	var trunk_shape := CylinderShape3D.new()
+	trunk_shape.radius = 0.3
+	trunk_shape.height = 2.0
+	var placed := 0
+	var tries := 0
+	while placed < 55 and tries < 400:
+		tries += 1
+		var x: float = _rng.randf_range(-0.85, 0.85)
+		var z: float = _rng.randf_range(-0.85, 0.85)
+		if x * x + z * z > 0.72:
+			continue
+		var size_k: float = _rng.randf_range(0.8, 1.6)
+		var pine := StaticBody3D.new()
+		pine.name = "Pine"
+		pine.position = Vector3(x * rx, mound_height(x, z, top) - 1.0, z * rz)  # sunk in: the slope is faceted
+		pine.rotation.y = _rng.randf() * TAU
+		pine.scale = Vector3.ONE * size_k
+		ridge.add_child(pine)
+		var t := MeshInstance3D.new()
+		t.mesh = trunk_mesh
+		t.position.y = 1.0
+		pine.add_child(t)
+		for k in 3:
+			var c := MeshInstance3D.new()
+			c.mesh = cones[k]
+			c.position.y = 2.0 + k * 1.0
+			pine.add_child(c)
+		var cs := CollisionShape3D.new()
+		cs.shape = trunk_shape
+		cs.position.y = 1.0
+		pine.add_child(cs)
+		placed += 1
+	place("clutter/fence_b", ridge, Vector3(rx + 3.0, 0.0, -6.0), PI / 2)
+	place("signs/small_sign", ridge, Vector3(rx + 4.0, 0.0, 0.0), PI / 2)
 
 
 # ------------------------------------------------------------------ people

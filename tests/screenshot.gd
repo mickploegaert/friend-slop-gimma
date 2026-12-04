@@ -15,6 +15,8 @@ const SHOTS := [
 	["silver_mine", Vector3(-129.5, 0.2, -92), 0.4, 0.05, true],
 	["ranch", Vector3(-30, 0.2, 112), PI, 0.0, true],
 	["trail_west", Vector3(-45, 0.2, 2), 2.6, -0.1, true],
+	["canyon", Vector3(128, 0.2, 40), -PI / 2, 0.05, true],
+	["pine_ridge", Vector3(-160, 0.2, 10), PI / 2, 0.1, true],
 ]
 
 

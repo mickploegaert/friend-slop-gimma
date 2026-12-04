@@ -17,7 +17,9 @@ func _ready() -> void:
 	# Town
 	var town: Node = main.get_node("World")
 	check("ten town buildings + mine shack, ranch house, barn", get_tree().get_nodes_in_group("buildings").size() == 13)
-	check("three hideouts (camp, mine, ranch)", get_tree().get_nodes_in_group("bounty_camps").size() == 3)
+	check("four hideouts (camp, mine, ranch, canyon)", get_tree().get_nodes_in_group("bounty_camps").size() == 4)
+	check("hills, canyon walls and Pine Ridge pines", town.has_node("Terrain") and town.get_node("BlackstoneCanyon").get_child_count() > 10
+		and town.get_node("PineRidge").get_child_count() > 40)
 	check("player stands on the street", player.is_on_floor() and absf(player.global_position.y) < 0.5, str(player.global_position))
 	check("townsfolk", town.get_node("Townsfolk").get_child_count() >= 10)
 	check("sheriff by id", NpcDirector.find_npc("sheriff_hollis") != null)
