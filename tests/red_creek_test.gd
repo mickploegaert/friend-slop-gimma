@@ -116,6 +116,7 @@ func _ready() -> void:
 	check("hogtie prompt", cap is CallbackInteractable and cap.enabled)
 	cap.interact(player.get_node("Head/Camera3D/Interactor"))
 	check("hogtied", Bounties.status == "captured")
+	check("hogtied outlaw is led on the rope", t.lead == player)
 	var before: int = Economy.cash
 	var fame: int = Progression.reputation
 	check("claim pays full", Bounties.claim() == 150 and Economy.cash == before + 150 and Progression.reputation > fame)

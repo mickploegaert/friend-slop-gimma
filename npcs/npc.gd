@@ -43,6 +43,7 @@ var thinks := 0  # brain ticks so far (performance tests)
 var combat_override := -1  ## NpcProfile.Combat for this NPC only (events); -1 = the profile's
 var speed_mult := 1.0
 var rest_behavior := "routine"  ## what a fight or scare ends in ("guard" for outlaw sentries)
+var lead: Node3D  ## a captive on a rope: walks straight after this node (no navmesh needed)
 var puppet := false  ## co-op client: the host runs this NPC, we only show it (Coop moves it)
 
 var _behaviors := {}
@@ -420,7 +421,16 @@ func _physics_process(delta: float) -> void:
 	if is_dead() or _hidden or puppet:
 		return
 	var v := Vector3.ZERO
-	if _moving:
+	if is_instance_valid(lead):  # led on a rope: keep a couple of metres behind
+		var pull := lead.global_position - global_position
+		pull.y = 0.0
+		var gap := pull.length()
+		if gap > 20.0:  # left behind (the rider galloped off): dragged along
+			global_position = lead.global_position - pull.normalized() * 3.0
+			reset_physics_interpolation()
+		elif gap > 2.6:
+			v = pull.normalized() * (4.5 if gap > 6.0 else 1.8)
+	elif _moving:
 		if agent.is_navigation_finished():
 			_moving = false
 		else:

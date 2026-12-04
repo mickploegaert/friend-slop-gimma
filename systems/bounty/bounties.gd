@@ -97,7 +97,8 @@ func hogtie() -> bool:
 	target.say(tr("Alright, alright! I'll come quiet."), Color(1, 0.9, 0.6), true)
 	target.set_meta("hogtied", true)
 	target.pose = "cower"
-	Notify.push(tr("Outlaw hogtied"), tr("Take the news to the sheriff to collect $%d.") % active.alive_reward(), Notify.GOOD)
+	target.lead = Players.nearest(target.global_position)  # follows you on the rope
+	Notify.push(tr("Outlaw hogtied"), tr("They follow you on the rope. Collect $%d at the sheriff's board.") % active.alive_reward(), Notify.GOOD)
 	_set_target_prompt(tr("Hogtied - collect at the sheriff"), false)
 	changed.emit()
 	return true
