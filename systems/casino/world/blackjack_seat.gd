@@ -727,6 +727,8 @@ func _settle() -> void:
 		for h: BJ.Hand in s.hands:
 			if h.outcome == BJ.Outcome.PLAYER_BLACKJACK:
 				best = h.outcome
+	if Coop.is_online():  # the others at the table hear how it went
+		_table_news.rpc(net, best == BJ.Outcome.PLAYER_BLACKJACK)
 	if net > 0:
 		message("Ronde gewonnen: +%s" % Economy.format_money(net), WIN)
 		Sfx.play("jackpot" if best == BJ.Outcome.PLAYER_BLACKJACK else "win")
@@ -740,6 +742,26 @@ func _settle() -> void:
 		var d := BJ.hand_value(game.dealer)
 		dealer.say("Kapot met %d. Gefeliciteerd." % d if d > 21 else ("Blackjack! Netjes." if best == BJ.Outcome.PLAYER_BLACKJACK else ("Het huis wint deze." if net < 0 else "Alsjeblieft.")), Color.WHITE, true)
 	await wait(0.9)
+
+
+var last_news := ""  ## co-op: the last partner result shown (tests read it)
+
+
+## Co-op: a partner at this table finished a round. Shown to anyone seated
+## here or standing close by.
+@rpc("any_peer", "reliable")
+func _table_news(net: int, blackjack: bool) -> void:
+	var me := Players.local()
+	if not active and (me == null or me.global_position.distance_to(global_position) > 6.0):
+		return
+	var who := tr("The host") if multiplayer.get_remote_sender_id() == 1 else tr("Your partner")
+	if net > 0:
+		last_news = (tr("%s hits blackjack and wins %s!") if blackjack else tr("%s wins %s at blackjack.")) % [who, Economy.format_money(net)]
+	elif net == 0:
+		last_news = tr("%s pushes with the dealer.") % who
+	else:
+		last_news = tr("%s loses %s to the house.") % [who, Economy.format_money(-net)]
+	Notify.push(tr("Blackjack"), last_news, Notify.GOOD if net > 0 else Notify.INFO)
 
 
 func _push_chips(amount: int, to: Vector3, from: Vector3) -> Node3D:

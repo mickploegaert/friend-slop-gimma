@@ -134,6 +134,19 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 		and Economy.cash == cash - 5 + wheel.game.last_payout)
 	await _wait_until(func() -> bool: return not wheel.busy, 15.0)
 	wheel.stand_up()
+	# Blackjack: our round's result reaches the partner standing at the table.
+	var bj: BlackjackSeat = main.find_child("BlackjackTable", true, false).get_node("Game")
+	await _wait_until(func() -> bool: return partner.global_position.distance_to(bj.global_position) < 5.0, 15.0)
+	me.global_position = bj.global_position + Vector3(0, 0.2, 1.4)
+	me.reset_physics_interpolation()
+	await get_tree().create_timer(0.5).timeout
+	bj.speed = 10.0
+	bj.game.stack_shoe([9, 9, 8, 6] as Array[int])  # 19 against the dealer's 17
+	check("we play a blackjack round", bj.sit() and bj.place("1:bet", 10) == BlackjackGame.Result.OK and bj.deal() == BlackjackGame.Result.OK)
+	await _wait_until(func() -> bool: return not bj.busy, 10.0)
+	bj.do_action("stand")
+	await _wait_until(func() -> bool: return not bj.busy, 10.0)
+	bj.stand_up()
 	await get_tree().create_timer(3.0).timeout
 
 
@@ -238,6 +251,11 @@ func _client(main: Node, me: CharacterBody3D) -> void:
 	check("our bet rode on the host's number", wheel.game.last_number >= 0 and Economy.cash == cash - 5 + wheel.game.last_payout)
 	await _wait_until(func() -> bool: return not wheel.busy, 15.0)
 	wheel.stand_up()
+	var bj: BlackjackSeat = main.find_child("BlackjackTable", true, false).get_node("Game")
+	me.global_position = bj.global_position + Vector3(1.5, 0.2, 1.8)
+	me.reset_physics_interpolation()
+	await _wait_until(func() -> bool: return bj.last_news != "", 30.0)
+	check("we hear how the host's blackjack round went", bj.last_news.contains("host") and bj.last_news.contains("wins"), bj.last_news)
 
 
 func _wait_until(cond: Callable, timeout: float) -> void:
