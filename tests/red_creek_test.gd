@@ -156,7 +156,7 @@ func _ready() -> void:
 	check("menu closed", GameManager.current_menu == null)
 
 	# Bounty: alive
-	check("posters loaded", Bounties.posters.size() == 6)
+	check("posters loaded", Bounties.posters.size() == 7)
 	check("accept card shark", Bounties.accept("card_shark") and Bounties.target != null)
 	await secs(0.3)
 	var t: Node3D = Bounties.target
@@ -217,7 +217,7 @@ func _ready() -> void:
 	await frames(2)
 	check("killed", Bounties.status == "killed")
 	check("dead pays half", Bounties.claim() == 110 and Bounties.honor == 1)  # +1 +1 alive, -1 dead
-	check("finished posters are gone", Bounties.available().size() == 2)
+	check("finished posters are gone", Bounties.available().size() == 3)
 	check("title", Bounties.title() != "")
 
 	# Bribe: the bank robber surrenders and pays you to let him ride
@@ -442,6 +442,30 @@ func _ready() -> void:
 	Story.reset()
 	Bounties.completed = done_before
 
+	# Last Train (GDD §16): the target rides the walkable passenger coach
+	if Bounties.active:
+		Bounties.abandon()
+	check("accept Last Train", Bounties.accept("last_train"))
+	var vance: Node3D = Bounties.target
+	var coach: AnimatableBody3D = town.train.coach()
+	check("Vance rides the coach with two guns", vance.get_parent() == coach and Bounties.gang.size() == 2 and vance.state == "scripted")
+	town.train.state = "running"
+	town.train._wait = 0.0
+	var vpos: Vector3 = vance.global_position
+	await secs(1.0)
+	check("he moves with the train, the compass follows", vance.global_position.distance_to(vpos) > 1.5 and Bounties.lead.distance_to(vance.global_position) < 2.0,
+		"%.1f" % vance.global_position.distance_to(vpos))
+	player.global_position = coach.global_transform * Vector3(0, 0.8, -3.4)
+	player.reset_physics_interpolation()
+	await secs(0.8)
+	var inside: Vector3 = coach.global_transform.affine_inverse() * player.global_position
+	check("you can stand in the coach as it rolls", inside.y > 0.5 and inside.y < 1.6 and absf(inside.x) < 1.2 and absf(inside.z) < 4.3, str(inside))
+	check("the passengers go for their guns", vance.state == "attack", vance.state)
+	Bounties.abandon()
+	player.health.health = player.health.max_health
+	player.global_position = Vector3(0, 0.3, 10)
+	player.reset_physics_interpolation()
+
 	# Betting on a street duel (GDD §7 live bets)
 	WorldEvents.reset()
 	player.global_position = Vector3(0, 0.3, 10)
@@ -565,9 +589,12 @@ func _ready() -> void:
 	var t1 := Time.get_ticks_msec()
 	var last: Vector3 = rider.global_position
 	var hops := 0
+	var wps: PackedVector3Array = rider.route.duplicate()
 	while Bounties.on_the_move() and Time.get_ticks_msec() - t1 < 25000:
 		await frames(2)
-		if rider.global_position.distance_to(last) > 4.0:
+		# a stuck-hop lands exactly on a waypoint (a slow frame at 8x speed just covers ground)
+		if rider.global_position.distance_to(last) > 4.0 and Array(wps).any(func(w: Vector3) -> bool:
+				return Vector2(w.x - rider.global_position.x, w.z - rider.global_position.z).length() < 0.05):
 			hops += 1
 		last = rider.global_position
 	check("rides the whole trail into the canyon (no stuck-hops)", not Bounties.on_the_move() and hops == 0, "hops=%d at %s" % [hops, rider.global_position])

@@ -3,7 +3,9 @@ extends Node3D
 ## The Red Creek line (GDD: trains, later train robberies). A steam locomotive
 ## with tender and two cars shuttles along the rail north of town and halts at
 ## the station. Cars are AnimatableBody3D, so you can jump aboard and ride
-## the roof. Phase 9 hooks robberies into `arrived` / `departed`.
+## the roof. The passenger coach is hollow: jump up onto the end platforms and
+## walk through it between the benches (and the "Last Train" bounty rides in
+## it). Phase 9 hooks robberies into `arrived` / `departed`.
 
 signal arrived(station: String)
 signal departed(station: String)
@@ -31,7 +33,7 @@ func _ready() -> void:
 	x = from_x
 	_cars.append(_car("Locomotive", true))
 	_cars.append(_car("Tender", false, Color(0.15, 0.14, 0.13), 5.0))
-	_cars.append(_car("Coach", false, Color(0.45, 0.16, 0.12)))
+	_cars.append(_car("Coach", false, Color(0.45, 0.16, 0.12), 8.5, true))
 	_cars.append(_car("Freight", false, Color(0.38, 0.28, 0.18)))
 	_place()
 
@@ -72,7 +74,12 @@ func _place() -> void:
 		_cars[i].global_transform = Transform3D(Basis(Vector3.UP, PI / 2 if direction > 0 else -PI / 2), Vector3(cx, 0.35, rail_z))
 
 
-func _car(car_name: String, engine: bool, color := Color(0.1, 0.1, 0.11), length := 8.5) -> AnimatableBody3D:
+## The passenger coach (Last Train's target rides in here).
+func coach() -> AnimatableBody3D:
+	return get_node_or_null("Coach") as AnimatableBody3D
+
+
+func _car(car_name: String, engine: bool, color := Color(0.1, 0.1, 0.11), length := 8.5, walkable := false) -> AnimatableBody3D:
 	var body := AnimatableBody3D.new()
 	body.name = car_name
 	body.sync_to_physics = false
@@ -84,6 +91,8 @@ func _car(car_name: String, engine: bool, color := Color(0.1, 0.1, 0.11), length
 	p.box(dark, Vector3(0, 0.55, 0), Vector3(2.4, 0.3, length))  # frame
 	if engine:
 		p.loft(dark, [[-3.0, 0.85, 0.85], [2.6, 0.85, 0.85], [2.9, 0.7, 0.7]], 10, true, true)  # boiler (along y, turned below)
+	elif walkable:
+		_coach_shell(body, p, NpcModel.mat(color, 0.8), dark, length)
 	else:
 		var wall := NpcModel.mat(color, 0.8)
 		p.box(wall, Vector3(0, 1.9, 0), Vector3(2.5, 2.4, length - 0.4))
@@ -150,6 +159,8 @@ func _car(car_name: String, engine: bool, color := Color(0.1, 0.1, 0.11), length
 			wm.rotation.z = PI / 2
 			w.add_child(wm)
 			_wheels.append(w)
+	if walkable:
+		return body  # _coach_shell gave it its own walls, floor and roof
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(2.6, 3.0, length)
@@ -157,3 +168,58 @@ func _car(car_name: String, engine: bool, color := Color(0.1, 0.1, 0.11), length
 	cs.position.y = 1.7
 	body.add_child(cs)
 	return body
+
+
+## A hollow passenger car: end platforms (jump up), doors at both ends, an
+## aisle between wooden benches, and a roof you can still stand on.
+func _coach_shell(body: AnimatableBody3D, p: NpcModel.Parts, wall: Material, dark: Material, length: float) -> void:
+	var wood := NpcModel.mat(Color(0.42, 0.28, 0.16), 0.9)
+	var seat := NpcModel.mat(Color(0.5, 0.12, 0.1), 0.9)
+	var half := length / 2.0
+	var shapes: Array = []  # [center, size]
+	shapes.append([Vector3(0, 0.55, 0), Vector3(2.6, 0.3, length + 0.9)])  # floor + end platforms
+	shapes.append([Vector3(0, 3.15, 0), Vector3(2.8, 0.12, length)])  # roof
+	for s in [-1.0, 1.0]:
+		shapes.append([Vector3(s * 1.2, 1.9, 0), Vector3(0.1, 2.4, length - 0.4)])  # side walls
+		var ez: float = s * (half - 0.25)
+		for side in [-1.0, 1.0]:  # end walls either side of the door
+			shapes.append([Vector3(side * 0.85, 1.9, ez), Vector3(0.8, 2.4, 0.1)])
+		shapes.append([Vector3(0, 2.85, ez), Vector3(0.9, 0.5, 0.1)])  # over the door
+		p.box(dark, Vector3(0, 0.55, s * (half + 0.2)), Vector3(2.2, 0.3, 0.5))  # end platform
+		for rail in [-1.0, 1.0]:
+			p.box(dark, Vector3(rail * 1.05, 1.2, s * (half + 0.3)), Vector3(0.06, 0.06, 0.5))  # handrail
+	for sh in shapes:
+		if sh[0].y > 1.0 and sh[0].y < 3.0:  # the walls (floor and roof are drawn below)
+			p.box(wall, sh[0], sh[1])
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = sh[1]
+		cs.shape = box
+		cs.position = sh[0]
+		body.add_child(cs)
+	p.box(dark, Vector3(0, 3.15, 0), Vector3(2.8, 0.12, length))  # roof you can stand on
+	p.box(wood, Vector3(0, 0.72, 0), Vector3(2.3, 0.04, length - 0.6))  # floorboards
+	var rows := int((length - 1.6) / 1.4)
+	for k in rows:  # benches either side of the aisle
+		var z := -half + 1.3 + k * 1.4
+		for s in [-1.0, 1.0]:
+			p.box(seat, Vector3(s * 0.75, 1.05, z), Vector3(0.75, 0.12, 0.55))
+			p.box(wood, Vector3(s * 0.75, 1.4, z - 0.3), Vector3(0.75, 0.6, 0.08))
+			p.box(wood, Vector3(s * 0.75, 0.88, z), Vector3(0.6, 0.3, 0.1))
+	for s in [-1.0, 1.0]:  # windows
+		for k in int(length / 2.2):
+			p.box(NpcModel.mat(Color(0.95, 0.8, 0.45), 0.4), Vector3(s * 1.26, 2.2, -half + 1.4 + k * 2.2), Vector3(0.04, 0.6, 0.9))
+	var lamp := OmniLight3D.new()  # a lamp inside, so you can see who's sitting there
+	lamp.position = Vector3(0, 2.7, 0)
+	lamp.light_energy = 0.8
+	lamp.omni_range = 5.0
+	body.add_child(lamp)
+	var camp := Node3D.new()  # the Last Train bounty's seats (Bounties spawns at Spawn0..2)
+	camp.name = "LastTrain"
+	camp.add_to_group("train_camps")
+	body.add_child(camp)
+	for i in 3:
+		var m := Marker3D.new()
+		m.name = "Spawn%d" % i
+		m.position = [Vector3(0.0, 0.8, 1.2), Vector3(0.0, 0.8, -1.6), Vector3(0.0, 0.8, 3.0)][i]
+		camp.add_child(m)

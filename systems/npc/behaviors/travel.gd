@@ -44,14 +44,19 @@ func tick(npc: Node, _dt: float) -> String:
 		_side_step = false
 		_go(npc)
 		return ""
-	# stopped short of the waypoint: blocked (a rock, a fence). Step aside and retry.
+	# stopped short of the waypoint: blocked (a rock, a fence). Back off and step
+	# round it - left, then right, wider each time - and retry.
 	_fails += 1
-	if _fails >= 3 and _nobody_near(npc):
+	if _fails >= 5 and _nobody_near(npc):
 		npc.global_position = wp + Vector3(0, 0.3, 0)
 		npc.reset_physics_interpolation()
 		return ""
 	_side_step = true
-	npc.steer_to(npc.global_position + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * 3.0, false)
+	var to: Vector3 = wp - npc.global_position
+	to.y = 0.0
+	var dir: Vector3 = to.normalized() if to.length() > 0.1 else Vector3.FORWARD
+	var side: Vector3 = dir.cross(Vector3.UP) * (1.0 if _fails % 2 == 1 else -1.0)
+	npc.steer_to(npc.global_position - dir * 1.0 + side * (2.5 + _fails * 1.5), false)
 	return ""
 
 

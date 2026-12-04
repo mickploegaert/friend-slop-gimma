@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BountyData" format=3]
+
+[ext_resource type="Script" path="res://systems/bounty/bounty_data.gd" id="1_bounty"]
+
+[resource]
+script = ExtResource("1_bounty")
+id = "last_train"
+target_name = "Ezra Vance"
+crime = "Shot a bank clerk in Silver City for forty dollars. Rides the evening train under another name."
+reward = 1200
+dead_percent = 55
+danger = 3
+health = 180
+hint = "riding the evening train with two hired guns. Board it at the station - or jump it on the line."
+hideout = "LastTrain"
+taunts = PackedStringArray("This car's taken, friend!", "Nobody gets off this train!")
+surrender_lines = PackedStringArray("Alright! Stop the shooting - I'll come!")
+fame = 50
+temper = "steady"

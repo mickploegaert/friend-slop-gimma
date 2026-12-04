@@ -19,7 +19,8 @@ signal claimed(bounty: BountyData, alive: bool, paid: int)
 
 const DIR := "res://data/bounties/"
 const SURRENDER_HEALTH := 0.3
-const HIDEOUT_NAMES := {"SilverMine": "the old silver mine", "DryGulchRanch": "the Dry Gulch ranch",
+const HIDEOUT_NAMES := {
+	"LastTrain": "the evening train","SilverMine": "the old silver mine", "DryGulchRanch": "the Dry Gulch ranch",
 	"OutlawCamp": "the outlaw camp", "BlackstoneCanyon": "Blackstone Canyon"}
 
 var posters: Array[BountyData] = []
@@ -67,6 +68,8 @@ func _process(dt: float) -> void:
 	if p == null:
 		return
 	var d: float = p.global_position.distance_to(target.global_position)
+	if target.has_meta("on_train"):
+		_ride_the_train(p, d)
 	if target.get_meta("fleeing", false) and d < 4.0:
 		surrender()  # run down
 		return
@@ -86,6 +89,24 @@ func _process(dt: float) -> void:
 			if hurt or gang.any(func(g: Node3D) -> bool: return not is_instance_valid(g) or g.is_dead()):
 				_temper_done = true
 				relocate()
+
+
+## Last Train: the compass follows the train; walk into the coach (or show
+## yourself at a window) and the whole party goes for their guns.
+func _ride_the_train(p: Node3D, d: float) -> void:
+	lead = target.global_position
+	lead_radius = 6.0 if d < 60.0 else 20.0
+	lead_changed.emit()
+	if target.state != "scripted":
+		return
+	var party: Array = [target] + gang
+	if not party.any(func(n: Node3D) -> bool: return is_instance_valid(n) and not n.is_dead() and n.global_position.distance_to(p.global_position) < 9.0 and n.can_see(p)):
+		return
+	target.say(tr("Lawman on the train!"), Color(1, 0.5, 0.4), true)
+	for n in party:
+		if is_instance_valid(n) and not n.is_dead():
+			n.rest_behavior = "guard"
+			n.engage(p)
 
 
 ## Scared: runs straight away from `from` for a good stretch, not looking back.
@@ -214,6 +235,17 @@ func accept(id: String) -> bool:
 	target = _spawn_outlaw(camp, b, b.target_name, 0, true)
 	for i in range(1, mini(b.danger, 4)):
 		gang.append(_spawn_outlaw(camp, b, tr("%s's gang") % b.target_name, i, false))
+	if camp.is_in_group("train_camps"):  # Last Train: they ride the coach, no trail to read
+		for n in [target] + gang:
+			n.set_meta("on_train", true)
+			n.rest_behavior = "scripted"
+			n.set_behavior("scripted")
+		lead = target.global_position
+		lead_radius = 30.0
+		lead_changed.emit()
+		Notify.push(tr("Bounty accepted"), tr("%s - %s") % [b.target_name, b.hint], Notify.INFO)
+		changed.emit()
+		return true
 	_lay_clues(target.home)
 	if Story.flag("pike") == 1:  # your partner Jonah Pike already knows where they hole up
 		set_lead(target.home, 12.0)
@@ -259,6 +291,9 @@ func hogtie() -> bool:
 	target.say(tr("Alright, alright! I'll come quiet."), Color(1, 0.9, 0.6), true)
 	target.set_meta("hogtied", true)
 	target.pose = "cower"
+	if target.get_parent() is AnimatableBody3D:  # off the train with you: no longer riding the car
+		target.reparent(get_tree().current_scene)
+		target.remove_meta("on_train")
 	target.lead = Players.nearest(target.global_position)  # follows you on the rope
 	Notify.push(tr("Outlaw hogtied"), tr("They follow you on the rope. Collect $%d at the sheriff's board.") % active.alive_reward(), Notify.GOOD)
 	_set_target_prompt(tr("Hogtied - collect at the sheriff"), false)
@@ -414,7 +449,7 @@ func _lay_clues(home: Vector3) -> void:
 
 func _could_witness(n: Node) -> bool:
 	return n.profile != null and n.profile.role in [NpcProfile.Role.RESIDENT, NpcProfile.Role.TOURIST] \
-		and not n.is_in_group("outlaws") and n.shop == null and n.npc_id != ""
+		and not n.is_in_group("outlaws") and not n.is_in_group("story_cast") and n.shop == null and n.npc_id != "" and not n.is_dead()
 
 
 ## Puts the clues in the world (the host's own, or the host's sent to a co-op partner).
@@ -456,7 +491,7 @@ func _send_on_the_trail(npc: Node3D, camp: Node3D) -> bool:
 	return camp != null
 func _camp(b: BountyData = null) -> Node3D:
 	var camps := get_tree().get_nodes_in_group("bounty_camps")
-	for c in camps:
+	for c in get_tree().get_nodes_in_group("train_camps") + camps:
 		if b and c.name == b.hideout:
 			return c as Node3D
 	return camps[randi() % camps.size()] as Node3D if not camps.is_empty() else null
