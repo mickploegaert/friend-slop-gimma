@@ -12,6 +12,9 @@ extends Node
 ## costs honour (the Hero / Outlaw axis of the reputation tiers).
 
 signal changed
+signal lead_changed  ## the compass marker moved (a clue, rumour or sighting)
+signal lead_found(pos: Vector3, radius: float)  ## a lead found here (co-op shares it with the posse)
+signal clues_laid(fire: Vector3, prints: Vector3, hideout: Vector3, witness_id: String)  ## co-op builds them on clients
 signal claimed(bounty: BountyData, alive: bool, paid: int)
 
 const DIR := "res://data/bounties/"
@@ -25,6 +28,11 @@ var status := ""
 var target: Node3D
 var gang: Array[Node3D] = []
 var completed: Dictionary = {}  ## id -> "alive" / "dead"
+var lead := Vector3.INF  ## where you reckon the target is (compass marker); INF = no lead yet
+var lead_radius := 0.0  ## how sure: metres of guesswork round `lead`
+var clues: Array[Node3D] = []  ## campfire + tracks laid for this hunt
+var witness: Node3D  ## a townsperson who saw the target ride out
+var hideout_pos := Vector3.INF  ## where the target is headed / holed up (clues point here)
 var travel_chance := 0.35  ## a target may still be on the trail out to the hideout (tests set 0 / 1)
 var honor := 0  ## + brought in alive, - killed; names the 500 fame tier Hero or Outlaw
 
@@ -62,6 +70,7 @@ func accept(id: String) -> bool:
 	target = _spawn_outlaw(camp, b, b.target_name, 0, true)
 	for i in range(1, mini(b.danger, 4)):
 		gang.append(_spawn_outlaw(camp, b, tr("%s's gang") % b.target_name, i, false))
+	_lay_clues(target.home)
 	if randf() < travel_chance and _send_on_the_trail(target, camp):
 		Notify.push(tr("Bounty accepted"), tr("%s - riding out to %s right now. Catch them on the trail!") % [b.target_name, destination()], Notify.INFO)
 	else:
@@ -181,6 +190,35 @@ func load_data(d: Dictionary) -> void:
 	honor = int(d.get("honor", 0))
 
 
+## A lead from a clue, a rumour or a sighting: the compass marks `p`, give or
+## take `radius` metres (the marker sits somewhere in that circle, not on the
+## dot - a cold campfire is a hint, not a map).
+func set_lead(p: Vector3, radius: float) -> void:
+	if status != "hunting":
+		return
+	var a := randf() * TAU
+	lead = p + Vector3(cos(a), 0.0, sin(a)) * randf() * radius * 0.6
+	lead_radius = radius
+	lead_changed.emit()
+	lead_found.emit(lead, radius)
+
+
+## A partner's lead (co-op): taken as it is, not passed on again.
+func take_shared_lead(p: Vector3, radius: float) -> void:
+	lead = p
+	lead_radius = radius
+	lead_changed.emit()
+
+
+## What the witness says when you talk to them.
+func witness_line() -> String:
+	if active == null or status != "hunting" or hideout_pos == Vector3.INF or not is_instance_valid(witness):
+		return ""
+	var to: Vector3 = hideout_pos - witness.global_position
+	set_lead(hideout_pos, 40.0)
+	return tr("%s? Rode out of here this morning, headed %s. Toward %s, I'd wager.") % [active.target_name, RedCreekTown.compass(to), destination()]
+
+
 ## True while the target is still out on the trail ("travel").
 func on_the_move() -> bool:
 	return is_instance_valid(target) and target.route_index < target.route.size() and target.route.size() > 0
@@ -192,6 +230,50 @@ func destination() -> String:
 
 
 # ------------------------------------------------------------------ internals
+## Clues for the hunt (GDD §4): a cold campfire off the trail to the hideout,
+## prints leading on from it, and a townsperson who saw the target ride out.
+func _lay_clues(home: Vector3) -> void:
+	var region := get_tree().get_first_node_in_group("world_region")
+	if region == null or not region.has_method("trail_to"):
+		return
+	var trail: Array = region.trail_to(home)
+	var a: Vector3 = trail[0]
+	var e: Vector3 = trail[1]
+	var side: Vector3 = (e - a).cross(Vector3.UP).normalized() * (7.0 if randf() < 0.5 else -7.0)
+	var fire_pos: Vector3 = a.lerp(e, randf_range(0.55, 0.75)) + side
+	var on: Vector3 = home - fire_pos
+	on.y = 0.0
+	var prints_pos: Vector3 = fire_pos + on.normalized() * 2.5
+	var folks := get_tree().get_nodes_in_group("npcs").filter(_could_witness)
+	var witness_id: String = folks[randi() % folks.size()].npc_id if not folks.is_empty() else ""
+	build_clues(fire_pos, prints_pos, home, witness_id)
+	clues_laid.emit(fire_pos, prints_pos, home, witness_id)
+
+
+func _could_witness(n: Node) -> bool:
+	return n.profile != null and n.profile.role in [NpcProfile.Role.RESIDENT, NpcProfile.Role.TOURIST] \
+		and not n.is_in_group("outlaws") and n.shop == null and n.npc_id != ""
+
+
+## Puts the clues in the world (the host's own, or the host's sent to a co-op partner).
+func build_clues(fire_pos: Vector3, prints_pos: Vector3, hideout: Vector3, witness_id: String) -> void:
+	_clear_clues()
+	var region := get_tree().get_first_node_in_group("world_region")
+	if region == null:
+		return
+	hideout_pos = hideout
+	for k in [["campfire", fire_pos], ["tracks", prints_pos]]:
+		var c := TrackClue.new()
+		c.kind = k[0]
+		c.points_to = hideout
+		region.add_child(c)
+		c.global_position = k[1]
+		clues.append(c)
+	witness = NpcDirector.find_npc(witness_id) if witness_id != "" else null
+	if witness:
+		witness.set_meta("witness", true)
+
+
 ## Puts the target on the trail from town towards its camp: it starts a stretch
 ## out of town and travels the rest (Phase 4 "travel"). False if this map has
 ## no trails (the island).
@@ -290,7 +372,23 @@ func _set_target_prompt(text: String, on: bool) -> void:
 	cap.disabled_message = text
 
 
+## Clues, witness and lead gone (the hunt is over, or new clues replace them).
+func _clear_clues() -> void:
+	for c in clues:
+		if is_instance_valid(c):
+			c.queue_free()
+	clues.clear()
+	if is_instance_valid(witness):
+		witness.remove_meta("witness")
+	witness = null
+	hideout_pos = Vector3.INF
+	lead = Vector3.INF
+	lead_radius = 0.0
+	lead_changed.emit()
+
+
 func _clear() -> void:
+	_clear_clues()
 	for n in gang:
 		if is_instance_valid(n):
 			n.queue_free()

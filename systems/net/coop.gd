@@ -45,6 +45,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # keep talking to the others while a menu is open
 	Bounties.claimed.connect(_on_bounty_claimed)
 	Bounties.changed.connect(_on_bounties_changed)
+	Bounties.clues_laid.connect(_on_clues_laid)
+	Bounties.lead_found.connect(_on_lead_found)
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--host":
 			host.call_deferred()
@@ -330,10 +332,35 @@ func _on_bounties_changed() -> void:
 
 @rpc("authority", "reliable")
 func _bounty_state(active_id: String, status: String, completed: Dictionary) -> void:
+	if active_id == "" and Bounties.active != null:
+		Bounties._clear_clues()  # the hunt is over: the clues and the lead go too
 	Bounties.active = Bounties.find(active_id) if active_id != "" else null
 	Bounties.status = status
 	Bounties.completed = completed
 	Bounties.changed.emit()
+
+
+## Host: the hunt's clues (campfire, tracks, witness) go to every partner.
+func _on_clues_laid(fire: Vector3, prints: Vector3, hideout: Vector3, witness_id: String) -> void:
+	if is_online() and multiplayer.is_server():
+		_clues.rpc(fire, prints, hideout, witness_id)
+
+
+@rpc("authority", "reliable")
+func _clues(fire: Vector3, prints: Vector3, hideout: Vector3, witness_id: String) -> void:
+	Bounties.build_clues(fire, prints, hideout, witness_id)
+
+
+## Anyone found a lead (clue, rumour, binoculars): the whole posse's compass shows it.
+func _on_lead_found(pos: Vector3, radius: float) -> void:
+	if is_online():
+		_lead.rpc(pos, radius)
+
+
+@rpc("any_peer", "reliable")
+func _lead(pos: Vector3, radius: float) -> void:
+	if Bounties.active != null:
+		Bounties.take_shared_lead(pos, radius)
 
 
 ## Host: a bounty came in. Every rider in the posse gets the reward too.

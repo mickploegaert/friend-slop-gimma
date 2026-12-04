@@ -891,6 +891,7 @@ func rumour_text() -> String:
 		var me := Players.local()
 		if t and me:
 			var to := t.global_position - me.global_position
+			Bounties.set_lead(t.global_position, 30.0)
 			if Bounties.on_the_move():
 				return tr("Word is %s rode out for %s - about %d m %s of here, still on the trail.") % [b.target_name, Bounties.destination(), roundi(Vector2(to.x, to.z).length()), compass(to)]
 			return tr("Word is %s is %s - about %d m %s of here.") % [b.target_name, tr(b.hint), roundi(Vector2(to.x, to.z).length()), compass(to)]

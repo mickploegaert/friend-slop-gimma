@@ -45,6 +45,12 @@ func dialogue_line() -> String:
 		"attack", "respond":
 			if not profile.lines_angry.is_empty():
 				return profile.lines_angry[randi() % profile.lines_angry.size()]
+	if npc.has_meta("witness") and state in ["routine", "talk"]:  # saw the bounty target ride out
+		var seen: String = Bounties.witness_line()
+		if seen != "":
+			if state == "routine":
+				npc.set_behavior("talk")
+			return seen
 	var own: PackedStringArray = npc.lines
 	var pool: PackedStringArray = own if not own.is_empty() else profile.lines_talk
 	if pool.is_empty():

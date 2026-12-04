@@ -215,6 +215,7 @@ func spot_target() -> Node3D:
 	var to := t.global_position + Vector3(0, 1.2, 0) - camera.global_position
 	if to.length() > 400.0 or to.normalized().dot(aim_direction()) < cos(deg_to_rad(8.0)):
 		return null
+	Bounties.set_lead(t.global_position, 3.0)  # seen with your own eyes
 	if _spotted != t:
 		_spotted = t
 		Notify.push(tr("Spotted: %s") % Bounties.active.target_name, tr("About %d m away.") % roundi(to.length()), Notify.GOLD)

@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://ui/journal/journal_ui.gd" id="11_journal"]
 [ext_resource type="Script" path="res://ui/business/business_ui.gd" id="12_business"]
 [ext_resource type="Script" path="res://ui/choice_dialog.gd" id="13_choice"]
+[ext_resource type="Script" path="res://ui/compass_hud.gd" id="14_compass"]
 
 [node name="Main" type="Node3D"]
 
@@ -28,6 +29,10 @@ script = ExtResource("9_combat")
 [node name="Notifications" type="Control" parent="HUD"]
 mouse_filter = 2
 script = ExtResource("10_notify")
+
+[node name="Compass" type="Control" parent="HUD"]
+mouse_filter = 2
+script = ExtResource("14_compass")
 
 [node name="Menus" type="CanvasLayer" parent="."]
 layer = 2

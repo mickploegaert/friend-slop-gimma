@@ -88,6 +88,8 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 	# The client takes a poster at its own board: the host's game makes it happen.
 	await _wait_until(func() -> bool: return Bounties.active != null, 15.0)
 	check("client's poster taken on the host", Bounties.active != null and Bounties.active.id == "snake_oil")
+	await _wait_until(func() -> bool: return Bounties.lead != Vector3.INF, 10.0)
+	check("the partner's campfire find shows on our compass", Bounties.lead != Vector3.INF and Bounties.lead_radius == 22.0)
 	await _wait_until(func() -> bool: return Bounties.active == null, 10.0)
 	check("client's drop handled by the host", Bounties.active == null)
 	# We go down; the client picks us up before the respawn timer.
@@ -202,9 +204,16 @@ func _client(main: Node, me: CharacterBody3D) -> void:
 	await _wait_until(func() -> bool: return Bounties.active != null, 10.0)
 	check("our board shows the poster we took", Bounties.active != null and Bounties.active.id == "snake_oil")
 	check("the card shark shows as done here too", Bounties.completed.has("card_shark"))
+	await _wait_until(func() -> bool: return Bounties.clues.size() == 2, 5.0)
+	check("the host's clues are out here too", Bounties.clues.size() == 2 and Bounties.hideout_pos != Vector3.INF)
+	await get_tree().create_timer(0.3).timeout
+	var found: String = (Bounties.clues[0] as TrackClue).examine() if Bounties.clues.size() == 2 else ""
+	check("we read the campfire", found.contains("camped here") and Bounties.lead != Vector3.INF, found)
+	await get_tree().create_timer(1.5).timeout
 	Coop.bounty_action("abandon")
 	await _wait_until(func() -> bool: return Bounties.active == null, 10.0)
 	check("dropped on our board too", Bounties.active == null)
+	check("the clues go with the poster", Bounties.clues.is_empty() and Bounties.lead == Vector3.INF)
 	var revive := host_body.get_node("Revive") as Interactable
 	await _wait_until(func() -> bool: return revive.enabled, 10.0)
 	check("downed host can be helped up", revive.enabled)

@@ -309,6 +309,23 @@ func _ready() -> void:
 	Bounties.travel_chance = 1.0
 	check("accept train robber (on the move)", Bounties.accept("train_robber") and Bounties.on_the_move() and Bounties.target.state == "travel",
 		"%s %s" % [Bounties.target.state if Bounties.target else "-", Bounties.on_the_move()])
+	# Tracking: a cold campfire, prints, a witness, and the compass
+	var compass: CompassHud = main.get_node("HUD/Compass")
+	check("no lead before any clue", Bounties.lead == Vector3.INF and compass != null)
+	check("clues laid: campfire + tracks", Bounties.clues.size() == 2 and Bounties.clues[0] is TrackClue and Bounties.witness != null)
+	await frames(3)
+	var fire: TrackClue = Bounties.clues[0]
+	var camp_text: String = fire.examine()
+	check("the campfire points the way", camp_text.contains("camped here") and Bounties.lead != Vector3.INF and Bounties.lead_radius == 22.0, camp_text)
+	check("lead near the canyon hideout", Bounties.lead.distance_to(Bounties.target.home) <= 22.0)
+	var prints_text: String = (Bounties.clues[1] as TrackClue).examine()
+	check("tracks sharpen the lead", prints_text.contains("heading") and Bounties.lead_radius == 12.0, prints_text)
+	Bounties.witness.set_behavior("routine")  # calm again after the robbery's shooting
+	var said: String = Bounties.witness.dialogue_line()
+	check("the witness saw them ride out", said.contains("Rode out") and said.contains("Blackstone Canyon"), said)
+	compass.heading = CompassHud.bearing(player.global_position, Bounties.lead)
+	check("compass: lead dead ahead when you face it", absf(compass.x_of(compass.heading) - CompassHud.W / 2.0) < 0.5
+		and is_nan(compass.x_of(compass.heading + 180.0)))
 	var rider: Node3D = Bounties.target
 	var leg: Vector3 = rider.route[0]
 	var leg_d: float = rider.global_position.distance_to(leg)
@@ -331,6 +348,7 @@ func _ready() -> void:
 	check("arrived: holds up at the hideout", not Bounties.on_the_move() and rider.state != "travel" and rider.global_position.distance_to(rider.home) < 2.0, rider.state)
 	Bounties.abandon()
 	Bounties.travel_chance = 0.0
+	check("dropping the poster clears the clues and the lead", Bounties.lead == Vector3.INF and Bounties.clues.is_empty() and Bounties.witness == null)
 
 	# Cover: a hurt gunfighter ducks behind a crate (test deck far above the map)
 	var deck := StaticBody3D.new()
