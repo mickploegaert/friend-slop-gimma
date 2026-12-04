@@ -437,7 +437,7 @@ res://
 > - Phase 8 (part): horses and the camp. Terrain and regions beyond the desert ring are still open.
 > - Phase 9 (part): station and a shuttle train. Train robberies are in: every third arrival, outlaws hit the station and the railroad pays $120 to stop them.
 > - Phase 10 (part): a 6-mission Red Creek story arc. Factions (law, outlaws, railroad) and three endings (Marshal, Railroad's Gun, King of the Badlands) are in, shown at the bounty board once every poster is done.
-> - Still open: Phase 4 (NPC component split; NPCs got a western wardrobe instead) and Phase 5b (co-op).
+> - Still open: Phase 4 (NPC component split; NPCs got a western wardrobe instead). Phase 5b (co-op): an UNTESTED draft is in `systems/net/coop.gd` (written after the testing window closed). It is host-authoritative, with ENet, transform sync and hits that go to the host. Nothing uses it yet; add a `Coop` node and call `host()`/`join()` to try it.
 > - Decided along the way: the MVP weapon scope is revolver + lasso + knife (+ rifle, since the model already existed). Missions carry a `region`. Red Creek is built at runtime from data tables instead of a generated .tscn.
 
 Every phase ends with the game **playable** and the test suite green. Nothing is deleted before its replacement works.
