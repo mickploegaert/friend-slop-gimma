@@ -18,9 +18,17 @@ const COATS := [Color(0.42, 0.26, 0.15), Color(0.2, 0.13, 0.09), Color(0.62, 0.4
 @export var gallop_speed := 13.0
 @export var turn_speed := 2.6  ## radians per second at full lock
 @export var jump_velocity := 6.0
+## Whose horse this is (a townsperson's name). Riding it off without paying is
+## horse theft: anyone who sees it shouts, the law comes after you, and your
+## honour and standing with the law drop. "" = nobody's (or already yours).
+@export var owned_by := ""
+@export var hire_price := 0  ## > 0: the stables hire it out for this much
 
 var rider: Node3D
-var owner_player: Node3D  ## who it comes to when whistled for
+var owner_player: Node3D:  ## who it comes to when whistled for (and who may ride it freely)
+	set(v):
+		owner_player = v
+		_update_prompt()
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _gait := 0.0
 var _phase := 0.0
@@ -59,9 +67,60 @@ func _ready() -> void:
 	_build_model()
 	var it := CallbackInteractable.new()
 	it.name = "Interactable"
-	it.prompt = tr("Ride %s") % horse_name
-	it.action = func(i: Interactor) -> void: mount(i.get_player())
+	it.action = func(i: Interactor) -> void: take(i.get_player())
 	add_child(it)
+	_update_prompt()
+
+
+## True if `player` riding off on this horse would be stealing it.
+func would_steal(player: Node3D) -> bool:
+	return owned_by != "" and owner_player != player
+
+
+## E on the horse: ride your own, hire a stable horse, or steal someone's.
+func take(player: Node3D) -> bool:
+	if player == null or rider:
+		return false
+	if would_steal(player) and hire_price > 0:
+		if not Economy.can_afford(hire_price):
+			Notify.push(tr("Not enough money"), tr("%s hires out for $%d.") % [horse_name, hire_price], Notify.BAD)
+			return false
+		Economy.spend(hire_price, "Hired %s" % horse_name, "horse")
+		owner_player = player
+		Notify.push(tr("Hired %s") % horse_name, tr("Yours for the day. H whistles for her."), Notify.GOOD)
+	elif would_steal(player):
+		_stolen_by(player)
+	return mount(player)
+
+
+func _update_prompt() -> void:
+	var it := get_node_or_null("Interactable") as CallbackInteractable
+	if it == null:
+		return
+	var me := Players.local()
+	if owned_by != "" and owner_player != me and me != null:
+		it.prompt = tr("Hire %s ($%d)") % [horse_name, hire_price] if hire_price > 0 else tr("Steal %s (%s's horse)") % [horse_name, owned_by]
+	else:
+		it.prompt = tr("Ride %s") % horse_name
+
+
+## Horse theft: a hanging offence out here. Whoever sees it raises the alarm;
+## the law draws on you. Your honour drops whether anyone saw or not.
+func _stolen_by(player: Node3D) -> void:
+	owner_player = player
+	Bounties.honor -= 1
+	var seen_by: Array = []
+	for n in get_tree().get_nodes_in_group("npcs"):
+		if not n.is_dead() and n.global_position.distance_to(global_position) < 25.0 and n.can_see(player) and not n.has_meta("bounty"):
+			seen_by.append(n)
+	if seen_by.is_empty():
+		Notify.push(tr("You took %s") % horse_name, tr("Nobody saw. %s won't be pleased come morning.") % owned_by, Notify.INFO)
+		return
+	Factions.change(Factions.LAW, -2)
+	seen_by[0].say(tr("Horse thief! Somebody stop him!"), Color(1, 0.45, 0.35), true)
+	Notify.push(tr("Horse thief!"), tr("You were seen taking %s's horse. The law will want a word.") % owned_by, Notify.BAD)
+	if not Coop.is_client():
+		NpcDirector.report("theft", global_position, player, 25.0)
 
 
 func mount(player: Node3D) -> bool:
@@ -69,6 +128,7 @@ func mount(player: Node3D) -> bool:
 		return false
 	rider = player
 	owner_player = player
+	_update_prompt()
 	_called_to = null
 	player.mount = self
 	player.velocity = Vector3.ZERO
@@ -91,6 +151,7 @@ func dismount() -> void:
 	r.global_position = global_position + global_basis.x * -1.1 + Vector3(0, 0.1, 0)
 	r.reset_physics_interpolation()
 	(get_node("Interactable") as Interactable).enabled = true
+	_update_prompt()
 	dismounted.emit(r)
 
 

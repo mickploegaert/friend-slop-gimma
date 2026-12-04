@@ -142,6 +142,18 @@ func _ready() -> void:
 	cap.interact(player.get_node("Head/Camera3D/Interactor"))
 	check("hogtied", Bounties.status == "captured")
 	check("hogtied outlaw is led on the rope", t.lead == player)
+	var mule: Horse = town.get_node("Horses/Dusty")
+	mule.global_position = player.global_position + Vector3(2, 0, 0)
+	mule.reset_physics_interpolation()
+	await frames(2)
+	check("mount with a captive", mule.mount(player))
+	await frames(3)
+	check("captive slung over the saddle", t.global_position.distance_to(mule.global_position) < 2.0 and absf(t.global_basis.y.y) < 0.2,
+		"%.2f up %.2f" % [t.global_position.distance_to(mule.global_position), t.global_basis.y.y])
+	mule.dismount()
+	await frames(3)
+	check("lifted down on their feet", t.global_basis.y.y > 0.95 and t.lead == player)
+	mule.owner_player = null
 	var before: int = Economy.cash
 	var fame: int = Progression.reputation
 	check("claim pays full", Bounties.claim() == 150 and Economy.cash == before + 150 and Progression.reputation > fame)
@@ -240,6 +252,33 @@ func _ready() -> void:
 	await secs(1.2)
 	check("a riderless horse shies away from a shot", horse.global_position.distance_to(hp0 + Vector3(4, 0, 0)) > 4.0 + 2.0,
 		"%.1f" % horse.global_position.distance_to(hp0 + Vector3(4, 0, 0)))
+
+	# Hire a stable horse; steal Clint's from the saloon rail
+	var biscuit: Horse = town.get_node("Horses/Biscuit")
+	var c_hire: int = Economy.cash
+	check("stable horse is for hire", biscuit.would_steal(player) and (biscuit.get_node("Interactable") as CallbackInteractable).prompt.begins_with("Hire"))
+	check("hire Biscuit for $5", biscuit.take(player) and Economy.cash == c_hire - 5 and not biscuit.would_steal(player))
+	biscuit.dismount()
+	var honour0: int = Bounties.honor
+	var law0: int = Progression.stat(Factions.LAW)
+	horse.dismount()
+	horse.owner_player = null
+	var wit: Node3D = town.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.is_in_group("npcs") and n.npc_name == "Wilma")[0]
+	wit.global_position = horse.global_position + Vector3(0, 0, 6)
+	wit.reset_physics_interpolation()
+	player.global_position = horse.global_position + Vector3(-1.5, 0.1, 0)
+	player.reset_physics_interpolation()
+	await frames(3)
+	check("Clint's horse says steal", (horse.get_node("Interactable") as CallbackInteractable).prompt.begins_with("Steal"))
+	check("steal Ghost in plain sight", horse.take(player) and Bounties.honor == honour0 - 1 and Progression.stat(Factions.LAW) < law0,
+		"%d %d" % [Bounties.honor - honour0, Progression.stat(Factions.LAW) - law0])
+	horse.dismount()
+	Bounties.honor = honour0
+	Factions.change(Factions.LAW, law0 - Progression.stat(Factions.LAW))
+	for n in get_tree().get_nodes_in_group("npcs"):  # let it go this once
+		if not n.is_dead() and n.state in ["attack", "respond", "flee", "cower", "call_help"]:
+			n.threat = null
+			n.set_behavior("routine")
 
 	# Saloon whiskey
 	var sober: float = player.drunk

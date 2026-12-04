@@ -747,15 +747,18 @@ func _navigation() -> void:
 	region.bake_navigation_mesh(true)
 
 
-## Horses at the stables and the saloon's hitching post.
+## Horses at the stables (for hire) and the saloon's hitching post (Clint's).
 func _horses() -> void:
 	var root := group("Horses")
-	for h in [["Biscuit", 0, Vector3(25.5, 0.05, 5.0), PI / 2], ["Dusty", 2, Vector3(28.5, 0.05, 5.2), PI / 2],
-			["Ghost", 3, Vector3(-10.5, 0.05, -3.6), -PI / 2]]:
+	# the stables hire theirs out ($5); Ghost at the saloon is Clint's, and only a thief rides off on her
+	for h in [["Biscuit", 0, Vector3(25.5, 0.05, 5.0), PI / 2, "Eli", 5], ["Dusty", 2, Vector3(28.5, 0.05, 5.2), PI / 2, "Eli", 5],
+			["Ghost", 3, Vector3(-10.5, 0.05, -3.6), -PI / 2, "Clint", 0]]:
 		var horse := Horse.new()
 		horse.name = h[0]
 		horse.horse_name = h[0]
 		horse.coat = h[1]
+		horse.owned_by = h[4]
+		horse.hire_price = h[5]
 		root.add_child(horse)
 		horse.global_position = h[2]
 		horse.rotation.y = h[3]

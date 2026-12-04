@@ -56,6 +56,7 @@ var route := PackedVector3Array()  ## "travel": waypoints still to go
 var route_index := 0
 var arrive_behavior := "guard"  ## what "travel" turns into at the end of the route
 var lead: Node3D  ## a captive on a rope: walks straight after this node (no navmesh needed)
+var _slung_on: Node3D  ## the horse a captive is slung over while their captor rides
 var puppet := false  ## co-op client: the host runs this NPC, we only show it (Coop moves it)
 
 var _behaviors := {}
@@ -425,6 +426,13 @@ func _physics_process(delta: float) -> void:
 	if is_dead() or _hidden or puppet:
 		return
 	var v := Vector3.ZERO
+	var horse: Node3D = lead.get("mount") if is_instance_valid(lead) else null
+	if horse != _slung_on:
+		_sling(horse)
+	if _slung_on:  # thrown over the hunter's horse, behind the saddle
+		global_transform = Transform3D(_slung_on.global_basis * Basis(Vector3(0, 0, 1), PI / 2),
+			_slung_on.global_transform * Vector3(0.9, 1.3, -0.6))
+		return
 	if is_instance_valid(lead):  # led on a rope: keep a couple of metres behind
 		var pull := lead.global_position - global_position
 		pull.y = 0.0
@@ -468,6 +476,24 @@ func _physics_process(delta: float) -> void:
 		look = _face.global_position - global_position
 	if Vector2(look.x, look.z).length() > 0.05:
 		rotation.y = lerp_angle(rotation.y, atan2(look.x, look.z), 1.0 - exp(-10.0 * delta))
+
+
+## Put a rope-led captive over `horse`'s back (null: lift them down again).
+func _sling(horse: Node3D) -> void:
+	if _slung_on and is_instance_valid(_slung_on):
+		remove_collision_exception_with(_slung_on)
+	if horse:
+		add_collision_exception_with(horse)
+		if is_instance_valid(lead) and lead is PhysicsBody3D:
+			add_collision_exception_with(lead)
+	elif _slung_on:  # lifted down behind the horse, back on their feet
+		var off: Vector3 = _slung_on.global_transform * Vector3(0, 0, -2.2) if is_instance_valid(_slung_on) else global_position
+		global_transform = Transform3D(Basis(Vector3.UP, rotation.y), off + Vector3(0, 0.1, 0))
+		if is_instance_valid(lead) and lead is PhysicsBody3D:
+			remove_collision_exception_with(lead)
+		reset_physics_interpolation()
+	_slung_on = horse
+	velocity = Vector3.ZERO
 
 
 func _animate(delta: float) -> void:

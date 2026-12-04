@@ -31,7 +31,7 @@ const SEND_RATE := 20.0
 const NPC_RATE := 10.0
 const PLAYER_SCENE := "res://player/player.tscn"
 
-const NPC_POSES := ["", "cower", "phone"]
+const NPC_POSES := ["", "cower", "phone", "slung"]  ## slung: a captive over a saddle
 const NPC_FLOATS := 9  ## per NPC in _npc_states: pos xyz, yaw, vel xz, health, pose, gun out
 var _send_timer := 0.0
 var _targets := {}  ## peer id -> {"pos", "yaw", "pitch", "horse" (name or ""), "horse_yaw", "horse_speed"}
@@ -268,7 +268,7 @@ func _send_npcs() -> void:
 		ids.append(npc.npc_id)
 		var p: Vector3 = npc.global_position
 		data.append_array([p.x, p.y, p.z, npc.rotation.y, npc.velocity.x, npc.velocity.z, npc.health.health,
-			float(NPC_POSES.find(npc.pose)), 1.0 if npc.weapon_shown() else 0.0])
+			float(NPC_POSES.find("slung" if npc.get("_slung_on") else npc.pose)), 1.0 if npc.weapon_shown() else 0.0])
 	_npc_states.rpc(ids, data)
 
 
@@ -398,7 +398,9 @@ func _npc_states(ids: PackedStringArray, data: PackedFloat32Array) -> void:
 			health.revive()
 		if hp > 0:
 			health.health = hp
-		npc.pose = NPC_POSES[clampi(int(data[o + 7]), 0, NPC_POSES.size() - 1)]  # ducking behind cover, cowering
+		var pose: String = NPC_POSES[clampi(int(data[o + 7]), 0, NPC_POSES.size() - 1)]  # ducking behind cover, cowering
+		npc.rotation.z = PI / 2 if pose == "slung" else 0.0  # a captive lies across the saddle
+		npc.pose = "" if pose == "slung" else pose
 		if (data[o + 8] > 0.5) != npc.weapon_shown():
 			npc.show_weapon(data[o + 8] > 0.5)
 
