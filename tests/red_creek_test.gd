@@ -293,6 +293,45 @@ func _ready() -> void:
 	Factions.change(Factions.RAILROAD, 50)
 	check("railroad loyalty leads to the baron ending", Factions.ending() == "baron")
 
+	# Cover: a hurt gunfighter ducks behind a crate (test deck far above the map)
+	var deck := StaticBody3D.new()
+	for part in [[Vector3(30, 1, 30), Vector3(0, 300, 0)], [Vector3(2.4, 1.2, 0.6), Vector3(0, 301.1, 0)]]:
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = part[0]
+		cs.shape = bs
+		cs.position = part[1]
+		deck.add_child(cs)
+	main.add_child(deck)
+	var gunman: Node3D = (load("res://npcs/npc.tscn") as PackedScene).instantiate()
+	gunman.profile = WesternBarks.profile("criminal")
+	gunman.npc_id = "CoverTest"
+	gunman.combat_override = NpcProfile.Combat.RANGED
+	gunman.stay_home = true
+	town.add_child(gunman)
+	gunman.global_position = Vector3(0.6, 300.6, 3.0)
+	gunman.home = gunman.global_position
+	player.global_position = Vector3(0, 300.6, -12)
+	player.reset_physics_interpolation()
+	await frames(4)
+	var spot := NpcCover.find(gunman, player)
+	check("cover: the spot is behind the crate", spot != Vector3.INF and spot.z > 0.3 and spot.z < 4.0 and absf(spot.x) < 1.6, str(spot))
+	gunman.health.health = gunman.health.max_health / 2
+	gunman.engage(player)
+	var t0 := Time.get_ticks_msec()
+	while gunman.pose != "cower" and Time.get_ticks_msec() - t0 < 6000:
+		await frames(5)
+	check("cover: hurt outlaw ducks behind the crate", gunman.pose == "cower" and gunman.global_position.z > 0.3
+		and NpcCover.covered(gunman, player, gunman.global_position), "%s pose=%s" % [gunman.global_position, gunman.pose])
+	player.global_position = Vector3(0, 300.6, 2.5)  # walk round the crate: flushed out
+	player.reset_physics_interpolation()
+	t0 = Time.get_ticks_msec()
+	while gunman.pose == "cower" and Time.get_ticks_msec() - t0 < 3000:
+		await frames(5)
+	check("cover: flushed out when you walk round", gunman.pose != "cower")
+	gunman.queue_free()
+	deck.queue_free()
+
 	print("RED CREEK TEST: %s" % ("ALL OK" if failures == 0 else "%d FAILED" % failures))
 	get_tree().quit(failures)
 

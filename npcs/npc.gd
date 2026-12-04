@@ -50,6 +50,7 @@ var thinks := 0  # brain ticks so far (performance tests)
 var combat_override := -1  ## NpcProfile.Combat for this NPC only (events); -1 = the profile's
 var speed_mult := 1.0
 var rest_behavior := "routine"  ## what a fight or scare ends in ("guard" for outlaw sentries)
+var _steer := Vector3.INF  ## steer_to() target: walk straight there, no navmesh
 var lead: Node3D  ## a captive on a rope: walks straight after this node (no navmesh needed)
 var puppet := false  ## co-op client: the host runs this NPC, we only show it (Coop moves it)
 
@@ -267,6 +268,7 @@ func closest_walkable(p: Vector3) -> Vector3:
 
 
 func move_to(p: Vector3, run := false) -> void:
+	_steer = Vector3.INF
 	if global_position.distance_to(p) < 0.6:
 		stop()  # already there
 		return
@@ -276,14 +278,24 @@ func move_to(p: Vector3, run := false) -> void:
 	_stuck = 0.0
 
 
+## Walks (or runs) straight to `p`, ignoring the navmesh: for short dashes the
+## caller has checked are clear (cover). arrived() turns true on getting there.
+func steer_to(p: Vector3, run := true) -> void:
+	_moving = false
+	_stuck = 0.0
+	_steer = p
+	_speed = (profile.run_speed if run else profile.walk_speed) * speed_mult
+
+
 func stop() -> void:
 	_moving = false
+	_steer = Vector3.INF
 	velocity.x = 0.0
 	velocity.z = 0.0
 
 
 func arrived() -> bool:
-	return not _moving
+	return not _moving and _steer == Vector3.INF
 
 
 func idle(_dt: float) -> void:
@@ -346,6 +358,10 @@ func attack(target: Node3D) -> void:
 		aim += Vector3(randf_range(-1.5, 1.5), randf_range(-0.5, 1.0), randf_range(-1.5, 1.5))
 	WeaponFx.tracer(get_tree(), muzzle.global_position if muzzle else global_position + Vector3(0, 1.4, 0), aim)
 	NpcDirector.report("gunshot", global_position, self, 25.0)
+
+
+func weapon_shown() -> bool:
+	return _gun != null and _gun.visible
 
 
 func show_weapon(on: bool) -> void:
@@ -414,6 +430,16 @@ func _physics_process(delta: float) -> void:
 			reset_physics_interpolation()
 		elif gap > 2.6:
 			v = pull.normalized() * (4.5 if gap > 6.0 else 1.8)
+	elif _steer != Vector3.INF:  # straight run (to cover): no path, just go
+		var to := _steer - global_position
+		to.y = 0.0
+		if to.length() < 0.45:
+			_steer = Vector3.INF
+		else:
+			v = to.normalized() * _speed
+			_stuck = _stuck + delta if global_position.distance_to(_last_pos) < _speed * delta * 0.25 else 0.0
+			if _stuck > 1.2:
+				_steer = Vector3.INF
 	elif _moving:
 		if agent.is_navigation_finished():
 			_moving = false

@@ -31,6 +31,8 @@ const SEND_RATE := 20.0
 const NPC_RATE := 10.0
 const PLAYER_SCENE := "res://player/player.tscn"
 
+const NPC_POSES := ["", "cower", "phone"]
+const NPC_FLOATS := 9  ## per NPC in _npc_states: pos xyz, yaw, vel xz, health, pose, gun out
 var _send_timer := 0.0
 var _targets := {}  ## peer id -> {"pos", "yaw", "pitch", "horse" (name or ""), "horse_yaw", "horse_speed"}
 var _npc_timer := 0.0
@@ -263,7 +265,8 @@ func _send_npcs() -> void:
 			_spawn_npc.rpc(npc.npc_id, npc.npc_name, kind, npc.health.max_health, npc.global_position)
 		ids.append(npc.npc_id)
 		var p: Vector3 = npc.global_position
-		data.append_array([p.x, p.y, p.z, npc.rotation.y, npc.velocity.x, npc.velocity.z, npc.health.health])
+		data.append_array([p.x, p.y, p.z, npc.rotation.y, npc.velocity.x, npc.velocity.z, npc.health.health,
+			float(NPC_POSES.find(npc.pose)), 1.0 if npc.weapon_shown() else 0.0])
 	_npc_states.rpc(ids, data)
 
 
@@ -358,7 +361,7 @@ func _npc_states(ids: PackedStringArray, data: PackedFloat32Array) -> void:
 		if npc == null:
 			continue
 		npc.puppet = true
-		var o := i * 7
+		var o := i * NPC_FLOATS
 		_npc_targets[ids[i]] = [Vector3(data[o], data[o + 1], data[o + 2]), data[o + 3], Vector3(data[o + 4], 0, data[o + 5])]
 		var hp := int(data[o + 6])
 		var health: Health = npc.health
@@ -368,6 +371,9 @@ func _npc_states(ids: PackedStringArray, data: PackedFloat32Array) -> void:
 			health.revive()
 		if hp > 0:
 			health.health = hp
+		npc.pose = NPC_POSES[clampi(int(data[o + 7]), 0, NPC_POSES.size() - 1)]  # ducking behind cover, cowering
+		if (data[o + 8] > 0.5) != npc.weapon_shown():
+			npc.show_weapon(data[o + 8] > 0.5)
 
 
 @rpc("any_peer", "unreliable_ordered")
