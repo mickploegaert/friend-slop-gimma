@@ -20,7 +20,7 @@ func tick(npc: Node, dt: float) -> String:
 	if not npc.target_alive():
 		npc.say_random(npc.profile.lines_calm if not npc.profile.lines_calm.is_empty() else npc.profile.lines_angry)
 		npc.threat = null
-		return "routine"
+		return npc.rest_behavior
 	var target: Node3D = npc.threat
 	var p: NpcProfile = npc.profile
 	var dist: float = npc.global_position.distance_to(target.global_position)
@@ -28,7 +28,7 @@ func tick(npc: Node, dt: float) -> String:
 	_repath -= dt
 	_lost = _lost + dt if dist > 45.0 else 0.0
 	if _lost > 8.0:
-		return "routine"  # got away
+		return npc.rest_behavior  # got away
 	var in_range: bool = dist <= p.attack_range and (npc.combat_kind() == NpcProfile.Combat.MELEE or npc.can_see(target))
 	if in_range:
 		npc.stop()

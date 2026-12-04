@@ -13,6 +13,7 @@ const BEHAVIORS := {
 	"respond": preload("res://systems/npc/behaviors/respond.gd"),
 	"attack": preload("res://systems/npc/behaviors/attack.gd"),
 	"scripted": preload("res://systems/npc/behaviors/scripted.gd"),
+	"guard": preload("res://systems/npc/behaviors/guard.gd"),
 }
 const THINK_NEAR := 0.25
 const THINK_FAR := 1.0
@@ -41,6 +42,7 @@ var far := false
 var thinks := 0  # brain ticks so far (performance tests)
 var combat_override := -1  ## NpcProfile.Combat for this NPC only (events); -1 = the profile's
 var speed_mult := 1.0
+var rest_behavior := "routine"  ## what a fight or scare ends in ("guard" for outlaw sentries)
 var puppet := false  ## co-op client: the host runs this NPC, we only show it (Coop moves it)
 
 var _behaviors := {}

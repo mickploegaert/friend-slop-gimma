@@ -186,6 +186,9 @@ func _ready() -> void:
 	# Saloon whiskey
 	var sober: float = player.drunk
 	check("whiskey", town.buy_whiskey() and player.drunk > sober)
+	var before_tip: int = Economy.cash
+	check("Kitty sells a rumour", town.buy_rumour() != "" and Economy.cash == before_tip - 5)
+	check("compass directions", RedCreekTown.compass(Vector3(0, 0, -10)) == "north" and RedCreekTown.compass(Vector3(10, 0, 10)) == "south-east")
 
 	# Duel: foul, then a clean win
 	await secs(0.2)

@@ -155,10 +155,14 @@ func _spawn_outlaw(camp: Node3D, b: BountyData, display: String, index: int, lea
 	var marker := camp.get_node_or_null("Spawn%d" % index) as Node3D
 	camp.get_parent().add_child(npc)
 	npc.global_position = marker.global_position if marker else camp.global_position + Vector3(index * 2.0, 0.1, 0)
+	npc.home = npc.global_position  # _ready ran before the move: post them at the camp, not where they were built
 	npc.combat_override = NpcProfile.Combat.RANGED
 	npc.health.max_health = b.health if leader else 60 + b.danger * 10
 	npc.health.revive()
 	npc.add_to_group("outlaws")
+	if not leader:  # the gang stands watch round the camp and shoots on sight
+		npc.rest_behavior = "guard"
+		npc.set_behavior("guard")
 	if leader:
 		npc.add_to_group("bounty_targets")
 		npc.health.damaged.connect(_on_target_damaged)

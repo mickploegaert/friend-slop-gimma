@@ -738,6 +738,7 @@ func _bar_and_duels() -> void:
 	get_node("Saloon/Interior").add_child(counter)
 	counter.position = Vector3(-5.0, 0.17, -2.6)
 	counter.rotation.y = PI / 2
+	_tip_jar()
 	duel = Duel.new()
 	duel.name = "Duel"
 	add_child(duel)
@@ -771,6 +772,88 @@ func buy_whiskey(interactor: Interactor = null) -> bool:
 	if interactor:
 		interactor.notify(tr("The whiskey burns all the way down.") if player.drunk < 0.6 else tr("The floor is moving. Probably fine."))
 	return true
+
+
+# ------------------------------------------------------------------ rumours
+const TIP_PRICE := 5
+## What Kitty knows when nobody's hunting (town lore, the factions, the story).
+const GOSSIP := [
+	"The railroad's buying every claim along the creek. Folks who won't sell have accidents.",
+	"Hank cheats at dice. Watch his left hand.",
+	"Somebody's been digging at the old silver mine again. At night.",
+	"Sheriff Hollis rode with Dutch Malloy once, before the badge. Don't ask him about it.",
+	"They say there's gold hidden in Blackstone Canyon. Nobody who went looking came back rich.",
+	"Old trappers buried their money on Pine Ridge. Or their partners.",
+	"The Dry Gulch fire wasn't lightning. Ask who bought the land after.",
+	"Slim Calloway has never lost a duel. Never fought one sober, either.",
+	"Doc Whitlow pays extra for a live outlaw. Says he's studying them.",
+	"Every third train brings trouble. Count 'em.",
+]
+
+
+## The tip jar on the bar: Kitty, the saloon's informant (GDD co-op role).
+func _tip_jar() -> void:
+	var jar := StaticBody3D.new()
+	jar.name = "TipJar"
+	var mi := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.09
+	cyl.bottom_radius = 0.08
+	cyl.height = 0.22
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.7, 0.85, 0.8, 0.45)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cyl.material = glass
+	mi.mesh = cyl
+	jar.add_child(mi)
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.3, 0.3, 0.3)
+	cs.shape = box
+	jar.add_child(cs)
+	var it := CallbackInteractable.new()
+	it.name = "Interactable"
+	it.prompt = tr("Buy a rumour from Kitty ($%d)") % TIP_PRICE
+	it.action = func(i: Interactor) -> void: buy_rumour(i)
+	jar.add_child(it)
+	get_node("Saloon/Interior").add_child(jar)
+	jar.position = Vector3(-4.9, 1.42, -1.25)
+
+
+## Pays Kitty and hears what she knows. With a bounty out, that's where the
+## target is; in co-op the whole posse hears it. Returns the rumour ("" = no money).
+func buy_rumour(interactor: Interactor = null) -> String:
+	if Economy.spend(TIP_PRICE, "Rumour", "saloon") != Economy.Result.OK:
+		if interactor:
+			interactor.notify(tr("Kitty: 'Rumours cost money, sugar.'"))
+		return ""
+	Sfx.play("coin", 0.1)
+	var text := rumour_text()
+	Notify.push(tr("Kitty leans in"), text, Notify.GOLD)
+	Coop.share_tip(text)
+	return text
+
+
+func rumour_text() -> String:
+	var b: BountyData = Bounties.active
+	if b and Bounties.status == "hunting":
+		var t: Node3D = Bounties.target
+		if t == null or not is_instance_valid(t):  # a co-op partner sees the host's outlaw
+			t = NpcDirector.find_npc("bounty_%s_0" % b.id)
+		var me := Players.local()
+		if t and me:
+			var to := t.global_position - me.global_position
+			return tr("Word is %s is %s - about %d m %s of here.") % [b.target_name, tr(b.hint), roundi(Vector2(to.x, to.z).length()), compass(to)]
+		return tr("Word is %s is %s.") % [b.target_name, tr(b.hint)]
+	return tr(String(GOSSIP[_rng.randi() % GOSSIP.size()]))
+
+
+## "north-east" etc. North is -z (the station side of town), east is +x.
+static func compass(v: Vector3) -> String:
+	var names: PackedStringArray = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
+	var a: float = atan2(v.x, -v.z)  # 0 = north, PI / 2 = east
+	var i: int = posmod(roundi(a / (PI / 4.0)), 8)
+	return TranslationServer.translate(names[i])
 
 
 ## Walks both to their marks 12 m apart in the street and starts the count.

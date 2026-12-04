@@ -290,6 +290,17 @@ func _spawn_npc(npc_id: String, display: String, kind: String, max_health: int, 
 	_spawned[npc_id] = npc
 
 
+## Kitty's rumours (the saloon informant): what one rider buys, the posse hears.
+func share_tip(text: String) -> void:
+	if is_online():
+		_tip.rpc(text)
+
+
+@rpc("any_peer", "reliable")
+func _tip(text: String) -> void:
+	Notify.push(tr("Your partner heard a rumour"), text, Notify.GOLD)
+
+
 ## Board buttons call this: on a client the host does it, everywhere else we do.
 func bounty_action(action: String, id := "") -> void:
 	if is_client():
