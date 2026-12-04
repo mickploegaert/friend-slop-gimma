@@ -320,6 +320,38 @@ func _ready() -> void:
 	Factions.change(Factions.RAILROAD, 50)
 	check("railroad loyalty leads to the baron ending", Factions.ending() == "baron")
 
+	# Betting on a street duel (GDD §7 live bets)
+	WorldEvents.reset()
+	player.global_position = Vector3(0, 0.3, 10)
+	player.reset_physics_interpolation()
+	for n in get_tree().get_nodes_in_group("npcs"):  # the earlier gunfights are over: town calms down
+		if not n.is_dead() and not n.has_meta("bounty"):
+			n.threat = null
+			n.set_behavior("routine")
+	await frames(2)
+	var sd: WorldEvent = WorldEvents.start("duel", 7)
+	var npc_dbg := ""
+	for n in get_tree().get_nodes_in_group("npcs"):
+		npc_dbg += "%s/%d/%s/%d " % [n.npc_name, n.profile.role, n.state, roundi(n.global_position.distance_to(player.global_position))]
+	check("a street duel starts in Red Creek", sd != null and sd.a != null and sd.b != null, npc_dbg if sd == null else "")
+	if sd:
+		sd.a.global_position = player.global_position + Vector3(-3, 0, 4)
+		sd.b.global_position = player.global_position + Vector3(3, 0, 4)
+		await secs(0.5)
+		var bet_dialog: Node = get_tree().get_first_node_in_group("choice_dialog")
+		check("the bookie offers odds when you're close", bet_dialog.visible and sd.pays_a < sd.pays_b)
+		var cash0: int = Economy.cash
+		bet_dialog.choose(4)  # $25 on the underdog
+		check("bet placed", sd.backed == sd.b and Economy.cash == cash0 - 25)
+		var td := Time.get_ticks_msec()
+		while sd.outcome == "" and Time.get_ticks_msec() - td < 25000:
+			await frames(5)
+		var paid: int = roundi(25 * sd.pays_b)
+		check("the duel is drawn and settled", sd.outcome in ["won", "lost"] and sd.winner != null, sd.outcome)
+		check("bet paid at the odds (or lost)", Economy.cash == (cash0 - 25 + paid if sd.outcome == "won" else cash0 - 25), "%s %d" % [sd.outcome, Economy.cash - cash0])
+		check("nobody dies in a street duel", not sd.a.is_dead() and not sd.b.is_dead())
+	WorldEvents.reset()
+
 	# Target tempers (GDD §5): scared bolts, smart slips away, aggressive calls you out
 	if Bounties.active:
 		Bounties.abandon()

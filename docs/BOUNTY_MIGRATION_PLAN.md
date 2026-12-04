@@ -447,6 +447,7 @@ res://
 > - Bandages (Phase 3's medkit): C heals 40; Abe stocks them, the camp supply crate adds one.
 > - Target profiles (GDD §5 / Phase 5): `BountyData.temper` - scared (bolts in the clearest direction away, gives up at 60% health or when run down), smart (relocates to the nearest other hideout via `travel` once the gang starts falling or they're hurt; rumours follow), aggressive (calls you out: gang stands down, a wager-free `Duel`; win = winged and surrenders, lose = shot and the fight's on); corrupt = bribe. Melee NPCs get a 0.3 m lunge (fixed a flaky npc_test).
 > - Horses (Phase 8): stamina (a ~12 s gallop, blown below zero until 35% is back; bar under the compass), spooking via `NpcDirector.report("gunshot")` (riderless horses shy away; a close blast makes a ridden horse rear).
+> - Betting on duels (GDD §7 live bets): `street_duel` world event (Red Creek only) - two townsfolk walk ten paces apart, a bookie calls odds (favourite 55-72%, 5% house edge), anyone within 30 m can back either side through `Wagers` ("duel_bet"), then steady... draw; the loser is winged, never killed. Host-side like the other events.
 > - Decided along the way: the MVP weapon scope is revolver + lasso + knife (+ rifle, since the model already existed). Missions carry a `region`. Red Creek is built at runtime from data tables instead of a generated .tscn.
 
 Every phase ends with the game **playable** and the test suite green. Nothing is deleted before its replacement works.

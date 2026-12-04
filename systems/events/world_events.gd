@@ -16,6 +16,7 @@ const KINDS := {
 	"casino": preload("res://systems/events/kinds/casino_fiesta.gd"),
 	"scam": preload("res://systems/events/kinds/scam.gd"),
 	"chase": preload("res://systems/events/kinds/chase.gd"),
+	"duel": preload("res://systems/events/kinds/street_duel.gd"),
 }
 const MAX_ACTIVE := 1
 const MIN_GAP := 120.0

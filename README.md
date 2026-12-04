@@ -30,7 +30,7 @@ Open `project.godot` in Godot 4.7.2 and press **F5**. The main scene is now `sce
 - **Saloon:** blackjack (with side bets) and roulette with dealers, Liar's Dice ($25 buy-in, ones are wild, the AI bluffs),
   five-card draw poker, and whiskey ($2: you get a little health back but the view sways).
 - **Kitty's rumours:** the tip jar on the bar ($5). With a bounty out, Kitty tells you roughly where your target is (direction and distance); otherwise you get town gossip. In co-op your partners hear the tip too.
-- **Duel:** challenge Slim Calloway on Main Street ($50). Fire only after "DRAW!". Drawing early is a foul.
+- **Duel:** challenge Slim Calloway on Main Street ($50). Fire only after "DRAW!". Drawing early is a foul. Now and then two townsfolk fall out and settle it in the street: get within 30 m and the bookie takes your bet ($10, $25 or $50 on either one, at the odds he calls). The loser goes down winged; nobody dies.
 - **Train robberies:** every third train that arrives brings outlaws to the station. Stop them all and the railroad pays you.
 - **Horses:** at the stables and the saloon's hitching post, plus one at your camp once you buy the hitching-post upgrade. A gallop lasts about 12 seconds before the horse is blown (the bar under the compass shows its wind); it only trots until it has caught its breath. Horses shy at gunshots, and a close blast makes a ridden one rear.
 - **Camp (west of town):** a ledger with upgrades: bedroll (sleep and respawn at camp), ammo crate, trophy wall (+15% on bounties), your own horse.
