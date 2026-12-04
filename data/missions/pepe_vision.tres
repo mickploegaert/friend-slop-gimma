@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="MissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/missions/mission_data.gd" id="1_m"]
+
+[resource]
+script = ExtResource("1_m")
+id = "pepe_vision"
+title = "Het visioen van Pepe"
+objective = "Ga naar het einde van de pier"
+description = "\"De meeuwen zeggen dat jij naar het einde van de pier moet. Ik zeg niks. Ik ben maar een man.\""
+kind = 4
+giver = "Profeta Pepe"
+min_level = 0
+contact = ""
+after_mission = ""
+repeatable = false
+illegal = false
+goal = 0
+target = "pier"
+count = 1
+time_limit = 0.0
+reward_cash = 40
+reward_reputation = 3
+reward_contact = "pepe"
+

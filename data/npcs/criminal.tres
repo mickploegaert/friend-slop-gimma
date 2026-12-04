@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="NpcProfile" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://systems/npc/npc_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://systems/npc/routine_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="r0"]
+script = ExtResource("2_step")
+from_hour = 10.0
+place = "alley"
+activity = 1
+radius = 6.0
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("2_step")
+from_hour = 18.0
+place = "harbor"
+activity = 1
+radius = 8.0
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("2_step")
+from_hour = 1.0
+place = "alley"
+activity = 0
+radius = 0.0
+
+[resource]
+script = ExtResource("1_profile")
+id = "criminal"
+role = 5
+title = "Crimineel"
+names = PackedStringArray("Machete Manny", "Chucho", "El Gordo")
+shirt_color = Color(0.75, 0.15, 0.15, 1)
+pants_color = Color(0.15, 0.15, 0.18, 1)
+hat = true
+hat_color = Color(0.12, 0.12, 0.12, 1)
+max_health = 80
+bravery = 1.0
+aggressive = true
+responder = false
+calls_help = false
+greet_chance = 0.7
+combat = 1
+damage = 12
+attack_range = 1.7
+attack_interval = 1.0
+accuracy = 0.8
+lines_talk = PackedStringArray("Wat kijk je nou?", "Dit is MIJN stoep. Jij huurt hem. Per minuut.", "Ik ben niet crimineel. Ik ben ondernemer zonder papieren.")
+lines_greet = PackedStringArray("Hé toerist. Mooie portemonnee.", "Verkeerde buurt, amigo.", "Wat moet je?")
+lines_idle = PackedStringArray("*speelt met een aansteker*", "*spuugt*")
+lines_scared = PackedStringArray("Ik ga niet terug de cel in!")
+lines_help = PackedStringArray()
+lines_angry = PackedStringArray("Je hebt het verkeerde eiland gekozen!", "¡Ahora sí!", "Kom maar op, toerist!", "Afstand houden, payaso.")
+lines_weapon = PackedStringArray("Oh, jij wilt dansen?")
+lines_calm = PackedStringArray("Dat dacht ik al.", "Volgende keer betaal je tol.")
+routine = Array[ExtResource("2_step")]([SubResource("r0"), SubResource("r1"), SubResource("r2")])

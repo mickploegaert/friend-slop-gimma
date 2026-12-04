@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="MissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/missions/mission_data.gd" id="1_m"]
+
+[resource]
+script = ExtResource("1_m")
+id = "own_boss"
+title = "Eigen baas"
+objective = "Koop je eerste zaak"
+description = "\"Voor een ander werken is voor sukkels. Koop iets. Van mij, bij voorkeur.\""
+kind = 6
+giver = "Don Ramón"
+min_level = 0
+contact = ""
+after_mission = ""
+repeatable = false
+illegal = false
+goal = 6
+target = ""
+count = 1
+time_limit = 0.0
+reward_cash = 250
+reward_reputation = 10
+reward_contact = ""
+

@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="BusinessData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://systems/business/business_data.gd" id="1_b"]
+[ext_resource type="Script" path="res://systems/business/business_upgrade.gd" id="2_u"]
+[ext_resource type="Resource" path="res://data/items/cerveza.tres" id="3_item"]
+
+[sub_resource type="Resource" id="u0"]
+script = ExtResource("2_u")
+title = "Happy hour-bord"
+description = "Happy hour, de hele dag."
+cost = 1500
+customers_bonus = 0.4
+
+[sub_resource type="Resource" id="u1"]
+script = ExtResource("2_u")
+title = "DJ-booth"
+description = "Toeristen dansen. Toeristen drinken."
+cost = 4000
+customers_bonus = 0.6
+register_bonus = 600
+unlocks = PackedStringArray("beach_parties")
+
+[sub_resource type="Resource" id="u2"]
+script = ExtResource("2_u")
+title = "Cocktailkaart"
+description = "Hetzelfde bier, maar met een parapluutje."
+cost = 6000
+price_bonus = 12
+
+[resource]
+script = ExtResource("1_b")
+id = "tiki_bar"
+display_name = "Tiki Loco (mede-eigenaar)"
+description = "Tito zoekt een \"stille vennoot\". Jij levert het bier, hij schenkt het, jullie delen de fooien."
+location = "Strand, bij de Tiki Loco bar"
+illegal = false
+price = 4000
+min_level = 1
+contact = "tito"
+supply_item = ExtResource("3_item")
+sale_price = 22
+customers_per_hour = 10.0
+stock_capacity = 60
+register_capacity = 800
+passive_per_hour = 0
+raid_chance_per_hour = 0.0
+reputation_on_buy = 5
+upgrades = Array[ExtResource("2_u")]([SubResource("u0"), SubResource("u1"), SubResource("u2")])

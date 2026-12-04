@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="MissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/missions/mission_data.gd" id="1_m"]
+
+[resource]
+script = ExtResource("1_m")
+id = "high_roller"
+title = "High roller"
+objective = "Win 10 keer in het casino"
+description = "\"De baas houdt van spelers die blijven spelen. Win genoeg en ik zorg voor een bonus.\""
+kind = 2
+giver = "Esteban"
+min_level = 2
+contact = "esteban"
+after_mission = ""
+repeatable = false
+illegal = false
+goal = 4
+target = ""
+count = 10
+time_limit = 0.0
+reward_cash = 1200
+reward_reputation = 8
+reward_contact = ""
+

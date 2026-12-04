@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/casino/world/slot_seat.gd" id="1_ikoit"]
+[ext_resource type="Script" path="res://systems/interaction/interactables/casino_table.gd" id="2_irin2"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_c0jl0"]
+size = Vector3(0.74, 2.2, 0.64)
+
+[node name="SlotMachine" type="StaticBody3D" unique_id=371079481]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=813801443]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+shape = SubResource("BoxShape3D_c0jl0")
+
+[node name="Game" type="Node3D" parent="." unique_id=140274716]
+script = ExtResource("1_ikoit")
+game_name = "Gokkast"
+view_position = Vector3(0.12, 1.52, 1.3)
+view_target = Vector3(0.05, 1.08, 0)
+view_fov = 52.0
+
+[node name="Interactable" type="Node" parent="." unique_id=1312660862]
+script = ExtResource("2_irin2")
+game_id = "slots"
+game_name = "Gokkast 'Pobre Diablo'"
+flavour_text = "Hij accepteert alleen munten uit 1987."

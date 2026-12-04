@@ -1,0 +1,85 @@
+[gd_resource type="Resource" script_class="ShopData" load_steps=23 format=3]
+
+[ext_resource type="Script" path="res://systems/shops/shop_data.gd" id="1_shop"]
+[ext_resource type="Script" path="res://systems/shops/shop_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://data/items/pistol.tres" id="i_pistol"]
+[ext_resource type="Resource" path="res://data/items/revolver.tres" id="i_revolver"]
+[ext_resource type="Resource" path="res://data/items/shotgun.tres" id="i_shotgun"]
+[ext_resource type="Resource" path="res://data/items/machete.tres" id="i_machete"]
+[ext_resource type="Resource" path="res://data/items/bat.tres" id="i_bat"]
+[ext_resource type="Resource" path="res://data/items/mag_pistol.tres" id="i_mag_pistol"]
+[ext_resource type="Resource" path="res://data/items/mag_smg.tres" id="i_mag_smg"]
+[ext_resource type="Resource" path="res://data/items/speedloader.tres" id="i_speedloader"]
+[ext_resource type="Resource" path="res://data/items/shell_box.tres" id="i_shell_box"]
+[ext_resource type="Resource" path="res://data/items/smg.tres" id="i_smg"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2_entry")
+item = ExtResource("i_pistol")
+price = 0
+stock = -1
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2_entry")
+item = ExtResource("i_revolver")
+price = 0
+stock = 3
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("2_entry")
+item = ExtResource("i_shotgun")
+price = 0
+stock = 2
+
+[sub_resource type="Resource" id="e3"]
+script = ExtResource("2_entry")
+item = ExtResource("i_machete")
+price = 0
+stock = -1
+
+[sub_resource type="Resource" id="e4"]
+script = ExtResource("2_entry")
+item = ExtResource("i_bat")
+price = 0
+stock = -1
+
+[sub_resource type="Resource" id="e5"]
+script = ExtResource("2_entry")
+item = ExtResource("i_mag_pistol")
+price = 0
+stock = -1
+
+[sub_resource type="Resource" id="e6"]
+script = ExtResource("2_entry")
+item = ExtResource("i_shell_box")
+price = 0
+stock = -1
+
+[sub_resource type="Resource" id="e7"]
+script = ExtResource("2_entry")
+item = ExtResource("i_smg")
+price = 0
+stock = 2
+
+[sub_resource type="Resource" id="e8"]
+script = ExtResource("2_entry")
+item = ExtResource("i_speedloader")
+price = 0
+stock = -1
+
+[sub_resource type="Resource" id="e9"]
+script = ExtResource("2_entry")
+item = ExtResource("i_mag_smg")
+price = 0
+stock = -1
+
+[resource]
+script = ExtResource("1_shop")
+id = "weapon_shop"
+display_name = "Armería Bang Bang"
+tagline = "Weapon Shop · Geen vergunning? Geen probleem!"
+accent_color = Color(0.8, 0.3, 0.25, 1)
+entries = Array[ExtResource("2_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e7"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e8"), SubResource("e9"), SubResource("e6")])
+buys_from_player = true
+buy_categories = Array[int]([2, 3])
+sell_ratio = 0.5

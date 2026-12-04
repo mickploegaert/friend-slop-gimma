@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://systems/weapons/weapon_data.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/items/revolver.tres" id="2_item"]
+[ext_resource type="PackedScene" path="res://world/weapons/revolver.tscn" id="3_model"]
+[ext_resource type="Resource" path="res://data/items/speedloader.tres" id="4_ammo"]
+
+[resource]
+script = ExtResource("1_script")
+item = ExtResource("2_item")
+kind = 0
+slot = 2
+model = ExtResource("3_model")
+view_offset = Vector3(0.13, -0.125, -0.36)
+view_rotation_degrees = Vector3(1, 5, 0)
+damage = 45
+pellets = 1
+spread_degrees = 0.4
+max_range = 130
+impact_force = 8
+fire_rate = 2
+automatic = false
+magazine_size = 6
+ammo = ExtResource("4_ammo")
+reload_time = 2.4
+reload_per_round = false
+melee_hit_delay = 0.14
+recoil_pitch_degrees = 5
+recoil_yaw_degrees = 1.2
+kick = 0.09
+fire_sound = "shot_revolver"

@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="NpcProfile" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://systems/npc/npc_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://systems/npc/routine_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="r0"]
+script = ExtResource("2_step")
+from_hour = 0.0
+place = "@home"
+activity = 0
+radius = 0.0
+
+[resource]
+script = ExtResource("1_profile")
+id = "casino_corrupt"
+role = 3
+title = "Croupier"
+names = PackedStringArray("Esteban")
+shirt_color = Color(0.55, 0.1, 0.15, 1)
+pants_color = Color(0.1, 0.1, 0.12, 1)
+hat = false
+hat_color = Color(0.86, 0.7, 0.4, 1)
+max_health = 60
+bravery = 0.5
+aggressive = false
+responder = false
+calls_help = true
+greet_chance = 0.7
+combat = 0
+damage = 10
+attack_range = 1.7
+attack_interval = 1.2
+accuracy = 0.5
+lines_talk = PackedStringArray("Psst... voor $50 vertel ik je welk nummer valt. Grapje. Of niet? Grapje. Tenzij?", "Het wiel is eerlijk. Ik ben het niet, maar het wiel wel.", "Rien ne va plus! Dat is Frans voor \"te laat\".", "Zie je die camera? Die is van karton. Ik heb hem zelf gemaakt.")
+lines_greet = PackedStringArray("Ah, een winnaar! Ik zie het aan je portemonnee.", "Vandaag is je geluksdag. Zeg ik tegen iedereen.")
+lines_idle = PackedStringArray("*telt fiches. Twee keer. Stopt er één in zijn zak.*")
+lines_scared = PackedStringArray("Ik heb niets gestolen! Vandaag!", "Neem de fiches, niet mij!")
+lines_help = PackedStringArray("¡SEGURIDAD! Iemand wil MIJN geld... ik bedoel HET geld!")
+lines_angry = PackedStringArray("Dit gaat van je tegoed af.")
+lines_weapon = PackedStringArray("Rustig. Voor een fooi kijk ik de andere kant op.")
+lines_calm = PackedStringArray()
+routine = Array[ExtResource("2_step")]([SubResource("r0")])

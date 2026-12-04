@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="MissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/missions/mission_data.gd" id="1_m"]
+
+[resource]
+script = ExtResource("1_m")
+id = "ruiz_manny"
+title = "Straatvuil"
+objective = "Schakel Machete Manny uit in het steegje"
+description = "\"Officieel mag ik je dit niet vragen. Officieus: Manny. Steegje. Au.\" Agente Ruiz knipoogt. Of heeft iets in haar oog."
+kind = 3
+giver = "Agente Ruiz"
+min_level = 1
+contact = ""
+after_mission = ""
+repeatable = false
+illegal = false
+goal = 5
+target = "Manny"
+count = 1
+time_limit = 0.0
+reward_cash = 350
+reward_reputation = 8
+reward_contact = "ruiz"
+

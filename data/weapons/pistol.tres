@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://systems/weapons/weapon_data.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/items/pistol.tres" id="2_item"]
+[ext_resource type="PackedScene" path="res://world/weapons/pistol.tscn" id="3_model"]
+[ext_resource type="Resource" path="res://data/items/mag_pistol.tres" id="4_ammo"]
+
+[resource]
+script = ExtResource("1_script")
+item = ExtResource("2_item")
+kind = 0
+slot = 2
+model = ExtResource("3_model")
+view_offset = Vector3(0.13, -0.125, -0.36)
+view_rotation_degrees = Vector3(1, 5, 0)
+damage = 22
+pellets = 1
+spread_degrees = 0.8
+max_range = 120
+impact_force = 4
+fire_rate = 5
+automatic = false
+magazine_size = 12
+ammo = ExtResource("4_ammo")
+reload_time = 1.5
+reload_per_round = false
+melee_hit_delay = 0.14
+recoil_pitch_degrees = 2.2
+recoil_yaw_degrees = 0.6
+kick = 0.05
+fire_sound = "shot_pistol"

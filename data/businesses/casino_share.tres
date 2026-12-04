@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="BusinessData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://systems/business/business_data.gd" id="1_b"]
+[ext_resource type="Script" path="res://systems/business/business_upgrade.gd" id="2_u"]
+
+[sub_resource type="Resource" id="u0"]
+script = ExtResource("2_u")
+title = "VIP-lounge"
+description = "Rijke toeristen verliezen comfortabeler."
+cost = 30000
+passive_bonus = 300
+register_bonus = 10000
+
+[sub_resource type="Resource" id="u1"]
+script = ExtResource("2_u")
+title = "Esteban aan de roulette"
+description = "Officieel toeval. Officieus Esteban."
+cost = 20000
+passive_bonus = 250
+unlocks = PackedStringArray("high_roller")
+
+[resource]
+script = ExtResource("1_b")
+id = "casino_share"
+display_name = "Aandeel in de Lucky Flamingo"
+description = "Esteban regelt een stille vennootschap. Het huis wint altijd, en nu ben jij een beetje het huis."
+location = "Lucky Flamingo, bij de bar"
+illegal = false
+price = 60000
+min_level = 3
+contact = "esteban"
+
+sale_price = 0
+customers_per_hour = 0.0
+stock_capacity = 0
+register_capacity = 10000
+passive_per_hour = 450
+raid_chance_per_hour = 0.0
+reputation_on_buy = 15
+upgrades = Array[ExtResource("2_u")]([SubResource("u0"), SubResource("u1")])

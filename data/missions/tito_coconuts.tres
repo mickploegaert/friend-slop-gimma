@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="MissionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://systems/missions/mission_data.gd" id="1_m"]
+[ext_resource type="Resource" path="res://data/items/coconut.tres" id="item"]
+
+[resource]
+script = ExtResource("1_m")
+id = "tito_coconuts"
+title = "Kokosnoten voor Tito"
+objective = "Breng 6 kokosnoten naar Tito bij Tiki Loco"
+description = "\"Mijn kokosleverancier is in slaap gevallen. Sinds dinsdag.\" Koop of raap kokosnoten en breng ze naar de strandbar."
+kind = 1
+giver = "Tito"
+min_level = 0
+contact = ""
+after_mission = ""
+repeatable = false
+illegal = false
+goal = 2
+target = "Tito"
+count = 6
+time_limit = 0.0
+reward_cash = 60
+reward_reputation = 4
+reward_contact = "tito"
+item = ExtResource("item")

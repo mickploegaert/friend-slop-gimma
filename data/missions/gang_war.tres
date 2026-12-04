@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="MissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/missions/mission_data.gd" id="1_m"]
+
+[resource]
+script = ExtResource("1_m")
+id = "gang_war"
+title = "Bendeoorlog"
+objective = "Schakel 3 criminelen uit"
+description = "\"De criminelen van San Cordoba hebben een vakbond opgericht. Breek hem op.\""
+kind = 3
+giver = "Agente Ruiz"
+min_level = 2
+contact = "ruiz"
+after_mission = ""
+repeatable = true
+illegal = false
+goal = 5
+target = "criminal"
+count = 3
+time_limit = 0.0
+reward_cash = 900
+reward_reputation = 10
+reward_contact = ""
+

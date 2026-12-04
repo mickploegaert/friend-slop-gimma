@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="MissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/missions/mission_data.gd" id="1_m"]
+
+[resource]
+script = ExtResource("1_m")
+id = "find_el_topo"
+title = "Waar de mol woont"
+objective = "Zoek El Topo bij de haven"
+description = "\"Wil je echt geld verdienen? Er is iemand bij de haven die ze De Mol noemen. Zeg niet dat ik je stuurde.\""
+kind = 4
+giver = "Señora Lupe"
+min_level = 0
+contact = ""
+after_mission = "lupe_wallet"
+repeatable = false
+illegal = false
+goal = 0
+target = "harbor"
+count = 1
+time_limit = 0.0
+reward_cash = 0
+reward_reputation = 2
+reward_contact = "el_topo"
+

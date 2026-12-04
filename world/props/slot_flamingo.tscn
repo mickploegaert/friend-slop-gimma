@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/casino/world/slot_seat.gd" id="1_b8co4"]
+[ext_resource type="Script" path="res://systems/interaction/interactables/casino_table.gd" id="2_mde62"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_j4oi5"]
+size = Vector3(0.74, 2.2, 0.64)
+
+[node name="SlotFlamingo" type="StaticBody3D" unique_id=707284745]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=445574894]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+shape = SubResource("BoxShape3D_j4oi5")
+
+[node name="Game" type="Node3D" parent="." unique_id=843414317]
+script = ExtResource("1_b8co4")
+machine_theme = "flamingo"
+game_name = "Gokkast"
+view_position = Vector3(0.12, 1.52, 1.3)
+view_target = Vector3(0.05, 1.08, 0)
+view_fov = 52.0
+
+[node name="Interactable" type="Node" parent="." unique_id=1284432346]
+script = ExtResource("2_mde62")
+game_id = "slots"
+game_name = "Gokkast 'Flamingo Fever'"
+flavour_text = "Hij ruikt naar zonnebrand en wanhoop."

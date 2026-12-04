@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://systems/items/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/loaded_dice.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "loaded_dice"
+display_name = "Verzwaarde dobbelstenen"
+description = "Gooien altijd zes. Behalve wanneer het ertoe doet."
+category = 5
+value = 150
+max_stack = 5
+icon = ExtResource("2_icon")
+sellable = true

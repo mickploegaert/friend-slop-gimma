@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="MissionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://systems/missions/mission_data.gd" id="1_m"]
+[ext_resource type="Resource" path="res://data/items/wallet.tres" id="item"]
+
+[resource]
+script = ExtResource("1_m")
+id = "lupe_wallet"
+title = "Lupe's portemonnee"
+objective = "Vind de portemonnee van Señora Lupe en geef hem terug"
+description = "\"Hij lag op een bankje aan de boulevard. Toen lag hij er niet meer. Net als mijn man.\""
+kind = 5
+giver = "Señora Lupe"
+min_level = 0
+contact = ""
+after_mission = ""
+repeatable = false
+illegal = false
+goal = 2
+target = "SenoraLupe"
+count = 1
+time_limit = 0.0
+reward_cash = 80
+reward_reputation = 6
+reward_contact = "lupe"
+item = ExtResource("item")

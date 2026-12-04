@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://systems/items/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/mag_pistol.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "mag_pistol"
+display_name = "Pistola-magazijn"
+description = "Magazijn voor de Pistola: 12 patronen 9mm. Lege magazijnen gooi je weg bij het herladen."
+category = 3
+value = 22
+max_stack = 10
+icon = ExtResource("2_icon")
+sellable = true
+rounds = 12

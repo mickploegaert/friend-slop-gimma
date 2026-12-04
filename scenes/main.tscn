@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/palm_bay/palm_bay.tscn" id="1_world"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://ui/hud.tscn" id="3_hud"]
+[ext_resource type="Script" path="res://ui/inventory/inventory_ui.gd" id="4_inventory"]
+[ext_resource type="Script" path="res://ui/shop/shop_ui.gd" id="5_shop"]
+[ext_resource type="Script" path="res://ui/casino/casino_overlay.gd" id="6_casino"]
+[ext_resource type="Script" path="res://ui/combat_hud.gd" id="9_combat"]
+[ext_resource type="Script" path="res://ui/notifications.gd" id="10_notify"]
+[ext_resource type="Script" path="res://ui/journal/journal_ui.gd" id="11_journal"]
+[ext_resource type="Script" path="res://ui/business/business_ui.gd" id="12_business"]
+[ext_resource type="Script" path="res://ui/choice_dialog.gd" id="13_choice"]
+
+[node name="Main" type="Node3D"]
+
+[node name="World" parent="." instance=ExtResource("1_world")]
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector3(0, 0.2, 10)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
+
+[node name="CombatHUD" type="Control" parent="HUD"]
+mouse_filter = 2
+script = ExtResource("9_combat")
+
+[node name="Notifications" type="Control" parent="HUD"]
+mouse_filter = 2
+script = ExtResource("10_notify")
+
+[node name="Menus" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="InventoryUI" type="Control" parent="Menus"]
+script = ExtResource("4_inventory")
+
+[node name="ShopUI" type="Control" parent="Menus"]
+script = ExtResource("5_shop")
+
+[node name="CasinoOverlay" type="Control" parent="Menus"]
+script = ExtResource("6_casino")
+
+[node name="JournalUI" type="Control" parent="Menus"]
+script = ExtResource("11_journal")
+
+[node name="BusinessUI" type="Control" parent="Menus"]
+script = ExtResource("12_business")
+
+[node name="ChoiceDialog" type="Control" parent="Menus"]
+script = ExtResource("13_choice")

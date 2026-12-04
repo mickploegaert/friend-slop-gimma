@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="NpcProfile" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://systems/npc/npc_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://systems/npc/routine_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="r0"]
+script = ExtResource("2_step")
+from_hour = 9.0
+place = "beach"
+activity = 1
+radius = 5.5
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("2_step")
+from_hour = 13.0
+place = "promenade"
+activity = 1
+radius = 10.0
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("2_step")
+from_hour = 17.0
+place = "plaza"
+activity = 1
+radius = 6.0
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("2_step")
+from_hour = 20.0
+place = "casino_floor"
+activity = 1
+radius = 5.0
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("2_step")
+from_hour = 2.0
+place = "hotel"
+activity = 3
+radius = 0.0
+
+[resource]
+script = ExtResource("1_profile")
+id = "tourist"
+role = 1
+title = "Toerist"
+names = PackedStringArray("Kevin uit Ohio", "Brenda", "Dieter", "Chad", "Linda")
+shirt_color = Color(1, 0.35, 0.7, 1)
+pants_color = Color(0.95, 0.9, 0.75, 1)
+hat = true
+hat_color = Color(1, 1, 1, 1)
+max_health = 60
+bravery = 0.15
+aggressive = false
+responder = false
+calls_help = false
+greet_chance = 0.9
+combat = 0
+damage = 10
+attack_range = 1.7
+attack_interval = 1.2
+accuracy = 0.5
+lines_talk = PackedStringArray("OMG een ECHTE local! Mag ik een selfie?!", "Is dit het échte San Cordoba of de toeristenversie?!", "Ik heb drie zonnebrandcrèmes op. Ik ben nog steeds rood. Is dat cultuur?", "Waar is de vulkaan? Er MOET een vulkaan zijn. Het staat in de brochure.")
+lines_greet = PackedStringArray("HOLA AMIGO!!", "*klik* Selfie met een local!", "Wat een AUTHENTIEK persoon!", "¡Gracias! Dat is het enige woord dat ik ken!")
+lines_idle = PackedStringArray("*maakt foto van een vuilnisbak*", "Wauw, een palmboom!", "Ik ga dit allemaal posten.")
+lines_scared = PackedStringArray("DIT STOND NIET IN DE BROCHURE!", "Ik wil mijn geld terug!", "IK BEN AMERIKAAN! Of Duits! Maakt niet uit!")
+lines_help = PackedStringArray("Hallo, ambassade?!")
+lines_angry = PackedStringArray("Ik ga een review schrijven!")
+lines_weapon = PackedStringArray("Is dat een souvenir? Hoeveel?", "Oooh, mag ik er een foto van maken?")
+lines_calm = PackedStringArray()
+routine = Array[ExtResource("2_step")]([SubResource("r0"), SubResource("r1"), SubResource("r2"), SubResource("r3"), SubResource("r4")])

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="MissionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://systems/missions/mission_data.gd" id="1_m"]
+[ext_resource type="Resource" path="res://data/items/parcel.tres" id="provide_item"]
+
+[resource]
+script = ExtResource("1_m")
+id = "express_parcel"
+title = "Spoedlevering"
+objective = "Breng het pakketje naar het appartement aan de Calle del Dinero"
+description = "Een gast van het appartement heeft iets \"belangrijks\" besteld. Binnen twee minuten, anders geen fooi."
+kind = 0
+giver = "Tito"
+min_level = 0
+contact = ""
+after_mission = "tito_coconuts"
+repeatable = true
+illegal = false
+goal = 1
+target = "hotel"
+count = 1
+time_limit = 120.0
+reward_cash = 140
+reward_reputation = 3
+reward_contact = ""
+provide_item = ExtResource("provide_item")

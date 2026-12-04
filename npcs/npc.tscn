@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://npcs/npc.gd" id="1_cqejd"]
+[ext_resource type="Script" path="res://systems/interaction/interactables/npc_talk.gd" id="2_novm3"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_mea8m"]
+radius = 0.3
+height = 1.9
+
+[node name="Npc" type="CharacterBody3D" unique_id=123606398]
+script = ExtResource("1_cqejd")
+lines = PackedStringArray()
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=2062141992]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+shape = SubResource("CapsuleShape3D_mea8m")
+
+[node name="Body" type="Node3D" parent="." unique_id=1286348816]
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="." unique_id=306985718]
+path_desired_distance = 0.6
+target_desired_distance = 0.8
+height = 1.8
+radius = 0.35
+
+[node name="Talk" type="Node" parent="." unique_id=861551309]
+script = ExtResource("2_novm3")
+lines = PackedStringArray("Hola!")

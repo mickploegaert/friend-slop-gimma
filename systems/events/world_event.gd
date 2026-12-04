@@ -1,0 +1,119 @@
+class_name WorldEvent
+extends RefCounted
+## Base for random events. A subclass randomises itself in start() (so no two
+## runs feel the same), drives its claimed NPCs in tick() and ends with finish().
+## The director (WorldEvents autoload) decides when events may happen.
+
+var id := ""
+var title := ""
+var description := ""
+var cooldown := 240.0  ## seconds before this kind may happen again
+var weight := 1.0
+var time_left := 60.0
+var outcome := ""  ## "" while running
+var director: Node
+var rng := RandomNumberGenerator.new()
+var npcs: Array[Node3D] = []
+
+
+## Cheap check before start(); director passes itself.
+func can_start(_d: Node) -> bool:
+	return true
+
+
+## Pick NPCs, randomise. Return false if it can't happen right now.
+func start() -> bool:
+	return false
+
+
+func tick(_dt: float) -> void:
+	pass
+
+
+## The player talked to one of our NPCs.
+func on_talk(_npc: Node3D) -> void:
+	pass
+
+
+## Time ran out.
+func timeout() -> void:
+	finish("ignored", "%s: voorbij." % title, Notify.INFO)
+
+
+## One line for the HUD tracker.
+func status() -> String:
+	return description
+
+
+func finish(result: String, message := "", color := Notify.INFO) -> void:
+	if outcome != "":
+		return
+	outcome = result
+	if message != "":
+		Notify.push(title, message, color)
+	for n in npcs:
+		release(n)
+	npcs.clear()
+	_cleanup()
+	director.end(self)
+
+
+func _cleanup() -> void:
+	pass
+
+
+# ---------------------------------------------------------------- helpers for subclasses
+
+func player() -> Node3D:
+	return NpcDirector.player()
+
+
+func claim(npc: Node3D) -> void:
+	npc.set_meta("event", self)
+	npc.set_behavior("scripted")
+	npc.stop()
+	npcs.append(npc)
+
+
+func release(npc: Node3D) -> void:
+	if not is_instance_valid(npc):
+		return
+	npc.remove_meta("event")
+	npc.speed_mult = 1.0
+	npc.combat_override = -1
+	if not npc.is_dead() and npc.state == "scripted":
+		npc.set_behavior("routine")
+
+
+## Walks `npc` to the player; true once close enough to talk.
+func approach(npc: Node3D) -> bool:
+	var p := player()
+	var d: float = npc.global_position.distance_to(p.global_position)
+	if d > 2.6:
+		if npc.arrived() or npc.agent.target_position.distance_to(p.global_position) > 2.0:
+			npc.move_to(p.global_position)
+		return false
+	npc.stop()
+	npc.face(p, 1.0)
+	return true
+
+
+## Runs away from the player along the navmesh.
+func run_from_player(npc: Node3D) -> void:
+	var away: Vector3 = npc.global_position - player().global_position
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.1 else Vector3.FORWARD
+	away = away.rotated(Vector3.UP, rng.randf_range(-0.6, 0.6))
+	npc.move_to(npc.closest_walkable(npc.global_position + away * 14.0), true)
+
+
+func pick(pool: Array):
+	return pool[rng.randi() % pool.size()]
+
+
+func money(amount: int) -> String:
+	return Economy.format_money(amount)
+
+
+func ask(text: String, options: Array, callback: Callable) -> void:
+	director.ask(title, text, options, callback)

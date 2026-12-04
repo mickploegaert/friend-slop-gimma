@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="NpcProfile" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://systems/npc/npc_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://systems/npc/routine_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="r0"]
+script = ExtResource("2_step")
+from_hour = 0.0
+place = "casino_entrance"
+activity = 2
+radius = 0.0
+
+[resource]
+script = ExtResource("1_profile")
+id = "guard"
+role = 4
+title = "Bewaker"
+names = PackedStringArray("Bewaker Tank", "Bewaker Kleintje")
+shirt_color = Color(0.08, 0.08, 0.1, 1)
+pants_color = Color(0.08, 0.08, 0.1, 1)
+hat = false
+hat_color = Color(0.86, 0.7, 0.4, 1)
+max_health = 120
+bravery = 1.0
+aggressive = false
+responder = true
+calls_help = false
+greet_chance = 0.3
+combat = 2
+damage = 7
+attack_range = 14
+attack_interval = 1.2
+accuracy = 0.5
+lines_talk = PackedStringArray("Doorlopen.", "Ik bewaak het casino. Het casino bewaakt mij. Het is ingewikkeld.", "Nee, je mag niet achter de kassa. Ook niet \"even kijken\".")
+lines_greet = PackedStringArray("*knikt*", "Gedraag je.")
+lines_idle = PackedStringArray("*kraakt knokkels*")
+lines_scared = PackedStringArray("...")
+lines_help = PackedStringArray("Onderweg!", "Beveiliging komt eraan!")
+lines_angry = PackedStringArray("¡ALTO! Handen omhoog!", "Dat was je laatste fout.")
+lines_weapon = PackedStringArray("Wapen omlaag. NU.", "Laatste waarschuwing.")
+lines_calm = PackedStringArray("Probleem opgelost.")
+routine = Array[ExtResource("2_step")]([SubResource("r0")])

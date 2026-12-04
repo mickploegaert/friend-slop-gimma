@@ -1,0 +1,46 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://world/water/water.gdshader" id="1_6gfwt"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_4lgl7"]
+frequency = 0.04
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_6tan1"]
+width = 256
+height = 256
+noise = SubResource("FastNoiseLite_4lgl7")
+seamless = true
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_7nphg"]
+seed = 3
+frequency = 0.012
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_3ylq7"]
+noise = SubResource("FastNoiseLite_7nphg")
+seamless = true
+as_normal_map = true
+bump_strength = 3.0
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_yxvnp"]
+seed = 7
+frequency = 0.02
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_i1yoc"]
+noise = SubResource("FastNoiseLite_yxvnp")
+seamless = true
+as_normal_map = true
+bump_strength = 3.0
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_6gfwt")
+shader_parameter/shallow_color = null
+shader_parameter/deep_color = null
+shader_parameter/depth_range = null
+shader_parameter/clarity = null
+shader_parameter/foam_color = null
+shader_parameter/foam_width = null
+shader_parameter/wave_height = null
+shader_parameter/normal_a = SubResource("NoiseTexture2D_3ylq7")
+shader_parameter/normal_b = SubResource("NoiseTexture2D_i1yoc")
+shader_parameter/foam_noise = SubResource("NoiseTexture2D_6tan1")

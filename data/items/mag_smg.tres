@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://systems/items/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/mag_smg.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "mag_smg"
+display_name = "Mosquito-magazijn"
+description = "Lang magazijn voor de Mosquito: 30 patronen. Rammelt een beetje, dat hoort zo."
+category = 3
+value = 55
+max_stack = 8
+icon = ExtResource("2_icon")
+sellable = true
+rounds = 30

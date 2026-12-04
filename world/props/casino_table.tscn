@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://systems/casino/world/blackjack_seat.gd" id="1_k16ep"]
+[ext_resource type="Script" path="res://systems/interaction/interactables/casino_table.gd" id="2_dqld7"]
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_nfdo0"]
+points = PackedVector3Array(-1.27, 0, -0.48, -1.27, 0.97, -0.48, -1.2381585, 0, -0.19739841, -1.2381585, 0.97, -0.19739841, -1.1442305, 0, 0.071032345, -1.1442305, 0.97, 0.071032345, -0.992926, 0, 0.31183204, -0.992926, 0.97, 0.31183204, -0.79183203, 0, 0.512926, -0.79183203, 0.97, 0.512926, -0.55103236, 0, 0.66423047, -0.55103236, 0.97, 0.66423047, -0.2826016, 0, 0.75815845, -0.2826016, 0.97, 0.75815845, 0, 0, 0.79, 0, 0.97, 0.79, 0.2826016, 0, 0.75815845, 0.2826016, 0.97, 0.75815845, 0.55103236, 0, 0.66423047, 0.55103236, 0.97, 0.66423047, 0.79183203, 0, 0.512926, 0.79183203, 0.97, 0.512926, 0.992926, 0, 0.31183204, 0.992926, 0.97, 0.31183204, 1.1442305, 0, 0.071032345, 1.1442305, 0.97, 0.071032345, 1.2381585, 0, -0.19739841, 1.2381585, 0.97, -0.19739841, 1.27, 0, -0.48, 1.27, 0.97, -0.48, -1.27, 0, -0.62, -1.27, 0.97, -0.62, 1.27, 0, -0.62, 1.27, 0.97, -0.62)
+
+[node name="CasinoTable" type="StaticBody3D" unique_id=1296210690]
+
+[node name="TableLight" type="SpotLight3D" parent="." unique_id=810205482]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 2.9, -0.1)
+light_color = Color(1, 0.9, 0.72, 1)
+light_energy = 1.6
+spot_range = 4.0
+spot_attenuation = 0.6
+spot_angle = 48.0
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1986018846]
+shape = SubResource("ConvexPolygonShape3D_nfdo0")
+
+[node name="Game" type="Node3D" parent="." unique_id=574279031]
+script = ExtResource("1_k16ep")
+game_name = "Blackjack"
+view_position = Vector3(0, 1.5, 0.98)
+view_target = Vector3(0, 0.86, -0.22)
+view_fov = 56.0
+
+[node name="Interactable" type="Node" parent="." unique_id=1297063087]
+script = ExtResource("2_dqld7")
+game_name = "Blackjack (terras)"
+flavour_text = "Binnen is het vol, dus de croupier deelt buiten."

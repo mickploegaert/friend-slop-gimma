@@ -1,0 +1,394 @@
+extends Node
+## Missions autoload: offers, progress, rewards. Progress is event-driven
+## (Economy transactions, NPC knock-outs, talking, businesses); only REACH and
+## DELIVER look at the player's position, a few times per second.
+
+signal mission_accepted(id: String)
+signal mission_progressed(id: String)
+signal mission_completed(id: String)
+signal mission_failed(id: String, reason: String)
+signal changed
+
+const DIR := "res://data/missions/"
+const MAX_ACTIVE := 3
+const REACH_RADIUS := 4.0
+const G := MissionData.Goal
+
+var tracked := ""
+var _data := {}  # id -> MissionData
+var _active := {}  # id -> {progress: int, time_left: float}
+var _completed := {}  # id -> times
+var _check := 0.0
+var _beacon: Node3D
+
+
+func _ready() -> void:
+	var list: Array[MissionData] = []
+	for f in ResourceLoader.list_directory(DIR):
+		if f.ends_with(".tres"):
+			list.append(load(DIR + f))
+	list.sort_custom(func(a: MissionData, b: MissionData) -> bool:
+		return a.min_level < b.min_level or (a.min_level == b.min_level and a.reward_cash < b.reward_cash))
+	for m in list:
+		_data[m.id] = m
+	Economy.transaction_recorded.connect(_on_transaction)
+	NpcDirector.npc_knocked_out.connect(_on_knockout)
+	Businesses.business_changed.connect(func(_id: String) -> void: _count_goal(G.OWN_BUSINESSES, Businesses.owned_count()))
+
+
+func _process(delta: float) -> void:
+	for id in _active.keys():
+		var a: Dictionary = _active[id]
+		if a.time_left > 0.0:
+			a.time_left -= delta
+			if a.time_left <= 0.0:
+				fail(id, "De tijd is om.")
+	_check -= delta
+	if _check > 0.0:
+		return
+	_check = 0.25
+	var player := NpcDirector.player()
+	if player == null or _active.is_empty():
+		_update_beacon(null)
+		return
+	for id in _active.keys():
+		var m: MissionData = _data[id]
+		if m.goal == G.REACH or m.goal == G.DELIVER:
+			var p = target_position(id)
+			if p != null and player.global_position.distance_to(p) <= REACH_RADIUS:
+				if m.goal == G.DELIVER:
+					if not PlayerInventory.remove_item(m.provide_item, m.provide_count):
+						Notify.push("Waar is het pakket?", "Je bent er, maar je hebt %s niet meer." % m.provide_item.display_name, Notify.BAD)
+						continue
+				complete(id)
+	_update_beacon(player)
+
+
+# ---------------------------------------------------------------- queries
+
+func get_data(id: String) -> MissionData:
+	return _data.get(id)
+
+
+func all() -> Array:
+	return _data.values()
+
+
+func is_active(id: String) -> bool:
+	return _active.has(id)
+
+
+func active_ids() -> Array:
+	return _active.keys()
+
+
+func times_completed(id: String) -> int:
+	return _completed.get(id, 0)
+
+
+func completed_ids() -> Array:
+	return _completed.keys()
+
+
+## Empty when it can be accepted, otherwise why not.
+func why_unavailable(id: String) -> String:
+	var m: MissionData = _data[id]
+	if _active.has(id):
+		return "Al bezig."
+	if _completed.has(id) and not m.repeatable:
+		return "Voltooid."
+	if m.after_mission != "" and not _completed.has(m.after_mission):
+		return "Eerst: %s" % _data[m.after_mission].title
+	return Progression.meets(m.min_level, m.contact, m.required_unlock)
+
+
+## Missions you can start now (journal "Beschikbaar").
+func available() -> Array:
+	return _data.keys().filter(func(id: String) -> bool: return why_unavailable(id) == "")
+
+
+func progress(id: String) -> int:
+	var m: MissionData = _data[id]
+	match m.goal:
+		G.BRING:
+			return mini(PlayerInventory.count(m.item), m.count)
+		G.OWN_BUSINESSES:
+			return mini(Businesses.owned_count(), m.count)
+	return _active[id].progress if _active.has(id) else 0
+
+
+func goal_count(id: String) -> int:
+	var m: MissionData = _data[id]
+	return 1 if m.goal in [G.REACH, G.DELIVER, G.TALK] else m.count
+
+
+func time_left(id: String) -> float:
+	return _active[id].time_left if _active.has(id) else 0.0
+
+
+## Clear progress text for tracker and journal.
+func progress_text(id: String) -> String:
+	var m: MissionData = _data[id]
+	var t := ""
+	match m.goal:
+		G.BRING:
+			t = "%s: %d/%d" % [m.item.display_name, progress(id), m.count]
+			if progress(id) >= m.count:
+				t += " — breng ze naar %s" % _npc_label(m.target)
+		G.CASINO_WINS:
+			t = "Gewonnen: %d/%d" % [progress(id), m.count]
+		G.KNOCKOUT:
+			t = "Uitgeschakeld: %d/%d" % [progress(id), m.count]
+		G.OWN_BUSINESSES:
+			t = "Zaken: %d/%d" % [progress(id), m.count]
+		G.DELIVER:
+			t = "Lever %s af" % m.provide_item.display_name
+		G.TALK:
+			t = "Praat met %s" % _npc_label(m.target)
+		G.REACH:
+			t = "Ga naar de gemarkeerde plek"
+	return t
+
+
+## Where the tracked marker points, or null.
+func target_position(id: String):
+	var m: MissionData = _data[id]
+	var player := NpcDirector.player()
+	match m.goal:
+		G.REACH, G.DELIVER:
+			var best = null
+			for p in NpcDirector.places(m.target):
+				if best == null or (player and player.global_position.distance_to(p) < player.global_position.distance_to(best)):
+					best = p
+			return best
+		G.BRING, G.TALK, G.KNOCKOUT:
+			if m.goal == G.BRING and progress(id) < m.count:
+				return null  # first collect the items
+			var npc := _find_npc(m.target)
+			return npc.global_position if npc else null
+	return null
+
+
+# ---------------------------------------------------------------- actions
+
+func accept(id: String) -> String:
+	if not _data.has(id):
+		return "Onbekende missie."
+	var why := why_unavailable(id)
+	if why != "":
+		return why
+	if _active.size() >= MAX_ACTIVE:
+		return "Je hebt al %d missies lopen." % MAX_ACTIVE
+	var m: MissionData = _data[id]
+	if m.provide_item:
+		if not PlayerInventory.can_add(m.provide_item, m.provide_count):
+			return Economy.message(Economy.Result.NO_SPACE)
+		PlayerInventory.add_item(m.provide_item, m.provide_count)
+	_active[id] = {"progress": 0, "time_left": m.time_limit}
+	if tracked == "" or not _active.has(tracked):
+		tracked = id
+	Notify.push("Missie gestart: %s" % m.title, m.objective, m.kind_color())
+	Sfx.play("notify")
+	mission_accepted.emit(id)
+	changed.emit()
+	return ""
+
+
+func abandon(id: String) -> void:
+	if not _active.has(id):
+		return
+	_cleanup(id)
+	Notify.push("Missie gestopt", _data[id].title, Notify.BAD)
+	mission_failed.emit(id, "Gestopt.")
+	changed.emit()
+
+
+func fail(id: String, reason: String) -> void:
+	if not _active.has(id):
+		return
+	_cleanup(id)
+	Notify.push("Missie mislukt: %s" % _data[id].title, reason, Notify.BAD)
+	Sfx.play("fail")
+	mission_failed.emit(id, reason)
+	changed.emit()
+
+
+func complete(id: String) -> void:
+	if not _active.has(id):
+		return
+	var m: MissionData = _data[id]
+	_active.erase(id)
+	_completed[id] = times_completed(id) + 1
+	if m.reward_cash > 0:
+		Economy.earn(m.reward_cash, "Missie: %s" % m.title, "mission_" + id)
+	if m.reward_item:
+		PlayerInventory.add_item(m.reward_item, 1)
+	Progression.add_reputation(m.reward_reputation)
+	Progression.add_contact(m.reward_contact)
+	for u in m.reward_unlocks:
+		Progression.unlock(u)
+	if m.illegal:
+		Progression.add_stat("illegal_jobs")
+	Progression.add_stat("missions_done")
+	var reward := Economy.format_money(m.reward_cash) if m.reward_cash > 0 else ""
+	if m.reward_reputation > 0:
+		reward += ("  " if reward != "" else "") + "+%d reputatie" % m.reward_reputation
+	Notify.push("MISSIE VOLTOOID: %s" % m.title, reward, Notify.GOLD)
+	Sfx.play("mission")
+	if tracked == id:
+		tracked = _active.keys()[0] if not _active.is_empty() else ""
+	mission_completed.emit(id)
+	changed.emit()
+
+
+func track(id: String) -> void:
+	if _active.has(id):
+		tracked = id
+		changed.emit()
+
+
+## NpcTalk asks this first. Returns what the NPC says, or "" when no mission cares.
+func on_talk(npc: Node) -> String:
+	for id in _active.keys():
+		var m: MissionData = _data[id]
+		if m.target != String(npc.name):
+			continue
+		if m.goal == G.TALK:
+			complete(id)
+			return "Ah, daar ben je. Goed. Hier, voor de moeite."
+		if m.goal == G.BRING:
+			var have := PlayerInventory.count(m.item)
+			if have < m.count:
+				return "Ik wacht nog op %d× %s. Je hebt er %d." % [m.count, m.item.display_name, have]
+			PlayerInventory.remove_item(m.item, m.count)
+			complete(id)
+			return "¡Perfecto! Precies wat ik nodig had."
+	return ""
+
+
+## For the interaction prompt: "Kokosnoten afgeven" etc.
+func talk_prompt(npc: Node) -> String:
+	for id in _active.keys():
+		var m: MissionData = _data[id]
+		if m.target == String(npc.name):
+			if m.goal == G.BRING:
+				return "%s afgeven (%d/%d)" % [m.item.display_name, progress(id), m.count]
+			if m.goal == G.TALK:
+				return "Praten (missie)"
+	return ""
+
+
+# ---------------------------------------------------------------- progress events
+
+func _on_transaction(tx: Dictionary) -> void:
+	if tx.type == "earn" and tx.source.begins_with("casino_"):
+		_count_goal(G.CASINO_WINS, 1, true)
+
+
+func _on_knockout(npc: Node3D, by: Node3D) -> void:
+	if by == null or not by.is_in_group("player"):
+		return
+	for id in _active.keys():
+		var m: MissionData = _data[id]
+		if m.goal == G.KNOCKOUT and (m.target == String(npc.name) or (npc.get("profile") and npc.profile.id == m.target)):
+			_active[id].progress += 1
+			_after_progress(id)
+
+
+func _count_goal(goal: int, amount: int, add := false) -> void:
+	for id in _active.keys():
+		if _data[id].goal == goal:
+			_active[id].progress = _active[id].progress + amount if add else amount
+			_after_progress(id)
+
+
+func _after_progress(id: String) -> void:
+	if progress(id) >= goal_count(id):
+		complete(id)
+	else:
+		mission_progressed.emit(id)
+		changed.emit()
+
+
+func _cleanup(id: String) -> void:
+	var m: MissionData = _data[id]
+	if m.provide_item:  # take the mission's package back
+		PlayerInventory.remove_item(m.provide_item, mini(m.provide_count, PlayerInventory.count(m.provide_item)))
+	_active.erase(id)
+	if tracked == id:
+		tracked = _active.keys()[0] if not _active.is_empty() else ""
+
+
+func _find_npc(node_name: String) -> Node3D:
+	for n in get_tree().get_nodes_in_group("npcs"):
+		if n.name == node_name and not n.is_dead():
+			return n
+	return null
+
+
+func _npc_label(node_name: String) -> String:
+	var npc := _find_npc(node_name)
+	return npc.npc_name if npc else node_name
+
+
+# ---------------------------------------------------------------- world marker
+
+func _update_beacon(player: Node3D) -> void:
+	var pos = target_position(tracked) if player and tracked != "" and _active.has(tracked) else null
+	if pos == null:
+		if is_instance_valid(_beacon):
+			_beacon.visible = false
+		return
+	if not is_instance_valid(_beacon):
+		_beacon = _make_beacon()
+		player.get_parent().add_child(_beacon)  # lives and dies with the world
+	_beacon.visible = true
+	_beacon.global_position = pos
+
+
+func _make_beacon() -> Node3D:
+	var root := Node3D.new()
+	root.name = "MissionBeacon"
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1, 0.82, 0.3, 0.35)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var beam := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.6
+	cyl.bottom_radius = 0.6
+	cyl.height = 40.0
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	cyl.material = m
+	beam.mesh = cyl
+	beam.position.y = 20.0
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(beam)
+	return root
+
+
+# ---------------------------------------------------------------- save
+
+func save_data() -> Dictionary:
+	return {"active": _active.duplicate(true), "completed": _completed.duplicate(), "tracked": tracked}
+
+
+func load_data(d: Dictionary) -> void:
+	_active.clear()
+	_completed.clear()
+	var act: Dictionary = d.get("active", {})
+	for id in act:
+		if _data.has(id):
+			_active[id] = {"progress": int(act[id].get("progress", 0)), "time_left": float(act[id].get("time_left", 0.0))}
+	var done: Dictionary = d.get("completed", {})
+	for id in done:
+		if _data.has(id):
+			_completed[id] = int(done[id])
+	tracked = d.get("tracked", "") if _active.has(d.get("tracked", "")) else ""
+	changed.emit()
+
+
+func reset() -> void:
+	load_data({})

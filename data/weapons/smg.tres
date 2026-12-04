@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://systems/weapons/weapon_data.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/items/smg.tres" id="2_item"]
+[ext_resource type="PackedScene" path="res://world/weapons/smg.tscn" id="3_model"]
+[ext_resource type="Resource" path="res://data/items/mag_smg.tres" id="4_ammo"]
+
+[resource]
+script = ExtResource("1_script")
+item = ExtResource("2_item")
+kind = 0
+slot = 3
+model = ExtResource("3_model")
+view_offset = Vector3(0.14, -0.16, -0.32)
+view_rotation_degrees = Vector3(1, 5, 0)
+damage = 13
+pellets = 1
+spread_degrees = 2.5
+max_range = 90
+impact_force = 3
+fire_rate = 12
+automatic = true
+magazine_size = 30
+ammo = ExtResource("4_ammo")
+reload_time = 2.0
+reload_per_round = false
+melee_hit_delay = 0.14
+recoil_pitch_degrees = 0.9
+recoil_yaw_degrees = 0.55
+kick = 0.025
+fire_sound = "shot_smg"

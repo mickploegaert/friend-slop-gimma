@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="MissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/missions/mission_data.gd" id="1_m"]
+
+[resource]
+script = ExtResource("1_m")
+id = "esteban_luck"
+title = "Geluksvogel"
+objective = "Win 3 keer in het casino"
+description = "\"Laat zien dat je geluk hebt, amigo. Mensen met geluk zijn nuttig. Voor mij.\""
+kind = 2
+giver = "Esteban"
+min_level = 0
+contact = ""
+after_mission = ""
+repeatable = false
+illegal = false
+goal = 4
+target = ""
+count = 3
+time_limit = 0.0
+reward_cash = 150
+reward_reputation = 3
+reward_contact = "esteban"
+

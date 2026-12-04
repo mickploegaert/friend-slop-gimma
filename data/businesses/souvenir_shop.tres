@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="BusinessData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://systems/business/business_data.gd" id="1_b"]
+[ext_resource type="Script" path="res://systems/business/business_upgrade.gd" id="2_u"]
+[ext_resource type="Resource" path="res://data/items/sunscreen.tres" id="3_item"]
+
+[sub_resource type="Resource" id="u0"]
+script = ExtResource("2_u")
+title = "\"Handgemaakt\"-stickers"
+description = "De stickers zijn wél handgemaakt."
+cost = 3000
+price_bonus = 20
+
+[sub_resource type="Resource" id="u1"]
+script = ExtResource("2_u")
+title = "Deal met de toeristenbus"
+description = "De bus stopt nu toevallig voor jouw deur."
+cost = 8000
+customers_bonus = 1.0
+register_bonus = 1500
+unlocks = PackedStringArray("tour_deals")
+
+[resource]
+script = ExtResource("1_b")
+id = "souvenir_shop"
+display_name = "Souvenirs \"Recuerdos Auténticos\""
+description = "Echte San Cordoba-souvenirs. Gemaakt in een fabriek. Ver weg."
+location = "Calle del Dinero, naast het appartement"
+illegal = false
+price = 9000
+min_level = 2
+contact = ""
+supply_item = ExtResource("3_item")
+sale_price = 45
+customers_per_hour = 7.0
+stock_capacity = 50
+register_capacity = 1500
+passive_per_hour = 0
+raid_chance_per_hour = 0.0
+reputation_on_buy = 5
+upgrades = Array[ExtResource("2_u")]([SubResource("u0"), SubResource("u1")])

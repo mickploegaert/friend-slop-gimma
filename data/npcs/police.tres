@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="NpcProfile" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://systems/npc/npc_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://systems/npc/routine_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="r0"]
+script = ExtResource("2_step")
+from_hour = 0.0
+place = "street"
+activity = 2
+radius = 0.0
+
+[resource]
+script = ExtResource("1_profile")
+id = "police"
+role = 6
+title = "Agent"
+names = PackedStringArray("Agente Ruiz", "Agente Bombón")
+shirt_color = Color(0.2, 0.3, 0.6, 1)
+pants_color = Color(0.1, 0.12, 0.25, 1)
+hat = true
+hat_color = Color(0.12, 0.16, 0.32, 1)
+max_health = 100
+bravery = 1.0
+aggressive = false
+responder = true
+calls_help = false
+greet_chance = 0.4
+combat = 2
+damage = 8
+attack_range = 15
+attack_interval = 1.1
+accuracy = 0.55
+lines_talk = PackedStringArray("Alles in orde, burger?", "Snelheidslimiet op het strand is 5. Voor iedereen. Ook voor krabben.", "Ik ben hier de wet. En op dinsdag ook de postbode.")
+lines_greet = PackedStringArray("Buenas.", "Rustig aan, hè.", "*kijkt je wantrouwig aan*")
+lines_idle = PackedStringArray("*eet een empanada*", "*schrijft een boete aan een meeuw*")
+lines_scared = PackedStringArray("...")
+lines_help = PackedStringArray("¡Policía en camino!", "Ik kom eraan! Na deze empanada.")
+lines_angry = PackedStringArray("¡ALTO! ¡POLICÍA!", "Op de grond! Of tegen de muur! Kies maar!")
+lines_weapon = PackedStringArray("Wapen omlaag, burger!", "Dat is een vergunningsplichtig voorwerp!")
+lines_calm = PackedStringArray("Proces-verbaal. Volgende keer.")
+routine = Array[ExtResource("2_step")]([SubResource("r0")])

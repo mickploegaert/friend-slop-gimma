@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="BusinessData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://systems/business/business_data.gd" id="1_b"]
+[ext_resource type="Script" path="res://systems/business/business_upgrade.gd" id="2_u"]
+[ext_resource type="Resource" path="res://data/items/mystery_package.tres" id="3_item"]
+
+[sub_resource type="Resource" id="u0"]
+script = ExtResource("2_u")
+title = "Omgekochte havenmeester"
+description = "Hij kijkt nu de andere kant op. Voor geld."
+cost = 5000
+raid_factor = 0.4
+
+[sub_resource type="Resource" id="u1"]
+script = ExtResource("2_u")
+title = "Snellere boot"
+description = "Sneller dan de kustwacht. Meestal."
+cost = 9000
+customers_bonus = 0.8
+
+[sub_resource type="Resource" id="u2"]
+script = ExtResource("2_u")
+title = "Tweede route"
+description = "Via de mangroven. Niemand gaat naar de mangroven."
+cost = 15000
+stock_bonus = 8
+register_bonus = 6000
+unlocks = PackedStringArray("cartel_jobs")
+
+[resource]
+script = ExtResource("1_b")
+id = "smuggling"
+display_name = "Smokkelroute \"De Mol\""
+description = "Een bootje, een nacht zonder maan en kistjes waar niemand naar vraagt. Hoge winst, maar de politie doet soms een inval."
+location = "Haven, achter de loods"
+illegal = true
+price = 6000
+min_level = 1
+contact = "el_topo"
+supply_item = ExtResource("3_item")
+sale_price = 1100
+customers_per_hour = 1.0
+stock_capacity = 8
+register_capacity = 6000
+passive_per_hour = 0
+raid_chance_per_hour = 0.05
+reputation_on_buy = 0
+upgrades = Array[ExtResource("2_u")]([SubResource("u0"), SubResource("u1"), SubResource("u2")])

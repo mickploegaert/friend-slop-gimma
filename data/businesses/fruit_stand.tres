@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="BusinessData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://systems/business/business_data.gd" id="1_b"]
+[ext_resource type="Script" path="res://systems/business/business_upgrade.gd" id="2_u"]
+[ext_resource type="Resource" path="res://data/items/coconut.tres" id="3_item"]
+
+[sub_resource type="Resource" id="u0"]
+script = ExtResource("2_u")
+title = "Parasol en bel"
+description = "Klanten zien je eindelijk staan."
+cost = 400
+customers_bonus = 0.5
+
+[sub_resource type="Resource" id="u1"]
+script = ExtResource("2_u")
+title = "Smoothie-blender"
+description = "Kokos + ijs = drie keer de prijs."
+cost = 1200
+price_bonus = 6
+unlocks = PackedStringArray("smoothies")
+
+[sub_resource type="Resource" id="u2"]
+script = ExtResource("2_u")
+title = "Tweede kraam"
+description = "Twee kramen, dubbel zoveel chagrijn."
+cost = 3000
+customers_bonus = 0.5
+stock_bonus = 40
+register_bonus = 400
+
+[resource]
+script = ExtResource("1_b")
+id = "fruit_stand"
+display_name = "Fruitkraam \"La Banana Loca\""
+description = "Een tafel, een parasol en een stapel kokosnoten. Don Ramón verhuurt hem \"met tegenzin en winst\"."
+location = "Markt bij Supermercado El Primo"
+illegal = false
+price = 1200
+min_level = 0
+contact = "ramon"
+supply_item = ExtResource("3_item")
+sale_price = 9
+customers_per_hour = 8.0
+stock_capacity = 40
+register_capacity = 300
+passive_per_hour = 0
+raid_chance_per_hour = 0.0
+reputation_on_buy = 5
+upgrades = Array[ExtResource("2_u")]([SubResource("u0"), SubResource("u1"), SubResource("u2")])

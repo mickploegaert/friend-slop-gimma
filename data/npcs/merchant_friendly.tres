@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="NpcProfile" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://systems/npc/npc_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://systems/npc/routine_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="r0"]
+script = ExtResource("2_step")
+from_hour = 0.0
+place = "@home"
+activity = 0
+radius = 0.0
+
+[resource]
+script = ExtResource("1_profile")
+id = "merchant_friendly"
+role = 2
+title = "Barman"
+names = PackedStringArray("Tito")
+shirt_color = Color(0.95, 0.5, 0.2, 1)
+pants_color = Color(0.9, 0.85, 0.7, 1)
+hat = true
+hat_color = Color(0.86, 0.7, 0.4, 1)
+max_health = 60
+bravery = 0.4
+aggressive = false
+responder = false
+calls_help = false
+greet_chance = 0.8
+combat = 0
+damage = 10
+attack_range = 1.7
+attack_interval = 1.2
+accuracy = 0.5
+lines_talk = PackedStringArray("Bienvenido!")
+lines_greet = PackedStringArray("¡Hola amigo! Cocktail?", "Happy hour! Dat is elk uur.")
+lines_idle = PackedStringArray("*schudt een shaker*")
+lines_scared = PackedStringArray("Niet op de flessen!", "¡Ay, mi bar!")
+lines_help = PackedStringArray("¡Policía!")
+lines_angry = PackedStringArray("Oye!")
+lines_weapon = PackedStringArray("Hey hey, geen wapens aan de bar.")
+lines_calm = PackedStringArray()
+routine = Array[ExtResource("2_step")]([SubResource("r0")])

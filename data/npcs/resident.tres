@@ -1,0 +1,77 @@
+[gd_resource type="Resource" script_class="NpcProfile" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://systems/npc/npc_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://systems/npc/routine_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="r0"]
+script = ExtResource("2_step")
+from_hour = 7.0
+place = "market"
+activity = 1
+radius = 8.0
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("2_step")
+from_hour = 11.0
+place = "promenade"
+activity = 1
+radius = 10.0
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("2_step")
+from_hour = 15.0
+place = "beach"
+activity = 1
+radius = 5.5
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("2_step")
+from_hour = 17.0
+place = "mirador"
+activity = 1
+radius = 3.0
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("2_step")
+from_hour = 19.0
+place = "tiki_bar"
+activity = 1
+radius = 4.0
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("2_step")
+from_hour = 23.0
+place = "@home"
+activity = 3
+radius = 0.0
+
+[resource]
+script = ExtResource("1_profile")
+id = "resident"
+role = 0
+title = "Bewoner"
+names = PackedStringArray("Doña Carmen", "Rafa", "Luisito", "Marisol", "Tío Beto", "Yolanda")
+shirt_color = Color(0.95, 0.55, 0.3, 1)
+pants_color = Color(0.25, 0.35, 0.6, 1)
+hat = true
+hat_color = Color(0.86, 0.7, 0.4, 1)
+max_health = 60
+bravery = 0.3
+aggressive = false
+responder = false
+calls_help = true
+greet_chance = 0.6
+combat = 0
+damage = 10
+attack_range = 1.7
+attack_interval = 1.2
+accuracy = 0.5
+lines_talk = PackedStringArray("Hola, vecino.", "Het water is vandaag weer nat. Zoals altijd.", "Mijn neef werkt in het casino. Hij zegt dat het eerlijk is. Hij liegt slecht.")
+lines_greet = PackedStringArray("¡Buenas!", "Hola hola.", "Mooi weertje, hè?")
+lines_idle = PackedStringArray("*neuriet*", "Waar heb ik mijn sleutels...")
+lines_scared = PackedStringArray("¡Ay Dios mío!", "Niet schieten! Ik heb kinderen! En een kat!", "HELP!")
+lines_help = PackedStringArray("¿Policía? Er is hier een gek!", "¡POLICÍA! ¡Rápido!")
+lines_angry = PackedStringArray("¡Oye!")
+lines_weapon = PackedStringArray("Ehm... is dat echt?", "Rustig aan, amigo.")
+lines_calm = PackedStringArray()
+routine = Array[ExtResource("2_step")]([SubResource("r0"), SubResource("r1"), SubResource("r2"), SubResource("r5"), SubResource("r3"), SubResource("r4")])

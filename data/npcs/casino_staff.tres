@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="NpcProfile" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://systems/npc/npc_profile.gd" id="1_profile"]
+[ext_resource type="Script" path="res://systems/npc/routine_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="r0"]
+script = ExtResource("2_step")
+from_hour = 0.0
+place = "@home"
+activity = 0
+radius = 0.0
+
+[resource]
+script = ExtResource("1_profile")
+id = "casino_staff"
+role = 3
+title = "Casinomedewerker"
+names = PackedStringArray("Rosa", "Hugo", "Paco")
+shirt_color = Color(0.1, 0.1, 0.12, 1)
+pants_color = Color(0.1, 0.1, 0.12, 1)
+hat = false
+hat_color = Color(0.86, 0.7, 0.4, 1)
+max_health = 60
+bravery = 0.45
+aggressive = false
+responder = false
+calls_help = false
+greet_chance = 0.5
+combat = 0
+damage = 10
+attack_range = 1.7
+attack_interval = 1.2
+accuracy = 0.5
+lines_talk = PackedStringArray("Plaats je inzet.")
+lines_greet = PackedStringArray("Welkom in de Lucky Flamingo.", "Veel geluk. Je gaat het nodig hebben.")
+lines_idle = PackedStringArray("*schudt kaarten*")
+lines_scared = PackedStringArray("Het huis... verliest?!", "Niet op de fiches schieten!")
+lines_help = PackedStringArray("Beveiliging!")
+lines_angry = PackedStringArray("Hé!")
+lines_weapon = PackedStringArray("Meneer, wapens horen in de kluis.")
+lines_calm = PackedStringArray()
+routine = Array[ExtResource("2_step")]([SubResource("r0")])

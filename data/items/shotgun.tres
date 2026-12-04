@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://systems/items/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/shotgun.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "shotgun"
+display_name = "Escopeta"
+description = "Voor als subtiliteit geen optie meer is."
+category = 2
+value = 900
+max_stack = 1
+icon = ExtResource("2_icon")
+sellable = true

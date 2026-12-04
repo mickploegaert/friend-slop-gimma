@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://materials/wood_dark.tres" id="1_4idfn"]
+[ext_resource type="Script" path="res://systems/interaction/interactables/pickup.gd" id="2_wyik7"]
+[ext_resource type="Resource" path="res://data/items/wallet.tres" id="3_be06r"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_tuplq"]
+material = ExtResource("1_4idfn")
+size = Vector3(0.2, 0.04, 0.12)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_bvyia"]
+radius = 0.3
+
+[node name="PickupWallet" type="Area3D" unique_id=1589796756]
+
+[node name="Wallet" type="MeshInstance3D" parent="." unique_id=1902045943]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+mesh = SubResource("BoxMesh_tuplq")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=899615311]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+shape = SubResource("SphereShape3D_bvyia")
+
+[node name="Interactable" type="Node" parent="." unique_id=1601271641]
+script = ExtResource("2_wyik7")
+item = ExtResource("3_be06r")

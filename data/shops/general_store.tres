@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="ShopData" load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://systems/shops/shop_data.gd" id="1_shop"]
+[ext_resource type="Script" path="res://systems/shops/shop_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://data/items/water.tres" id="i_water"]
+[ext_resource type="Resource" path="res://data/items/soda.tres" id="i_soda"]
+[ext_resource type="Resource" path="res://data/items/empanada.tres" id="i_empanada"]
+[ext_resource type="Resource" path="res://data/items/cerveza.tres" id="i_cerveza"]
+[ext_resource type="Resource" path="res://data/items/coconut.tres" id="i_coconut"]
+[ext_resource type="Resource" path="res://data/items/sunscreen.tres" id="i_sunscreen"]
+[ext_resource type="Resource" path="res://data/items/flashlight.tres" id="i_flashlight"]
+[ext_resource type="Resource" path="res://data/items/lottery.tres" id="i_lottery"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2_entry")
+item = ExtResource("i_water")
+price = 0
+stock = -1
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2_entry")
+item = ExtResource("i_soda")
+price = 0
+stock = -1
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("2_entry")
+item = ExtResource("i_empanada")
+price = 0
+stock = -1
+
+[sub_resource type="Resource" id="e3"]
+script = ExtResource("2_entry")
+item = ExtResource("i_cerveza")
+price = 0
+stock = -1
+
+[sub_resource type="Resource" id="e4"]
+script = ExtResource("2_entry")
+item = ExtResource("i_coconut")
+price = 0
+stock = -1
+
+[sub_resource type="Resource" id="e5"]
+script = ExtResource("2_entry")
+item = ExtResource("i_sunscreen")
+price = 0
+stock = -1
+
+[sub_resource type="Resource" id="e6"]
+script = ExtResource("2_entry")
+item = ExtResource("i_flashlight")
+price = 0
+stock = 10
+
+[sub_resource type="Resource" id="e7"]
+script = ExtResource("2_entry")
+item = ExtResource("i_lottery")
+price = 0
+stock = 50
+
+[resource]
+script = ExtResource("1_shop")
+id = "general_store"
+display_name = "Supermercado El Primo"
+tagline = "General Store · Alles wat je nodig hebt, en meer wat je niet nodig hebt"
+accent_color = Color(0.13, 0.62, 0.6, 1)
+entries = Array[ExtResource("2_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7")])
+buys_from_player = true
+buy_categories = Array[int]([0, 1])
+sell_ratio = 0.4

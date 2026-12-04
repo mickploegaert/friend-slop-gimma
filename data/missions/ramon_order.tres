@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="MissionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://systems/missions/mission_data.gd" id="1_m"]
+[ext_resource type="Resource" path="res://data/items/sunscreen.tres" id="item"]
+
+[resource]
+script = ExtResource("1_m")
+id = "ramon_order"
+title = "De bestelling van Don Ramón"
+objective = "Breng 3 tubes zonnebrand naar Don Ramón"
+description = "\"Ik verkoop zonnebrand. Ik heb geen zonnebrand. Zoek het uit.\" Hij betaalt goed, voor zijn doen."
+kind = 1
+giver = "Don Ramón"
+min_level = 0
+contact = ""
+after_mission = ""
+repeatable = false
+illegal = false
+goal = 2
+target = "DonRamon"
+count = 3
+time_limit = 0.0
+reward_cash = 90
+reward_reputation = 3
+reward_contact = "ramon"
+item = ExtResource("item")

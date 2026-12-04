@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://systems/items/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/contraband_crate.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "contraband_crate"
+display_name = "Kistje "bananen""
+description = "Het rammelt. Bananen rammelen niet."
+category = 5
+value = 0
+max_stack = 5
+icon = ExtResource("2_icon")
+sellable = false

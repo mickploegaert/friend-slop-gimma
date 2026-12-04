@@ -1,0 +1,57 @@
+# PARADISE LOST
+
+First-person low-poly sandbox op het tropische eiland San Cordoba. Godot 4.6, GDScript.
+
+## Starten
+Open `project.godot` in Godot 4.6.1 en druk op **F5**. Hoofdscene: `scenes/main.tscn`.
+
+Besturing: WASD lopen, Shift sprinten (vooruit), Spatie springen (kort tikken = lagere sprong), muis kijken.
+Esc = pauze + muis vrij; linkermuisklik of Esc = verder + muis vast.
+Instellingen (snelheid, sprong, muisgevoeligheid, FOV, head bob) staan als exports op `player/player.tscn` (Inspector).
+Al gemapt voor later: E `interact`, R `reload`, LMB `primary_action`, RMB `secondary_action`.
+
+## Structuur
+Elke feature-map bevat zijn eigen scene + script samen.
+
+| Map | Inhoud |
+|---|---|
+| `scenes/` | Top-level scenes (`main.tscn` = world + player + HUD) |
+| `player/` | First-person controller |
+| `world/` | Omgevingen (`test_island.tscn` = testomgeving, tijdelijk greybox) |
+| `systems/` | Losse game-systemen; `game_manager.gd` is de autoload (pauze, muis). Toekomstig: economy, casino, combat, vehicles, events — elk een eigen script |
+| `ui/` | HUD en menu's |
+| `npcs/` | NPC-scenes en AI |
+| `materials/` | Gedeeld kleurpalet (`.tres`) |
+| `assets/` | Modellen en textures |
+| `audio/` | Geluid en muziek |
+| `scripts/` | Gedeelde helpers die niet bij één feature horen |
+| `systems/economy`, `systems/inventory`, `systems/shops` | Geld (enige plek waar cash verandert), inventory, winkels (`data/shops/*.tres`) |
+| `systems/casino`, `systems/casino/world`, `ui/casino` | Blackjack/Roulette/Slots: regels + geld in `*_game.gd`; het spel speelt zich af op de tafel zelf (`*_seat.gd`, een `CasinoSeat` als `Game`-node in de tafelscène): camera naar de tafel, dealer deelt 3D-kaarten, wiel + balletje landen altijd op het berekende nummer, rollen stoppen op de berekende symbolen, hendel trekken met de muis. `ui/casino/casino_overlay.gd` = alleen de inzetbalk |
+| `systems/weapons`, `systems/combat`, `data/weapons` | `WeaponData` (nieuw wapen = nieuwe `.tres` + pad in `WeaponData.PATHS` + model met `Muzzle`), `WeaponFx`, `Health` |
+| `systems/npc`, `npcs/`, `data/npcs` | NPC-systeem: `NpcProfile` (persoonlijkheid + dagroutine), gedragsmodules in `systems/npc/behaviors`, `NpcDirector` (events, hulp inroepen). Nieuwe persoonlijkheid = nieuwe `.tres`. Uiterlijk: `npcs/npc_model.gd` bouwt elk lichaam bij runtime (huidskleur, bouw, kapsel, baard, gezicht, kleding per rol, lopende benen), vast per NPC-naam |
+| `systems/progression` | `Progression`: levels (Nobody → Island Legend), reputatie, contacten, mijlpalen, unlocks. `Notify.push()` voor meldingen |
+| `systems/business`, `data/businesses` | `Businesses`: kopen, voorraad, klanten per speluur, kassa, upgrades, invallen (illegaal). Nieuwe zaak = nieuwe `.tres` + balie in de builder |
+| `systems/missions`, `data/missions` | `Missions`: 7 soorten (levering, handel, casino, gevecht, ontdekking, verzoek, zaken), voortgang, tijdslimiet, beloning, baken. Nieuwe missie = nieuwe `.tres` |
+| `systems/events` | `WorldEvents`: planner (max 1 tegelijk, ≥120 s rust, cooldown per soort) + 6 events in `kinds/` |
+| `systems/save/save_game.gd` | Save-voorbereiding: `SaveGame.collect()/apply()/save_file()/load_file()` (JSON, versie 1) |
+| `tools/build_palm_bay.gd` | Genereert Palm Bay, props, gebouwen (incl. casino-interieur). Wapenmodellen: `tools/build_weapons.gd` (bewegende delen: Slide, Magazine, Cylinder, Hammer, Pump, Bolt). Audio: `tools/build_audio.gd` (muziek, ambience, voetstappen → `assets/audio`). Kaart: dorpsplan (kustweg, Plaza del Flamenco, terras met Calle Alta, hellingen, trap, mirador, steeg) bovenaan `build_palm_bay.gd`. Foto's: `tools/screenshot.gd` (JSON met camera/speler/casino-shots, optioneel `hide`) en `tools/npc_lineup.gd` |
+| `world/props/sign_fit.gd` | `SignFit`: laat bordtekst altijd binnen het bord passen |
+| `systems/audio` | `Sfx` (UI/SFX-bussen, 3D-geluid, varianten) en `AudioDirector` (muziek casino/eiland, golven, wind, krekels, meeuwen) |
+| `tests/` | Zie hieronder; `run.gd` is de runner |
+
+## Test
+Elke test draait via de runner (vanuit de map met de Godot-exe):
+```
+Godot_v4.6.1-stable_win64_console.exe --headless --path C:/vesper-the-world-beneath --script res://tests/run.gd -- <test>
+```
+Tests: `smoke_test`, `player_test`, `palm_bay_walk_test`, `interaction_test`, `economy_test`, `shop_test`, `casino_test`, `casino_world_test`, `weapon_test`, `npc_test`, `progression_test`, `mission_test`, `event_test`. Random events staan in tests uit (behalve `event_test`).
+
+## Besturing (combat)
+LMB schieten/slaan · R herladen · 1-4 wapenslot (nogmaals = volgende in slot) · muiswiel wisselen · X holster.
+Slot 1 slagwapens, 2 pistolen, 3 SMG, 4 shotgun. Wapens worden ongeladen verkocht: koop munitie in de Armería.
+
+Casino: E aan een tafel = gaan zitten. Blackjack: ←/→ inzet, Spatie delen, 1 kaart, 2 passen, 3 verdubbelen. Roulette: 1-3 fiche, klik op het vilt (rechts = terugnemen), Spatie draaien, R herhalen, ⌫ wissen. Gokkast: sleep de hendel omlaag of Spatie, ←/→ inzet. Esc = opstaan.
+
+## Besturing (zaken)
+
+J journaal (missies, carrière, zaken) · E bij een balie: zaak kopen/beheren · E bij een NPC met (!) of missie: praten/afgeven.

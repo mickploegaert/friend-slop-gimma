@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="MissionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://systems/missions/mission_data.gd" id="1_m"]
+
+[resource]
+script = ExtResource("1_m")
+id = "empire"
+title = "Een klein imperium"
+objective = "Bezit 3 zaken tegelijk"
+description = "\"Eén zaak is een baan. Drie zaken is een imperium. Een klein imperium. Een imperiumpje.\""
+kind = 6
+giver = "Esteban"
+min_level = 2
+contact = ""
+after_mission = ""
+repeatable = false
+illegal = false
+goal = 6
+target = ""
+count = 3
+time_limit = 0.0
+reward_cash = 2500
+reward_reputation = 15
+reward_contact = ""
+

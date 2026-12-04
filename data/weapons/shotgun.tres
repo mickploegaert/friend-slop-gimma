@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://systems/weapons/weapon_data.gd" id="1_script"]
+[ext_resource type="Resource" path="res://data/items/shotgun.tres" id="2_item"]
+[ext_resource type="PackedScene" path="res://world/weapons/shotgun.tscn" id="3_model"]
+[ext_resource type="Resource" path="res://data/items/shell_box.tres" id="4_ammo"]
+
+[resource]
+script = ExtResource("1_script")
+item = ExtResource("2_item")
+kind = 0
+slot = 4
+model = ExtResource("3_model")
+view_offset = Vector3(0.16, -0.16, -0.3)
+view_rotation_degrees = Vector3(1, 4, 0)
+damage = 12
+pellets = 8
+spread_degrees = 6
+max_range = 40
+impact_force = 3
+fire_rate = 1.2
+automatic = false
+magazine_size = 6
+ammo = ExtResource("4_ammo")
+reload_time = 0.5
+reload_per_round = true
+melee_hit_delay = 0.14
+recoil_pitch_degrees = 7
+recoil_yaw_degrees = 1.5
+kick = 0.14
+fire_sound = "shot_shotgun"

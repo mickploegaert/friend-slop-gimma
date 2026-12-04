@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="MissionData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://systems/missions/mission_data.gd" id="1_m"]
+[ext_resource type="Resource" path="res://data/items/contraband_crate.tres" id="provide_item"]
+
+[resource]
+script = ExtResource("1_m")
+id = "topo_crate"
+title = "Kistje \"bananen\""
+objective = "Breng het kistje naar het einde van de pier, voor de tijd om is"
+description = "\"Een bootje wacht aan het eind van de pier. Geef het kistje af. Niet openmaken. Het zijn bananen.\""
+kind = 0
+giver = "El Topo"
+min_level = 0
+contact = "el_topo"
+after_mission = ""
+repeatable = true
+illegal = true
+goal = 1
+target = "pier"
+count = 1
+time_limit = 150.0
+reward_cash = 700
+reward_reputation = 4
+reward_contact = ""
+provide_item = ExtResource("provide_item")

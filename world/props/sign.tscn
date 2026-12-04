@@ -1,0 +1,55 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://world/props/sign.gd" id="1_i6134"]
+[ext_resource type="Material" path="res://materials/wood_dark.tres" id="2_48vua"]
+[ext_resource type="Material" path="res://materials/wood_light.tres" id="3_nybkk"]
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_7s0oe"]
+_surfaces = [{
+"aabb": AABB(-0.051961526, -1.2, -0.06, 0.10392305, 2.4, 0.12),
+"attribute_data": PackedByteArray("////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////"),
+"format": 34359738383,
+"material": ExtResource("2_48vua"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 108,
+"vertex_data": PackedByteArray("AAAAAJqZmT+PwnU9nNVUPZqZmT+OwvU8AAAAAAAAAACPwnU9nNVUPZqZmT+OwvU8nNVUPQAAAACOwvU8AAAAAAAAAACPwnU9nNVUPZqZmT+OwvU8m9VUPZqZmT+RwvW8nNVUPQAAAACOwvU8m9VUPZqZmT+RwvW8m9VUPQAAAACRwvW8nNVUPQAAAACOwvU8m9VUPZqZmT+RwvW8PYoHI5qZmT+PwnW9m9VUPQAAAACRwvW8PYoHI5qZmT+PwnW9PYoHIwAAAACPwnW9m9VUPQAAAACRwvW8PYoHI5qZmT+PwnW9nNVUvZqZmT+LwvW8PYoHIwAAAACPwnW9nNVUvZqZmT+LwvW8nNVUvQAAAACLwvW8PYoHIwAAAACPwnW9nNVUvZqZmT+LwvW8nNVUvZqZmT+LwvU8nNVUvQAAAACLwvW8nNVUvZqZmT+LwvU8nNVUvQAAAACLwvU8nNVUvQAAAACLwvW8nNVUvZqZmT+LwvU8AAAAAJqZmT+PwnU9nNVUvQAAAACLwvU8AAAAAJqZmT+PwnU9AAAAAAAAAACPwnU9nNVUvQAAAACLwvU8AAAAAAAAAACPwnU9nNVUPQAAAACOwvU8AAAAAJqZmb+PwnU9nNVUPQAAAACOwvU8nNVUPZqZmb+OwvU8AAAAAJqZmb+PwnU9nNVUPQAAAACOwvU8m9VUPQAAAACRwvW8nNVUPZqZmb+OwvU8m9VUPQAAAACRwvW8m9VUPZqZmb+RwvW8nNVUPZqZmb+OwvU8m9VUPQAAAACRwvW8PYoHIwAAAACPwnW9m9VUPZqZmb+RwvW8PYoHIwAAAACPwnW9PYoHI5qZmb+PwnW9m9VUPZqZmb+RwvW8PYoHIwAAAACPwnW9nNVUvQAAAACLwvW8PYoHI5qZmb+PwnW9nNVUvQAAAACLwvW8nNVUvZqZmb+LwvW8PYoHI5qZmb+PwnW9nNVUvQAAAACLwvW8nNVUvQAAAACLwvU8nNVUvZqZmb+LwvW8nNVUvQAAAACLwvU8nNVUvZqZmb+LwvU8nNVUvZqZmb+LwvW8nNVUvQAAAACLwvU8AAAAAAAAAACPwnU9nNVUvZqZmb+LwvU8AAAAAAAAAACPwnU9AAAAAJqZmb+PwnU9nNVUvZqZmb+LwvU8AAAAAJqZmT8AAAAAnNVUPZqZmT+OwvU8AAAAAJqZmT+PwnU9AAAAAJqZmT8AAAAAm9VUPZqZmT+RwvW8nNVUPZqZmT+OwvU8AAAAAJqZmT8AAAAAPYoHI5qZmT+PwnW9m9VUPZqZmT+RwvW8AAAAAJqZmT8AAAAAnNVUvZqZmT+LwvW8PYoHI5qZmT+PwnW9AAAAAJqZmT8AAAAAnNVUvZqZmT+LwvU8nNVUvZqZmT+LwvW8AAAAAJqZmT8AAAAAAAAAAJqZmT+PwnU9nNVUvZqZmT+LwvU8AAAAAJqZmb8AAAAAAAAAAJqZmb+PwnU9nNVUPZqZmb+OwvU8AAAAAJqZmb8AAAAAnNVUPZqZmb+OwvU8m9VUPZqZmb+RwvW8AAAAAJqZmb8AAAAAm9VUPZqZmb+RwvW8PYoHI5qZmb+PwnW9AAAAAJqZmb8AAAAAPYoHI5qZmb+PwnW9nNVUvZqZmb+LwvW8AAAAAJqZmb8AAAAAnNVUvZqZmb+LwvW8nNVUvZqZmb+LwvU8AAAAAJqZmb8AAAAAnNVUvZqZmb+LwvU8AAAAAJqZmb+PwnU92a7/f1JZgJ7Zrv9/UlmAntmu/39SWYCe2a7/f1JZgJ7Zrv9/UlmAntmu/39SWYCe////f/9//7////9//3//v////3//f/+/////f/9//7////9//3//v////3//f/+///8l0aymgJ7//yXRrKaAnv//JdGspoCe//8l0aymgJ7//yXRrKaAnv//JdGspoCeAAAl0VJZgJ4AACXRUlmAngAAJdFSWYCeAAAl0VJZgJ4AACXRUlmAngAAJdFSWYCeAAD/f/9//78AAP9//3//vwAA/3//f/+/AAD/f/9//78AAP9//3//vwAA/3//f/+/JVH/f6ymgJ4lUf9/rKaAniVR/3+spoCeJVH/f6ymgJ4lUf9/rKaAniVR/3+spoCe2a7/f1JZgJ7Zrv9/UlmAntmu/39SWYCe2a7/f1JZgJ7Zrv9/UlmAntmu/39SWYCe////f/9//7////9//3//v////3//f/+/////f/9//7////9//3//v////3//f/+///8l0aymgJ7//yXRrKaAnv//JdGspoCe//8l0aymgJ7//yXRrKaAnv//JdGspoCeAAAl0VJZgJ4AACXRUlmAngAAJdFSWYCeAAAl0VJZgJ4AACXRUlmAngAAJdFSWYCeAAD/f/9//78AAP9//3//vwAA/3//f/+/AAD/f/9//78AAP9//3//vwAA/3//f/+/JVH/f6ymgJ4lUf9/rKaAniVR/3+spoCeJVH/f6ymgJ4lUf9/rKaAniVR/3+spoCe/3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//3///wAA/7//f///AAD/v/9///8AAP+//38AAAAA/7//fwAAAAD/v/9/AAAAAP+//38AAAAA/7//fwAAAAD/v/9/AAAAAP+//38AAAAA/7//fwAAAAD/v/9/AAAAAP+//38AAAAA/7//fwAAAAD/v/9/AAAAAP+//38AAAAA/7//fwAAAAD/v/9/AAAAAP+//38AAAAA/7//fwAAAAD/v/9/AAAAAP+/")
+}]
+
+[sub_resource type="BoxMesh" id="BoxMesh_tpp6m"]
+material = ExtResource("3_nybkk")
+size = Vector3(2.3, 1, 0.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_v1ewm"]
+size = Vector3(2.3, 2.4, 0.15)
+
+[node name="Sign" type="StaticBody3D" unique_id=957991745]
+script = ExtResource("1_i6134")
+
+[node name="Post" type="MeshInstance3D" parent="." unique_id=1246931222]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 1.2, 0)
+mesh = SubResource("ArrayMesh_7s0oe")
+
+[node name="Post2" type="MeshInstance3D" parent="." unique_id=1310066676]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 1.2, 0)
+mesh = SubResource("ArrayMesh_7s0oe")
+
+[node name="Board" type="MeshInstance3D" parent="." unique_id=207592894]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
+mesh = SubResource("BoxMesh_tpp6m")
+
+[node name="Label3D" type="Label3D" parent="." unique_id=797540698]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0.06)
+pixel_size = 0.01
+shaded = true
+double_sided = false
+modulate = Color(0.2, 0.12, 0.08, 1)
+outline_modulate = Color(0, 0, 0, 0.55)
+text = "SIGN"
+font_size = 40
+outline_size = 5
+metadata/fit = Vector2(2.1, 0.85)
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=506433674]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("BoxShape3D_v1ewm")

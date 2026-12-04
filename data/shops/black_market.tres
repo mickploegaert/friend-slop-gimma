@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="ShopData" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://systems/shops/shop_data.gd" id="1_shop"]
+[ext_resource type="Script" path="res://systems/shops/shop_entry.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://data/items/gold_watch.tres" id="i_gold_watch"]
+[ext_resource type="Resource" path="res://data/items/loaded_dice.tres" id="i_loaded_dice"]
+[ext_resource type="Resource" path="res://data/items/mystery_package.tres" id="i_mystery_package"]
+[ext_resource type="Resource" path="res://data/items/parrot.tres" id="i_parrot"]
+[ext_resource type="Resource" path="res://data/items/fake_chip.tres" id="i_fake_chip"]
+[ext_resource type="Resource" path="res://data/items/pistol.tres" id="i_pistol"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2_entry")
+item = ExtResource("i_gold_watch")
+price = 480
+stock = 2
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2_entry")
+item = ExtResource("i_loaded_dice")
+price = 220
+stock = -1
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("2_entry")
+item = ExtResource("i_mystery_package")
+price = 750
+stock = 3
+
+[sub_resource type="Resource" id="e3"]
+script = ExtResource("2_entry")
+item = ExtResource("i_parrot")
+price = 400
+stock = 1
+
+[sub_resource type="Resource" id="e4"]
+script = ExtResource("2_entry")
+item = ExtResource("i_fake_chip")
+price = 120
+stock = -1
+
+[sub_resource type="Resource" id="e5"]
+script = ExtResource("2_entry")
+item = ExtResource("i_pistol")
+price = 560
+stock = 2
+
+[resource]
+script = ExtResource("1_shop")
+id = "black_market"
+display_name = "El Topo's Zwarte Markt"
+tagline = "Black Market · Wat je hier koopt, heb je nooit gekocht"
+accent_color = Color(0.55, 0.3, 0.8, 1)
+entries = Array[ExtResource("2_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5")])
+buys_from_player = true
+buy_categories = Array[int]([2, 4, 5])
+sell_ratio = 0.7
