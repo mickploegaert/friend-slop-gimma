@@ -25,7 +25,8 @@ Open `project.godot` in Godot 4.7.2 and press **F5**. The main scene is now `sce
 **What's in Red Creek**
 - **Buildings:** sheriff, bank, saloon (2 storeys), hotel, doctor, general store, gunsmith, bounty office, house and stables. They're built from the Low Poly Wild West kit (`assets/models/wild_west`, itch.io, free use) by `world/red_creek/red_creek_town.gd`. Around town: a station and a steam train, a creek, desert and mesas, an outlaw camp, and your own camp.
 - **Bounties:** wanted posters at the bounty office or the sheriff's porch (5 targets). Wear a target down until they surrender, then hogtie them with E or the lasso for the full reward and +honour. Killing them pays 50% and costs honour. Collect your reward at the board. Fame plus honour gives you a title: Drifter → Known Gun → Seasoned Hunter → Hero of Red Creek / Notorious Outlaw.
-- **Saloon:** blackjack (with side bets) and roulette with dealers, Liar's Dice ($25 buy-in, ones are wild, the AI bluffs), and whiskey ($2: you get a little health back but the view sways).
+- **Saloon:** blackjack (with side bets) and roulette with dealers, Liar's Dice ($25 buy-in, ones are wild, the AI bluffs),
+  five-card draw poker, and whiskey ($2: you get a little health back but the view sways).
 - **Duel:** challenge Slim Calloway on Main Street ($50). Fire only after "DRAW!". Drawing early is a foul.
 - **Train robberies:** every third train that arrives brings outlaws to the station. Stop them all and the railroad pays you.
 - **Horses:** at the stables and the saloon's hitching post, plus one at your camp once you buy the hitching-post upgrade.

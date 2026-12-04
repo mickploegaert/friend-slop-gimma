@@ -250,6 +250,10 @@ func _saloon_interior() -> void:
 	dice.name = "LiarsDiceTable"
 	tables.add_child(dice)
 	dice.position = Vector3(4.6, 0.17, 3.0)
+	var poker := PokerTable.new()
+	poker.name = "PokerTable"
+	tables.add_child(poker)
+	poker.position = Vector3(-4.5, 0.17, 3.5)
 	for i in 3:
 		var light := OmniLight3D.new()
 		light.light_color = Color(1.0, 0.75, 0.45)

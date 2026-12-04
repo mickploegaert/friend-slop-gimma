@@ -60,6 +60,20 @@ func _ready() -> void:
 		played += 1
 	check("AI-only game finishes", full.winner >= 0, "%d moves" % played)
 
+	# Poker rules + table
+	var cat := func(cards: Array) -> int: return PokerGame.evaluate(cards)[0]
+	check("poker hands", cat.call([12, 25, 38, 0, 1]) == 3 and cat.call([0, 1, 2, 3, 4]) == 8 and cat.call([12, 0, 1, 2, 16]) == 4
+		and cat.call([5, 18, 31, 7, 20]) == 6 and cat.call([0, 13, 5, 18, 30]) == 2)
+	check("higher pair wins", PokerGame.beats(PokerGame.evaluate([12, 25, 1, 2, 3]), PokerGame.evaluate([11, 24, 1, 2, 3])) == 1)
+	var poker: PokerTable = town.get_node("Saloon/Interior/Tables/PokerTable")
+	Economy.earn(200, "test")
+	var pc: int = Economy.cash
+	check("poker: sit and ante", poker.sit_down() and Economy.cash == pc - 10 and poker.game.hands[0].size() == 5)
+	poker.player_draw([0, 1])
+	var w: int = poker.player_bet(true)
+	check("poker: hand resolves", w >= 0 and (Economy.cash == pc - 30 + (poker.game.pot if w == 0 else 0)))
+	poker.leave()
+
 	# Dice table in the saloon
 	var table: DiceTable = town.get_node("Saloon/Interior/Tables/LiarsDiceTable")
 	var cash: int = Economy.cash

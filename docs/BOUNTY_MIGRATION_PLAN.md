@@ -433,7 +433,7 @@ res://
 > - Phase 3 (part): revolver + lasso + knife MVP kit, plus the rifle. Dynamite (G) and binoculars (B) are in.
 > - Phase 5 (bounty loop with dead/alive, honour and fame titles) is done.
 > - Phase 6 (Red Creek, saloon, townsfolk, built from the Low Poly Wild West kit) is done.
-> - Phase 7 (part): Liar's Dice, whiskey and the quick-draw duel. The `Wagers` service and poker are still open.
+> - Phase 7 (part): Liar's Dice, whiskey and the quick-draw duel. Five-card draw poker is in too (ante $10, bet $20, draw up to 3). The shared `Wagers` service is still open.
 > - Phase 8 (part): horses and the camp. Terrain and regions beyond the desert ring are still open.
 > - Phase 9 (part): station and a shuttle train. Train robberies are in: every third arrival, outlaws hit the station and the railroad pays $120 to stop them.
 > - Phase 10 (part): a 6-mission Red Creek story arc. Factions and endings are still open.
