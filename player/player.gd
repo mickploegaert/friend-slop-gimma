@@ -152,6 +152,8 @@ func drink(strength := 0.25, heal := 10) -> void:
 
 func _process(delta: float) -> void:
 	drunk = maxf(0.0, drunk - delta * 0.012)  # sober in about a minute and a half
+	if controls_enabled and GameManager.current_menu == null and input.pressed("throw_dynamite"):
+		Dynamite.throw_from(self)
 	aiming = third_person and controls_enabled and input.held("secondary_action")
 	_recover_recoil(delta)
 	_update_camera(delta)

@@ -430,7 +430,7 @@ res://
 
 > **Status 2026-12-04** (branch `bounty-migration`):
 > - Done: Phases 0, 1 and 2 (third-person camera, avatar, aiming, V toggles first person).
-> - Phase 3 (part): revolver + lasso + knife MVP kit, plus the rifle. Dynamite and binoculars are still open.
+> - Phase 3 (part): revolver + lasso + knife MVP kit, plus the rifle. Dynamite is in (G); binoculars are still open.
 > - Phase 5 (bounty loop with dead/alive, honour and fame titles) is done.
 > - Phase 6 (Red Creek, saloon, townsfolk, built from the Low Poly Wild West kit) is done.
 > - Phase 7 (part): Liar's Dice, whiskey and the quick-draw duel. The `Wagers` service and poker are still open.

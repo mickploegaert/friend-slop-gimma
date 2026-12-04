@@ -189,6 +189,15 @@ func _ready() -> void:
 	check("trophy wall bonus", camp.buy("camp_trophy") and is_equal_approx(HunterCamp.reward_bonus(), 0.15))
 	check("own horse at camp", camp.buy("camp_hitch") and camp.has_node("CampHorse"))
 
+	# Dynamite
+	PlayerInventory.add_item(load(Dynamite.ITEM), 1)
+	var stick := Dynamite.throw_from(player)
+	check("dynamite thrown from the inventory", stick != null and PlayerInventory.count(load(Dynamite.ITEM)) == 0)
+	var victim: Node3D = NpcDirector.find_npc("old_pete")
+	stick.global_position = victim.global_position + Vector3(1.0, 0.3, 0)
+	var vhp: int = victim.health.health
+	check("dynamite blows up nearby folk", stick.explode() >= 1 and victim.health.health < vhp)
+
 	# The train
 	var train: Train = town.train
 	train.x = -60.0
