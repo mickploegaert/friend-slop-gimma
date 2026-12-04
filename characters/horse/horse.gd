@@ -31,6 +31,8 @@ var _head: Node3D
 var _stuck := 0.0
 var _detour := 0.0  ## seconds left turning away from an obstacle (when called)
 var _called_time := 0.0
+var _path: PackedVector3Array = []
+var _repath := 0.0
 
 
 func _ready() -> void:
@@ -120,8 +122,19 @@ func _physics_process(delta: float) -> void:
 		if input.pressed("jump") and is_on_floor():
 			velocity.y = jump_velocity
 	elif _called_to is Node3D and is_instance_valid(_called_to):
-		var to: Vector3 = (_called_to as Node3D).global_position - global_position
+		var goal: Vector3 = (_called_to as Node3D).global_position
+		_repath -= delta
+		if _repath <= 0.0:  # follow the town navmesh round porches and posts
+			_repath = 1.0
+			_path = NavigationServer3D.map_get_path(get_world_3d().navigation_map, global_position, goal, true)
+		while _path.size() > 1 and Vector2(_path[0].x - global_position.x, _path[0].z - global_position.z).length() < 1.5:
+			_path.remove_at(0)
+		var to: Vector3 = goal - global_position
 		to.y = 0.0
+		var steer_to := to
+		if _path.size() > 1:
+			steer_to = _path[0] - global_position
+			steer_to.y = 0.0
 		_called_time += delta
 		if _called_time > 5.0 and to.length() > 12.0:
 			# Hemmed in somewhere: come trotting in from just behind the player instead.
@@ -132,7 +145,7 @@ func _physics_process(delta: float) -> void:
 			_called_time = 0.0
 		elif to.length() > 3.0:
 			target_speed = trot_speed if to.length() > 12.0 else walk_speed
-			var want_yaw := atan2(to.x, to.z)  # the horse's nose points +z
+			var want_yaw := atan2(steer_to.x, steer_to.z)  # the horse's nose points +z
 			steer = clampf(wrapf(want_yaw - rotation.y, -PI, PI), -1.0, 1.0)
 			if _detour > 0.0:  # walked into a post or a wall: back off and go round
 				_detour -= delta
