@@ -107,6 +107,19 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 	await _wait_until(func() -> bool: return table.game != null and table.game.bid_quantity >= 2, 10.0)
 	check("the partner's bid reached our game", table.game != null and table.game.bid_quantity >= 2)
 	table.leave()
+	# Five-card draw together.
+	var poker: PokerTable = main.find_child("PokerTable", true, false)
+	await _wait_until(func() -> bool: return partner.global_position.distance_to(poker.global_position) < PokerTable.SEAT_RANGE, 15.0)
+	check("we deal five-card draw", poker.sit_down() and poker.remote_seats.size() == 1)
+	poker.player_draw([])
+	check("we wait for the partner to draw", poker._stage == "wait" and poker.player_bet(true) == -1)
+	await _wait_until(func() -> bool: return poker._stage == "bet", 15.0)
+	check("everyone drew: our turn to bet", poker._stage == "bet")
+	poker.player_bet(true)
+	await _wait_until(func() -> bool: return poker._stage == "done", 15.0)
+	check("the hand settles once the partner has played", poker._stage == "done" and poker.game.pot >= 30)
+	await get_tree().create_timer(1.0).timeout  # let the partner read the showdown
+	poker.leave()
 	await get_tree().create_timer(3.0).timeout
 
 
@@ -184,6 +197,18 @@ func _client(main: Node, me: CharacterBody3D) -> void:
 		check("we raise the bid", table.player_bid(table.game.bid_quantity + 1, 2))
 	await _wait_until(func() -> bool: return not table._remote, 15.0)
 	check("host left: our game closes too", not table._remote and table.game == null)
+	var poker: PokerTable = main.find_child("PokerTable", true, false)
+	me.global_position = poker.global_position + Vector3(1.6, 0.2, 0)
+	me.reset_physics_interpolation()
+	await _wait_until(func() -> bool: return poker._remote and poker._stage == "draw", 20.0)
+	check("dealt into the host's poker hand", poker._remote and poker.game.hands[0].size() == 5)
+	poker.player_draw([0])
+	await _wait_until(func() -> bool: return poker._stage == "bet", 10.0)
+	check("our turn to bet", poker._stage == "bet")
+	poker.player_bet(true)
+	await _wait_until(func() -> bool: return poker._stage == "done", 10.0)
+	check("we see the showdown", poker.last_text.contains("Hank") and poker.last_text.contains("pot"))
+	await _wait_until(func() -> bool: return not poker._remote, 15.0)
 
 
 func _wait_until(cond: Callable, timeout: float) -> void:

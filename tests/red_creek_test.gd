@@ -76,6 +76,8 @@ func _ready() -> void:
 	var w: int = poker.player_bet(true)
 	check("poker: hand resolves", w >= 0 and (Economy.cash == pc - 30 + (poker.game.pot if w == 0 else 0)))
 	poker.leave()
+	check("poker: sit down again after leaving", poker.sit_down() and poker._cards.size() == 5 and is_instance_valid(poker._cards[0]))
+	poker.leave()
 	check("wagers track poker", Wagers.net("poker") == Economy.cash - pc)
 
 	# Dice table in the saloon
