@@ -518,6 +518,7 @@ func is_busy() -> bool:
 
 
 func _spread(forward: Vector3, degrees: float) -> Vector3:
+	degrees = (degrees + 2.0 * float(player.get("drunk") if player.get("drunk") != null else 0.0)) * (0.6 if player.get("aiming") else 1.0)
 	if degrees <= 0.0:
 		return forward
 	# uniform inside a cone

@@ -127,6 +127,27 @@ func _ready() -> void:
 	check("horse comes over", horse.global_position.distance_to(player.global_position) < d0 - 5.0,
 		"%.1f -> %.1f" % [d0, horse.global_position.distance_to(player.global_position)])
 
+	# Saloon whiskey
+	var sober: float = player.drunk
+	check("whiskey", town.buy_whiskey() and player.drunk > sober)
+
+	# Duel: foul, then a clean win
+	await secs(0.2)
+	var slim: Node3D = NpcDirector.find_npc("slim_calloway")
+	check("Slim is in town", slim != null and Interactable.find_on(slim) is CallbackInteractable)
+	Economy.earn(500, "test")
+	var c0: int = Economy.cash
+	check("duel starts", town.start_duel(player, slim) and town.duel.phase == Duel.Phase.STEADY)
+	town.duel.player_shoots()
+	check("drawing early is a foul", town.duel.phase == Duel.Phase.DONE and Economy.cash == c0 - 50)
+	await secs(0.3)
+	var c1: int = Economy.cash
+	town.duel.start(slim, 50, 5.0)  # a slow opponent
+	while town.duel.phase == Duel.Phase.STEADY:
+		await get_tree().process_frame
+	town.duel.player_shoots()
+	check("faster draw wins double", town.duel.phase == Duel.Phase.DONE and Economy.cash == c1 + 50, str(Economy.cash - c1))
+
 	print("RED CREEK TEST: %s" % ("ALL OK" if failures == 0 else "%d FAILED" % failures))
 	get_tree().quit(failures)
 

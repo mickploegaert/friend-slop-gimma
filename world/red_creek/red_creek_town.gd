@@ -56,6 +56,7 @@ func _ready() -> void:
 	_places()
 	_townsfolk()
 	_horses()
+	_bar_and_duels()
 	_navigation()
 
 
@@ -419,3 +420,80 @@ func _horses() -> void:
 		root.add_child(horse)
 		horse.global_position = h[2]
 		horse.rotation.y = h[3]
+
+
+## The saloon bar sells whiskey; Slim Calloway waits on Main Street for anyone
+## fool enough to draw against him.
+const WHISKEY_PRICE := 2
+const DUEL_WAGER := 50
+
+var duel: Duel
+
+
+func _bar_and_duels() -> void:
+	var counter := StaticBody3D.new()
+	counter.name = "BarCounter"
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(3.4, 1.1, 0.5)
+	cs.shape = box
+	cs.position.y = 0.55
+	counter.add_child(cs)
+	var it := CallbackInteractable.new()
+	it.name = "Interactable"
+	it.prompt = tr("Whiskey ($%d)") % WHISKEY_PRICE
+	it.action = func(i: Interactor) -> void: buy_whiskey(i)
+	counter.add_child(it)
+	get_node("Saloon/Interior").add_child(counter)
+	counter.position = Vector3(-5.0, 0.17, -2.6)
+	counter.rotation.y = PI / 2
+	duel = Duel.new()
+	duel.name = "Duel"
+	add_child(duel)
+	var slim := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
+	slim.profile = load("res://data/npcs/criminal.tres")
+	slim.npc_name = "Slim Calloway"
+	slim.npc_id = "slim_calloway"
+	slim.stay_home = true
+	slim.lines = PackedStringArray([tr("Fastest hand in the Territory. Care to find out?")])
+	get_node("Townsfolk").add_child(slim)
+	slim.global_position = Vector3(-4.0, 0.1, 4.5)
+	for c in slim.get_children():  # his only interaction is the challenge
+		if c is Interactable:
+			slim.remove_child(c)
+			c.queue_free()
+	var challenge := CallbackInteractable.new()
+	challenge.name = "Challenge"
+	challenge.prompt = tr("Challenge Slim Calloway to a duel ($%d)") % DUEL_WAGER
+	challenge.action = func(i: Interactor) -> void: start_duel(i.get_player(), slim)
+	slim.add_child(challenge)
+
+
+func buy_whiskey(interactor: Interactor = null) -> bool:
+	var player := Players.local()
+	if Economy.spend(WHISKEY_PRICE, "Whiskey", "saloon") != Economy.Result.OK:
+		if interactor:
+			interactor.notify(tr("Kitty: 'Money first, cowboy.'"))
+		return false
+	player.drink()
+	Sfx.play("coin", 0.1)
+	if interactor:
+		interactor.notify(tr("The whiskey burns all the way down.") if player.drunk < 0.6 else tr("The floor is moving. Probably fine."))
+	return true
+
+
+## Walks both to their marks 12 m apart in the street and starts the count.
+func start_duel(player: Node3D, opponent: Node3D) -> bool:
+	if player == null or duel.phase in [Duel.Phase.STEADY, Duel.Phase.DRAW]:
+		return false
+	if not Economy.can_afford(DUEL_WAGER):
+		Notify.push(tr("Not enough money"), tr("The wager is $%d.") % DUEL_WAGER, Notify.BAD)
+		return false
+	opponent.set_behavior("scripted")
+	opponent.global_position = Vector3(6.0, 0.1, 0.0)
+	opponent.rotation.y = -PI / 2  # NPCs face +z; turn to face west
+	player.global_position = Vector3(-6.0, 0.1, 0.0)
+	player.rotation.y = -PI / 2  # look east at him
+	player.pitch = 0.0
+	player.reset_physics_interpolation()
+	return duel.start(opponent, DUEL_WAGER)

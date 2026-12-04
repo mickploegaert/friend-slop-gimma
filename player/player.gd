@@ -71,6 +71,8 @@ signal respawned(fee: int)
 
 ## True while RMB is held in third person: the avatar faces the crosshair.
 var aiming := false
+## 0 sober .. 1 blind drunk: the view sways and aim spreads (saloon whiskey). Wears off.
+var drunk := 0.0
 ## The Horse being ridden (it moves us; see Horse), or null on foot.
 var mount: Node3D = null
 ## Distance along the view line from the camera to the head plane (0 in first person).
@@ -141,7 +143,15 @@ func _physics_process(delta: float) -> void:
 			health.take_damage(roundi((-fall_speed - safe_fall_speed) * fall_damage_per_speed), {"cause": "fall"})
 
 
+## A shot of whiskey: a little health back, a little less steady.
+func drink(strength := 0.25, heal := 10) -> void:
+	drunk = minf(1.0, drunk + strength)
+	if heal > 0 and not dead:
+		health.heal(heal)
+
+
 func _process(delta: float) -> void:
+	drunk = maxf(0.0, drunk - delta * 0.012)  # sober in about a minute and a half
 	aiming = third_person and controls_enabled and input.held("secondary_action")
 	_recover_recoil(delta)
 	_update_camera(delta)
@@ -314,6 +324,8 @@ func _update_camera(delta: float) -> void:
 	var sh := trauma * trauma * camera_shake_scale
 	var now := Time.get_ticks_msec() / 1000.0
 	var shake_rot := Vector3(sin(now * 47.0) * 0.035, sin(now * 39.0 + 1.3) * 0.035, sin(now * 31.0 + 2.1) * 0.05) * sh
+	if drunk > 0.0:  # the world won't hold still
+		shake_rot += Vector3(sin(now * 0.9) * 0.03, sin(now * 0.6 + 1.0) * 0.05, sin(now * 0.75) * 0.08) * drunk
 	var view_basis := Basis.from_euler(Vector3(pitch + shake_rot.x, rotation.y + shake_rot.y, _tilt + _death_roll + shake_rot.z))
 	var eye := head.get_global_transform_interpolated().origin
 	var cam_pos := eye + view_basis * _bob_offset + Vector3(0.0, _land_offset, 0.0)
