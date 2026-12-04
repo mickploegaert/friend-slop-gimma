@@ -156,7 +156,7 @@ func _ready() -> void:
 	check("menu closed", GameManager.current_menu == null)
 
 	# Bounty: alive
-	check("posters loaded", Bounties.posters.size() == 5)
+	check("posters loaded", Bounties.posters.size() == 6)
 	check("accept card shark", Bounties.accept("card_shark") and Bounties.target != null)
 	await secs(0.3)
 	var t: Node3D = Bounties.target
@@ -387,10 +387,60 @@ func _ready() -> void:
 	check("railroad pays for stopping them", Economy.cash == cash_r + town.ROBBERY_REWARD)
 	check("railroad standing", Factions.standing(Factions.RAILROAD) >= 4)
 	Bounties.honor = -3
-	check("dishonour leads to the badlands", Factions.ending() == "badlands")
+	check("dishonour leads to the outlaw ending", Factions.ending() == "outlaw")
 	Bounties.honor = 2
-	Factions.change(Factions.RAILROAD, 50)
-	check("railroad loyalty leads to the baron ending", Factions.ending() == "baron")
+	Story.set_flag("side", 3)
+	check("playing both sides leads to free agents", Factions.ending() == "free")
+	Story.set_flag("side", 0)
+
+	# Story (GDD §3): the named cast, five acts, four endings
+	Story.reset()
+	if Bounties.active:
+		Bounties.abandon()
+	var done_before: Dictionary = Bounties.completed.duplicate()
+	Bounties.completed.clear()
+	var cast_ids := ["marshal_elias_ward", "mara_bell", "evelyn_ward", "the_broker", "jonah_pike"]
+	check("the named cast is in town", cast_ids.all(func(id: String) -> bool: return town.get_node_or_null("Townsfolk/" + id) != null))
+	check("act I: Nobody - no Crow poster yet", Story.act() == 1 and not Bounties.available().any(func(b: BountyData) -> bool: return b.id == "silas_crow")
+		and not Bounties.accept("silas_crow"))
+	var mara: Node3D = town.get_node("Townsfolk/mara_bell")
+	check("Mara has nothing until you've brought one in", Story.beat_for("mara_bell") == "")
+	Bounties.completed["story_test_a"] = "alive"
+	check("then she wants a word", Story.beat_for("mara_bell") == "posters" and Story.talk_prompt(mara).ends_with("(!)"))
+	var sdlg: Node = get_tree().get_first_node_in_group("choice_dialog")
+	check("talking to her opens the scene", Story.on_talk(mara) and sdlg.visible)
+	sdlg.choose(0)
+	check("act II: The Trail", Story.act() == 2 and Story.flag("clue_posters") == 1)
+	Economy.earn(100, "test")
+	var sc0: int = Economy.cash
+	check("walking away from the Broker changes nothing", not Story.answer("ledger", 2) and not Story.done("ledger"))
+	check("pay the Broker for the ledger", Story.answer("ledger", 0) and Economy.cash == sc0 - Story.BROKER_FEE)
+	check("act II isn't over without Pike", Story.act() == 2 and Story.beat_for("jonah_pike") == "")
+	Bounties.completed["story_test_b"] = "alive"
+	check("Jonah Pike's offer: partners", Story.beat_for("jonah_pike") == "pike" and Story.answer("pike", 0))
+	check("act III: No Clean Hands", Story.act() == 3 and Story.beat_for("marshal_elias_ward") == "ward" and Story.beat_for("mara_bell") == "")
+	check("side with Ward", Story.answer("ward", 0))
+	check("then Crow's letter, kept", Story.beat_for("mara_bell") == "crow_letter" and Story.answer("crow_letter", 2) and Story.flag("side") == 3)
+	check("act IV: The Red Creek Job", Story.act() == 4 and Story.beat_for("evelyn_ward") == "job")
+	check("the journal says where to go", "station" in Story.objective())
+	var sc1: int = Economy.cash
+	check("guard the train and sell the schedule", Story.answer("job", 2) and Economy.cash == sc1 + Story.JOB_PAY + Story.CUT / 2)
+	check("act V: Wanted - Crow's poster is up", Story.act() == 5 and Bounties.available().any(func(b: BountyData) -> bool: return b.id == "silas_crow"))
+	check("no last choice yet: both sides played reads as free agents", Factions.ending() == "free")
+	Bounties.travel_chance = 0.0
+	check("partner Pike gives the lead", Bounties.accept("silas_crow") and Bounties.lead != Vector3.INF)
+	var crow: Node3D = Bounties.target
+	Bounties.surrender()
+	check("Crow gives up", crow.get_meta("surrendered", false))
+	Bounties._capture_pressed()
+	check("the last choice", sdlg.visible)
+	var sc2: int = Economy.cash
+	sdlg.choose(3)
+	check("DOUBLE-CROSS: take the gold", Factions.ending() == "double_cross" and Bounties.completed.get("silas_crow") == "double_crossed"
+		and Bounties.active == null and Economy.cash == sc2 + Story.CROW_GOLD)
+	check("all four endings exist", ["law", "outlaw", "free", "double_cross"].all(func(k: String) -> bool: return Factions.ENDINGS.has(k)))
+	Story.reset()
+	Bounties.completed = done_before
 
 	# Betting on a street duel (GDD §7 live bets)
 	WorldEvents.reset()

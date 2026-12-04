@@ -49,7 +49,7 @@ func _ready() -> void:
 	shop_ui.close()
 
 	await aim(Vector3(3.2, 0.1, -6.6), Vector3(3.2, 1.4, -8.6))
-	check("NPC recognised", interactor.target is NpcTalk and prompt() == "Praten met Gerrit uit Zwolle (toerist)", prompt())
+	check("NPC recognised", interactor.target is NpcTalk and prompt() == "Talk to Gerrit uit Zwolle (toerist)", prompt())
 	await press_e()
 	var first := last_message()
 	await press_e()

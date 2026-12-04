@@ -196,13 +196,13 @@ func find(id: String) -> BountyData:
 
 
 func available() -> Array[BountyData]:
-	return posters.filter(func(b: BountyData) -> bool: return not completed.has(b.id) and b != active)
+	return posters.filter(func(b: BountyData) -> bool: return not completed.has(b.id) and b != active and b.story_act <= Story.act())
 
 
 ## Takes a poster and puts the outlaw at a camp. Returns false if busy.
 func accept(id: String) -> bool:
 	var b := find(id)
-	if b == null or active != null or completed.has(id):
+	if b == null or active != null or completed.has(id) or b.story_act > Story.act():
 		return false
 	var camp := _camp(b)
 	if camp == null:
@@ -215,6 +215,9 @@ func accept(id: String) -> bool:
 	for i in range(1, mini(b.danger, 4)):
 		gang.append(_spawn_outlaw(camp, b, tr("%s's gang") % b.target_name, i, false))
 	_lay_clues(target.home)
+	if Story.flag("pike") == 1:  # your partner Jonah Pike already knows where they hole up
+		set_lead(target.home, 12.0)
+		Notify.push(tr("Jonah Pike"), tr("\"Your man's at %s. Don't forget my half.\"") % destination(), Notify.INFO)
 	if randf() < travel_chance and _send_on_the_trail(target, camp):
 		Notify.push(tr("Bounty accepted"), tr("%s - riding out to %s right now. Catch them on the trail!") % [b.target_name, destination()], Notify.INFO)
 	else:
@@ -265,6 +268,9 @@ func hogtie() -> bool:
 
 ## E on a surrendered target: hogtie, or - if they're the bribing kind - choose.
 func _capture_pressed() -> void:
+	if active and active.id == "silas_crow":  # the end of the story: what do you do with him?
+		Story.crow_choice()
+		return
 	if active == null or active.bribe <= 0:
 		hogtie()
 		return
@@ -300,6 +306,18 @@ func take_bribe() -> int:
 	Notify.push(tr("You let %s ride") % b.target_name, tr("$%d richer. The law won't forget.") % paid, Notify.BAD)
 	changed.emit()
 	return paid
+
+
+## Story endings that don't hand the target in (Story.final_choice): the poster
+## counts as done with `result`, the outlaw rides off.
+func release_target(result: String, text: String) -> void:
+	if active == null:
+		return
+	var b := active
+	completed[b.id] = result
+	_clear()
+	Notify.push(b.target_name, text, Notify.GOLD)
+	changed.emit()
 
 
 ## The finale: every poster done. Shows the ending your choices earned.

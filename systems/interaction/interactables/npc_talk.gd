@@ -13,9 +13,12 @@ func get_prompt() -> String:
 	var mission := Missions.talk_prompt(npc)
 	if mission != "":
 		return mission
+	var story: String = Story.talk_prompt(npc)
+	if story != "":
+		return story
 	if npc.has_meta("event"):
-		return "Praten met %s (!)" % npc_name
-	return "Praten met %s" % npc_name
+		return tr("Talk to %s (!)") % npc_name
+	return tr("Talk to %s") % npc_name
 
 
 func _interact(interactor: Interactor) -> void:
@@ -23,6 +26,8 @@ func _interact(interactor: Interactor) -> void:
 	var reply := Missions.on_talk(npc)  # mission hand-ins come first
 	if reply != "":
 		interactor.notify("%s: \"%s\"" % [npc.get("npc_name") if npc.get("npc_name") else npc_name, reply])
+		return
+	if Story.on_talk(npc):  # a story beat: the named cast
 		return
 	if npc.has_meta("event"):
 		npc.get_meta("event").on_talk(npc)

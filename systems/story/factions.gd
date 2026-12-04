@@ -5,16 +5,18 @@ extends RefCounted
 ##   law       the sheriff and the county: up for outlaws brought in alive
 ##   outlaws   the gangs: up when you kill instead of capture, or bring dead
 ##   railroad  the Union line: up for stopping train robberies
-## ending() picks one of the three endings from honour and standing.
+## ending() is the GDD's four endings: the one Story's last choice picked, or
+## (if Silas Crow died before anyone could choose) the one your record earned.
 
 const LAW := "faction_law"
 const OUTLAWS := "faction_outlaws"
 const RAILROAD := "faction_railroad"
 
 const ENDINGS := {
-	"marshal": ["Marshal of Red Creek", "The county pins a marshal's star on you. Red Creek sleeps easy, and every outlaw in the Territory knows your name."],
-	"baron": ["The Railroad's Gun", "The Union line pays better than any county. You ride the rails as their private law - rich, feared and never quite free."],
-	"badlands": ["King of the Badlands", "The gangs stop running from you and start working for you. Red Creek locks its doors when your horse comes into view."],
+	"law": ["LAW - Marshal of Red Creek", "The county pins a star on you. Red Creek gets courts, a bank inspector and paved boardwalks - and you become part of the order you were hired to protect."],
+	"outlaw": ["OUTLAW - Kings of the Badlands", "The gangs stop running from you and start working for you. Red Creek locks its doors when your horses come into view. You are the new power on the frontier."],
+	"free": ["FREE AGENTS - Legends of the Territory", "You played the Marshal, the railroad and Crow against each other until the whole game broke open. Then you rode off, owing nobody. They still tell stories."],
+	"double_cross": ["DOUBLE-CROSS - The Ones Who Took It All", "You betrayed the people who paid you and kept the gold. Rich, hunted, and never again trusted by law or outlaw."],
 }
 
 
@@ -40,8 +42,11 @@ static func on_robbery_stopped() -> void:
 
 ## The ending your choices lead to.
 static func ending() -> String:
+	var chosen: String = Story.ending()
+	if chosen != "":
+		return chosen
 	if Bounties.honor < 0 or standing(OUTLAWS) > standing(LAW):
-		return "badlands"
-	if standing(RAILROAD) > standing(LAW):
-		return "baron"
-	return "marshal"
+		return "outlaw"
+	if Story.flag("side") == 3 or Story.flag("job") == 3:
+		return "free"
+	return "law"

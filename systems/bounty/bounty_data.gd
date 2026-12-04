@@ -21,6 +21,7 @@ extends Resource
 ## easy); smart = slips off to another hideout once the gang starts falling;
 ## aggressive = calls you out to a quick-draw duel. Corrupt = `bribe` > 0.
 @export_enum("steady", "scared", "smart", "aggressive") var temper := "steady"
+@export_range(0, 5) var story_act := 0  ## the poster only goes up in this act of the story (0 = from the start)
 @export var bribe := 0  ## a corrupt target offers this to be let go once they surrender (0 = never)
 
 

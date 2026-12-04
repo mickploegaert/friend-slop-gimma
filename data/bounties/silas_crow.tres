@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BountyData" format=3]
+
+[ext_resource type="Script" path="res://systems/bounty/bounty_data.gd" id="1_bounty"]
+
+[resource]
+script = ExtResource("1_bounty")
+id = "silas_crow"
+target_name = "Silas Crow"
+crime = "The biggest name in the Territory: train robbery, three marshals made fools of, and a crow stamped on every poster."
+reward = 1500
+dead_percent = 60
+danger = 5
+health = 260
+hint = "waiting in Blackstone Canyon. He knows you're coming."
+hideout = "BlackstoneCanyon"
+taunts = PackedStringArray("You took your time, hunter.", "Ward sent you? Then Ward's a fool.")
+surrender_lines = PackedStringArray("Alright. You're faster. Now let's talk like grown men.")
+fame = 60
+temper = "aggressive"
+story_act = 5

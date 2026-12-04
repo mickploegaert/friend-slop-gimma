@@ -726,6 +726,20 @@ func _townsfolk() -> void:
 		npc.global_position = in_building(t[2], t[3]) if t[2] != "" else t[3]
 		if t[2] != "":
 			npc.global_rotation.y = (get_node(t[2]) as Node3D).global_rotation.y + PI  # face the door
+	for id in Story.CAST:  # the story's named people (GDD §3.2): they keep to their spot
+		var c: Array = Story.CAST[id]
+		var npc := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
+		npc.profile = WesternBarks.profile(c[1])
+		npc.npc_name = c[0]
+		npc.npc_id = id
+		npc.name = id
+		npc.lines = PackedStringArray(c[4].map(func(l: String) -> String: return tr(l)))
+		npc.stay_home = true
+		npc.add_to_group("story_cast")
+		root.add_child(npc)
+		npc.global_position = in_building(c[2], c[3]) if c[2] != "" else c[3]
+		if c[2] != "":
+			npc.global_rotation.y = (get_node(c[2]) as Node3D).global_rotation.y + PI
 
 
 func _navigation() -> void:

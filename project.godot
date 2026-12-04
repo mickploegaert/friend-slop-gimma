@@ -30,6 +30,7 @@ Missions="*res://systems/missions/missions.gd"
 WorldEvents="*res://systems/events/world_events.gd"
 AudioDirector="*res://systems/audio/audio_director.gd"
 Bounties="*res://systems/bounty/bounties.gd"
+Story="*res://systems/story/story.gd"
 Coop="*res://systems/net/coop.gd"
 
 [display]

@@ -85,6 +85,11 @@ func _refresh_missions() -> void:
 		func(id: String) -> bool: return not id in active and not id in available and not id in done)
 	if selected == "" or Missions.get_data(selected) == null:
 		selected = active[0] if not active.is_empty() else (available[0] if not available.is_empty() else "")
+	if NpcModel.western:  # the story so far (Story autoload): act and what's next
+		_list.add_child(label(tr("STORY - ACT %d: %s") % [Story.act(), Story.act_name()], 14, &"MutedLabel"))
+		var next := label(Story.objective(), 14)
+		next.autowrap_mode = TextServer.AUTOWRAP_WORD
+		_list.add_child(next)
 	_section(tr("ACTIVE (%d/%d)") % [active.size(), Missions.MAX_ACTIVE], active, tr("No active missions."))
 	_section(tr("AVAILABLE"), available, tr("Nothing available. Build up your reputation and contacts."))
 	_section(tr("LOCKED"), locked.slice(0, 6), "")
