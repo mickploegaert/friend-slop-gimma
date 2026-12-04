@@ -14,7 +14,9 @@ extends Node
 ## too, and vanish there when the host removes them. A bounty the host claims
 ## pays every rider the same reward (the posse splits nothing: each gets it).
 ## A partner on horseback rides the same-named horse on every machine.
-## Not shared yet: the bounty board itself (only the host takes posters), revive.
+## The bounty board is the host's: a client taking, collecting or dropping a
+## poster asks the host, and every board shows the host's posters.
+## Not shared yet: reviving a downed partner.
 ##
 ## Every peer gets a Player body named "Player_<peer id>". Only the owner's
 ## PlayerInput.is_local is true, so the other bodies ignore this machine's keys.
@@ -40,6 +42,7 @@ var _spawned := {}  ## client: npc id -> NPC we built because the host has it
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # keep talking to the others while a menu is open
 	Bounties.claimed.connect(_on_bounty_claimed)
+	Bounties.changed.connect(_on_bounties_changed)
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--host":
 			host.call_deferred()
@@ -146,6 +149,8 @@ func _on_connected() -> void:
 func _on_peer_connected(id: int) -> void:
 	_announced.clear()  # the newcomer needs to hear about every spawned NPC
 	_spawn_remote(id)
+	if multiplayer.is_server():
+		_on_bounties_changed()
 	joined.emit(id)
 	Notify.push(tr("Co-op"), tr("A partner rode into town."))
 
@@ -272,6 +277,37 @@ func _spawn_npc(npc_id: String, display: String, kind: String, max_health: int, 
 	npc.health.max_health = max_health
 	npc.health.revive()
 	_spawned[npc_id] = npc
+
+
+## Board buttons call this: on a client the host does it, everywhere else we do.
+func bounty_action(action: String, id := "") -> void:
+	if is_client():
+		_bounty_request.rpc_id(1, action, id)
+		return
+	match action:
+		"accept": Bounties.accept(id)
+		"claim": Bounties.claim()
+		"abandon": Bounties.abandon()
+
+
+@rpc("any_peer", "reliable")
+func _bounty_request(action: String, id: String) -> void:
+	if multiplayer.is_server() and action in ["accept", "claim", "abandon"]:
+		bounty_action(action, id)
+
+
+## Host: tell everyone which poster is out and what's done.
+func _on_bounties_changed() -> void:
+	if is_online() and multiplayer.is_server():
+		_bounty_state.rpc(Bounties.active.id if Bounties.active else "", Bounties.status, Bounties.completed)
+
+
+@rpc("authority", "reliable")
+func _bounty_state(active_id: String, status: String, completed: Dictionary) -> void:
+	Bounties.active = Bounties.find(active_id) if active_id != "" else null
+	Bounties.status = status
+	Bounties.completed = completed
+	Bounties.changed.emit()
 
 
 ## Host: a bounty came in. Every rider in the posse gets the reward too.

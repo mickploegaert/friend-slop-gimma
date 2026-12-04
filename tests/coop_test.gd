@@ -84,6 +84,11 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 	check("Biscuit is where the partner rides it", biscuit.global_position.distance_to(Vector3(20, 0.05, 2)) < 1.0,
 		str(biscuit.global_position))
 	check("partner's cowboy sits on the horse", partner.get("mount") == biscuit)
+	# The client takes a poster at its own board: the host's game makes it happen.
+	await _wait_until(func() -> bool: return Bounties.active != null, 15.0)
+	check("client's poster taken on the host", Bounties.active != null and Bounties.active.id == "snake_oil")
+	await _wait_until(func() -> bool: return Bounties.active == null, 10.0)
+	check("client's drop handled by the host", Bounties.active == null)
 	await get_tree().create_timer(2.0).timeout
 
 
@@ -134,6 +139,14 @@ func _client(main: Node, me: CharacterBody3D) -> void:
 	biscuit.global_position = Vector3(20, 0.05, 2)
 	biscuit.reset_physics_interpolation()
 	await get_tree().create_timer(4.0).timeout
+	Coop.bounty_action("accept", "snake_oil")
+	await _wait_until(func() -> bool: return Bounties.active != null, 10.0)
+	check("our board shows the poster we took", Bounties.active != null and Bounties.active.id == "snake_oil")
+	check("the card shark shows as done here too", Bounties.completed.has("card_shark"))
+	Coop.bounty_action("abandon")
+	await _wait_until(func() -> bool: return Bounties.active == null, 10.0)
+	check("dropped on our board too", Bounties.active == null)
+	await get_tree().create_timer(1.0).timeout
 
 
 func _wait_until(cond: Callable, timeout: float) -> void:

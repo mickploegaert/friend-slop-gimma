@@ -68,11 +68,11 @@ func open() -> void:
 		box.add_child(cur)
 		if Bounties.status in ["captured", "killed"]:
 			_button(box, tr("Collect $%d") % (b.alive_reward() if Bounties.status == "captured" else b.dead_reward()), func() -> void:
-				Bounties.claim()
+				Coop.bounty_action("claim")
 				close())
 		else:
 			_button(box, tr("Drop this bounty"), func() -> void:
-				Bounties.abandon()
+				Coop.bounty_action("abandon")
 				close())
 	else:
 		for b in Bounties.available():
@@ -82,7 +82,7 @@ func open() -> void:
 			l.text = "%s  %s   $%d alive / $%d dead\n   %s" % ["★".repeat(b.danger), b.target_name, b.alive_reward(), b.dead_reward(), b.crime]
 			row.add_child(l)
 			_button(row, tr("Take this bounty"), func() -> void:
-				Bounties.accept(b.id)
+				Coop.bounty_action("accept", b.id)
 				close())
 		if Bounties.all_done():
 			var end := Label.new()
