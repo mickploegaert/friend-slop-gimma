@@ -106,7 +106,7 @@ func test_bet() -> void:
 	Economy.load_data({"cash": 1000})
 	var ev = start("bet")
 	check("bet: started with an NPC", ev != null and ev.npc.has_meta("event") and ev.npc.state == "scripted")
-	check("bet: notification + tracker", notes.history.back().title == "Weddenschap!")
+	check("bet: notification + tracker", notes.history.back().title == "A Wager!")
 	ev.variant = "coin"
 	Interactable.find_on(ev.npc).interact(player.get_node("Head/Camera3D/Interactor"))
 	check("bet: talking opens the choice", dialog.visible)

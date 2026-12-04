@@ -3,7 +3,8 @@ extends WorldEvent
 ## Catch them (get close or knock them out) before they get away.
 
 const R := NpcProfile.Role
-const LOOT := ["camera", "handtas", "zonnebril", "selfiestick", "souvenirhoed"]
+const ISLAND_LOOT := ["camera", "handbag", "sunglasses", "selfie stick", "souvenir hat"]
+const WESTERN_LOOT := ["pocket watch", "purse", "saddlebag", "Sunday hat", "silver locket"]
 
 var thief: Node3D
 var victim: Node3D
@@ -25,19 +26,19 @@ func start() -> bool:
 	var pocket := mini(rng.randi_range(3, 15) * 10, Economy.cash)
 	if pocket >= 20 and rng.randf() < 0.55:
 		stolen = pocket
-		Economy.spend(stolen, "Zakkenroller!", "event_chase")
-		title = "Zakkenroller!"
-		description = "%s heeft %s uit je zak gerold! Achterna!" % [thief.npc_name, money(stolen)]
-		thief.say(pick(["Gracias, gringo!", "Lekker zakgeld!", "Hehehe!"]), Color(1, 0.5, 0.4), true)
+		Economy.spend(stolen, "Pickpocket!", "event_chase")
+		title = tr("Pickpocket!")
+		description = tr("%s lifted %s from your pocket! After 'em!") % [thief.npc_name, money(stolen)]
+		thief.say(tr(pick(["Much obliged, stranger!", "Easy money!", "Hehehe!"])), Color(1, 0.5, 0.4), true)
 	else:
 		victim = director.pick_npc([R.TOURIST, R.RESIDENT], 0.0, 40.0, Vector3.INF, [thief])
-		loot = pick(LOOT)
+		loot = tr(pick(WESTERN_LOOT if western() else ISLAND_LOOT))
 		reward = rng.randi_range(6, 20) * 10
-		title = "Houd de dief!"
-		var who: String = victim.npc_name if victim else "Een toerist"
-		description = "%s's %s is gestolen door %s! Beloning: %s." % [who, loot, thief.npc_name, money(reward)]
+		title = tr("Stop, thief!")
+		var who: String = victim.npc_name if victim else tr("A visitor")
+		description = tr("%s's %s was stolen by %s! Reward: %s.") % [who, loot, thief.npc_name, money(reward)]
 		if victim:
-			victim.say("¡LADRÓN! Mijn %s!" % loot, Color(1, 0.5, 0.4), true)
+			victim.say(tr("THIEF! My %s!") % loot, Color(1, 0.5, 0.4), true)
 	run_from_player(thief)
 	NpcDirector.npc_knocked_out.connect(_on_knockout)
 	return true
@@ -53,15 +54,15 @@ func tick(_dt: float) -> void:
 
 
 func _caught() -> void:
-	thief.say(pick(["Oké! Oké! Neem maar!", "Au! Ik deed het voor mijn moeder!"]), Color(1, 0.7, 0.4), true)
+	thief.say(tr(pick(["Okay! Okay! Take it!", "Ow! I did it for my ma!"])), Color(1, 0.7, 0.4), true)
 	Progression.add_reputation(3)
 	if stolen > 0:
 		var bonus := 10 + rng.randi_range(0, 3) * 10
-		Economy.earn(stolen + bonus, "Teruggepakt (+ wat extra)", "event_chase")
-		finish("caught", "Gepakt! Je krijgt je %s terug, plus %s 'excuses'." % [money(stolen), money(bonus)], Notify.GOOD)
+		Economy.earn(stolen + bonus, "Got it back (+ a little extra)", "event_chase")
+		finish("caught", tr("Caught 'em! You get your %s back, plus %s in 'apologies'.") % [money(stolen), money(bonus)], Notify.GOOD)
 	else:
-		Economy.earn(reward, "Beloning voor de %s" % loot, "event_chase")
-		finish("caught", "Gepakt! De %s is terug. Beloning: %s." % [loot, money(reward)], Notify.GOOD)
+		Economy.earn(reward, "Reward for the %s" % loot, "event_chase")
+		finish("caught", tr("Caught 'em! The %s is back. Reward: %s.") % [loot, money(reward)], Notify.GOOD)
 
 
 func _on_knockout(n: Node3D, by: Node3D) -> void:
@@ -70,7 +71,7 @@ func _on_knockout(n: Node3D, by: Node3D) -> void:
 
 
 func timeout() -> void:
-	finish("escaped", "%s is ontsnapt." % thief.npc_name, Notify.BAD)
+	finish("escaped", tr("%s got away.") % thief.npc_name, Notify.BAD)
 
 
 func _cleanup() -> void:
@@ -78,4 +79,4 @@ func _cleanup() -> void:
 
 
 func status() -> String:
-	return "Pak %s: %d m" % [thief.npc_name, int(player().global_position.distance_to(thief.global_position))]
+	return tr("Catch %s: %d m") % [thief.npc_name, int(player().global_position.distance_to(thief.global_position))]

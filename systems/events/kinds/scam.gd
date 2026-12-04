@@ -4,9 +4,10 @@ extends WorldEvent
 
 const R := NpcProfile.Role
 const PITCHES := [
-	{"id": "ticket", "text": "\"Ik heb een winnend lot, maar mijn boot vertrekt NU. %s en hij is van jou. Hij is %s waard!\"", "worth": 3.0},
-	{"id": "watch", "text": "\"Echte Rolex. Ro-lex. Met een streepje. Voor jou maar %s. In de winkel %s!\"", "worth": 2.5},
-	{"id": "map", "text": "\"Een schatkaart van de piraten van San Cordoba. %s. De schat is %s waard. Minstens.\"", "worth": 5.0},
+	{"id": "ticket", "text": "\"I got a winning ticket, but my stage leaves NOW. %s and it's yours. It's worth %s!\"", "worth": 3.0},
+	{"id": "watch", "text": "\"Genuine railroad-grade gold watch. Genuine. For you, just %s. Back East it's %s!\"", "worth": 2.5},
+	{"id": "map", "text": "\"A map to the Lost Dutchman's silver. %s. The silver's worth %s. At least.\"", "worth": 5.0},
+	{"id": "claim", "text": "\"Deed to a gold claim up in the hills. Gotta sell quick, family trouble. %s. It'll pay out %s.\"", "worth": 4.0},
 ]
 
 var npc: Node3D
@@ -27,8 +28,8 @@ func start() -> bool:
 	price = mini(rng.randi_range(3, 15) * 10, Economy.cash)
 	honest = rng.randf() < 0.25
 	claim(npc)
-	title = "Een buitenkansje?"
-	description = "%s heeft een aanbod dat te mooi lijkt om waar te zijn." % npc.npc_name
+	title = tr("A Golden Opportunity?")
+	description = tr("%s has an offer that sounds too good to be true.") % npc.npc_name
 	time_left = 45.0
 	NpcDirector.npc_knocked_out.connect(_on_knockout)
 	return true
@@ -47,44 +48,44 @@ func tick(_dt: float) -> void:
 		finish("cancelled")
 	elif approach(npc) and not _said:
 		_said = true
-		npc.say("Psst! Vriend! Heb je even?", Color(1, 0.85, 0.5), true)
+		npc.say(tr("Psst! Friend! Got a minute?"), Color(1, 0.85, 0.5), true)
 
 
 func on_talk(n: Node3D) -> void:
 	if fleeing or n != npc:
 		return
-	ask(pitch.text % [money(price), money(int(price * pitch.worth))], ["Kopen (%s)" % money(price), "Nee"], _answer)
+	ask(tr(pitch.text) % [money(price), money(int(price * pitch.worth))], [tr("Buy (%s)") % money(price), tr("No")], _answer)
 
 
 func _answer(choice: int) -> void:
 	if choice != 0:
 		Progression.add_reputation(1 if not honest else 0)
-		npc.say("Jouw verlies!" if honest else "Tsk. Slimme toerist.", Color(0.85, 0.85, 0.85), true)
-		finish("declined", "Je liep weg." + ("" if honest else " Goed gezien: het was oplichterij."))
+		npc.say(tr("Your loss!") if honest else tr("Tsk. Sharp one, ain't ya."), Color(0.85, 0.85, 0.85), true)
+		finish("declined", tr("You walked away.") + ("" if honest else " " + tr("Good call: it was a swindle.")))
 		return
-	if Economy.spend(price, "Aankoop van %s" % npc.npc_name, "event_scam") != Economy.Result.OK:
-		Notify.push(title, "Niet genoeg geld.", Notify.BAD)
+	if Economy.spend(price, "Bought from %s" % npc.npc_name, "event_scam") != Economy.Result.OK:
+		Notify.push(title, tr("Not enough money."), Notify.BAD)
 		return
 	if honest:
 		var win := int(price * pitch.worth)
-		Economy.earn(win, "Het was echt!", "event_scam")
-		finish("lucky", "Ongelofelijk: het was echt! Je verdient %s." % money(win), Notify.GOOD)
+		Economy.earn(win, "It was real!", "event_scam")
+		finish("lucky", tr("Unbelievable: it was real! You make %s.") % money(win), Notify.GOOD)
 		return
 	fleeing = true
 	npc.speed_mult = 1.5
 	time_left = 35.0
-	title = "Opgelicht!"
-	description = "%s gaat ervandoor met je %s! Pak hem!" % [npc.npc_name, money(price)]
+	title = tr("Swindled!")
+	description = tr("%s is running off with your %s! Get after 'em!") % [npc.npc_name, money(price)]
 	Notify.push(title, description, Notify.BAD)
-	npc.say(pick(["Hasta luego, sucker!", "Bedankt voor je donatie!", "Nooit meer terugkomen? Prima!"]), Color(1, 0.5, 0.4), true)
+	npc.say(tr(pick(["So long, sucker!", "Much obliged for the donation!", "Pleasure doin' business!"])), Color(1, 0.5, 0.4), true)
 	run_from_player(npc)
 
 
 func _caught() -> void:
-	Economy.earn(price, "Geld terug van %s" % npc.npc_name, "event_scam")
+	Economy.earn(price, "Money back from %s" % npc.npc_name, "event_scam")
 	Progression.add_reputation(3)
-	npc.say("Au! Oké oké, hier!", Color(1, 0.7, 0.4), true)
-	finish("caught", "Gepakt! Je krijgt je %s terug." % money(price), Notify.GOOD)
+	npc.say(tr("Ow! Okay, okay, here!"), Color(1, 0.7, 0.4), true)
+	finish("caught", tr("Caught 'em! You get your %s back.") % money(price), Notify.GOOD)
 
 
 func _on_knockout(n: Node3D, by: Node3D) -> void:
@@ -94,7 +95,7 @@ func _on_knockout(n: Node3D, by: Node3D) -> void:
 
 func timeout() -> void:
 	if fleeing:
-		finish("escaped", "%s is ontsnapt met je %s." % [npc.npc_name, money(price)], Notify.BAD)
+		finish("escaped", tr("%s got away with your %s.") % [npc.npc_name, money(price)], Notify.BAD)
 	else:
 		finish("ignored")
 
@@ -105,5 +106,5 @@ func _cleanup() -> void:
 
 func status() -> String:
 	if fleeing:
-		return "Pak %s: %d m" % [npc.npc_name, int(player().global_position.distance_to(npc.global_position))]
-	return "Praat met %s" % npc.npc_name
+		return tr("Catch %s: %d m") % [npc.npc_name, int(player().global_position.distance_to(npc.global_position))]
+	return tr("Talk to %s") % npc.npc_name

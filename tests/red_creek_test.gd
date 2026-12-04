@@ -63,6 +63,13 @@ func _ready() -> void:
 		played += 1
 	check("AI-only game finishes", full.winner >= 0, "%d moves" % played)
 
+	# Random events speak frontier English here
+	var deal: WorldEvent = WorldEvents.KINDS["deal"].new()
+	deal.director = WorldEvents
+	check("events know they're in the West", deal.western())
+	var wager: WorldEvent = WorldEvents.KINDS["bet"].new()
+	wager.place_tag = "pier"
+	check("race places have Western names", wager.place_name() == "the creek ford" and wager.places().has("casino_entrance"))
 	# Abe sells frontier goods, not the island's
 	var store_ids := []
 	for n in get_tree().get_nodes_in_group("npcs"):

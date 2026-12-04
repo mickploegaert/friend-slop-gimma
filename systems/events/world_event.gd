@@ -107,6 +107,11 @@ func run_from_player(npc: Node3D) -> void:
 	npc.move_to(npc.closest_walkable(npc.global_position + away * 14.0), true)
 
 
+## True in the Western town (Red Creek), false on the old island (Palm Bay).
+func western() -> bool:
+	return NpcModel.western
+
+
 func pick(pool: Array):
 	return pool[rng.randi() % pool.size()]
 

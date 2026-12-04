@@ -3,8 +3,8 @@ extends WorldEvent
 ## victim rewards you; or let the police sort it out; or watch.
 
 const R := NpcProfile.Role
-const INSULTS := ["Jij hebt mijn parkeerplek gestolen!", "Je moeder verkoopt nep-kokosnoten!", "Dat was MIJN ligbed!",
-	"Je bent een toerist in je eigen land!", "Mijn haan kraait beter dan jij praat!", "Je hebt mijn empanada aangeraakt!"]
+const INSULTS := ["You took my spot at the hitching post!", "Your ma waters down her whiskey!", "That was MY chair on the porch!",
+	"You couldn't hit a barn from inside it!", "My mule talks more sense than you!", "You touched my hat!"]
 
 var aggressor: Node3D
 var victim: Node3D
@@ -27,8 +27,8 @@ func start() -> bool:
 	claim(aggressor)
 	claim(victim)
 	aggressor.move_to(victim.global_position)
-	title = "Ruzie!"
-	description = "%s en %s krijgen ruzie." % [aggressor.npc_name, victim.npc_name]
+	title = tr("A Brawl!")
+	description = tr("%s and %s are squaring off.") % [aggressor.npc_name, victim.npc_name]
 	time_left = 50.0
 	NpcDirector.npc_knocked_out.connect(_on_knockout)
 	return true
@@ -46,10 +46,10 @@ func tick(dt: float) -> void:
 	aggressor.face(victim, 1.0)
 	victim.face(aggressor, 1.0)
 	if int(_phase * 2.0) % 3 == 0:
-		(aggressor if rng.randf() < 0.6 else victim).say(pick(INSULTS), Color(1, 0.6, 0.4), true)
+		(aggressor if rng.randf() < 0.6 else victim).say(tr(pick(INSULTS)), Color(1, 0.6, 0.4), true)
 	if _phase > 6.0 + rng.randf() * 3.0:
 		_fighting = true
-		description = "%s valt %s aan! Grijp in?" % [aggressor.npc_name, victim.npc_name]
+		description = tr("%s goes for %s! Step in?") % [aggressor.npc_name, victim.npc_name]
 		release(victim)  # the victim's own fear takes over (flee, call for help)
 		npcs.erase(victim)
 		aggressor.combat_override = NpcProfile.Combat.MELEE
@@ -59,20 +59,20 @@ func tick(dt: float) -> void:
 func _on_knockout(npc: Node3D, by: Node3D) -> void:
 	if npc == aggressor:
 		if Players.is_player(by):
-			Economy.earn(reward, "Beloning van %s" % victim.npc_name, "event_fight")
+			Economy.earn(reward, "Reward from %s" % victim.npc_name, "event_fight")
 			Progression.add_reputation(3)
 			if not victim.is_dead():
-				victim.say("¡Gracias! Hier, voor jou.", Color(0.6, 1, 0.6), true)
-			finish("won", "%s bedankt je met %s." % [victim.npc_name, money(reward)], Notify.GOOD)
+				victim.say(tr("Thank you kindly! Here, for your trouble."), Color(0.6, 1, 0.6), true)
+			finish("won", tr("%s thanks you with %s.") % [victim.npc_name, money(reward)], Notify.GOOD)
 		else:
-			finish("resolved", "%s is uitgeschakeld." % aggressor.npc_name)
+			finish("resolved", tr("%s is out cold.") % aggressor.npc_name)
 	elif npc == victim:
-		finish("lost", "%s ligt knock-out. %s loopt fluitend weg." % [victim.npc_name, aggressor.npc_name], Notify.BAD)
+		finish("lost", tr("%s is out cold. %s walks off whistling.") % [victim.npc_name, aggressor.npc_name], Notify.BAD)
 
 
 func timeout() -> void:
-	aggressor.say("Ach... laat ook maar.", Color(0.85, 0.85, 0.85), true)
-	finish("calmed", "Ze hebben het bijgelegd. Voor nu.")
+	aggressor.say(tr("Aw... ain't worth it."), Color(0.85, 0.85, 0.85), true)
+	finish("calmed", tr("They've settled it. For now."))
 
 
 func _cleanup() -> void:
