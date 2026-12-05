@@ -162,10 +162,14 @@ func _build_lobby(col: VBoxContainer) -> void:
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 8)
 	_lobby.add_child(name_row)
-	name_row.add_child(MenuWindow.label(tr("Your name"), 16))
+	var name_label := MenuWindow.label(tr("Your name"), 16)
+	name_label.autowrap_mode = TextServer.AUTOWRAP_OFF  # (one line, beside the box)
+	name_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name_row.add_child(name_label)
 	name_edit = LineEdit.new()
 	name_edit.max_length = 18
 	name_edit.custom_minimum_size = Vector2(220, 36)
+	name_edit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	name_edit.text = Coop.rider_name
 	name_edit.text_changed.connect(func(t: String) -> void:
 		Coop.set_rider_name(t)
