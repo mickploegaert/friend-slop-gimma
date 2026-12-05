@@ -1129,7 +1129,8 @@ func _ready() -> void:
 		check("follow him: he's on his way out", lou3.global_position.distance_to(poker_table.global_position) > 4.0,
 			"%.1f m, %s, wp %d/%d %s, at %s, v %s, pose %s" % [lou3.global_position.distance_to(poker_table.global_position), lou3.state, lou3.route_index, lou3.route.size(),
 			str(lou3.route), str(lou3.global_position), str(lou3.velocity), str(lou3.get("pose"))]
-			+ " threat %s" % (str(lou3.threat.name) + " " + str(lou3.threat.global_position) if is_instance_valid(lou3.threat) else "none"))
+			+ " threat %s" % (str(lou3.threat.get("npc_name")) + " " + str(lou3.threat.get("state")) + " " + str(lou3.threat.global_position) if is_instance_valid(lou3.threat) else "none")
+			+ " hp %d/%d" % [lou3.health.health, lou3.health.max_health])
 		Bounties.abandon()
 	Bounties.completed.erase("saloon_shark")
 
