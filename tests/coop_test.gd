@@ -75,6 +75,7 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 	await get_tree().create_timer(2.0).timeout
 	Combat.hit(Bounties.target, 9999, {"source": me})
 	await get_tree().create_timer(0.5).timeout
+	check("his hat is the proof", Bounties.status == "dead" and Bounties.take_proof())
 	check("host collects", Bounties.claim() > 0)
 	var biscuit: Node3D = null
 	for h in get_tree().get_nodes_in_group("horses"):

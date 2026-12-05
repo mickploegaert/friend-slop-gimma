@@ -355,11 +355,12 @@ func bounty_action(action: String, id := "") -> void:
 		"abandon": Bounties.abandon()
 		"bribe": Bounties.take_bribe()
 		"free_hostage": Bounties.free_hostage(NpcDirector.find_npc(id))
+		"proof": Bounties.take_proof()
 
 
 @rpc("any_peer", "reliable")
 func _bounty_request(action: String, id: String) -> void:
-	if multiplayer.is_server() and action in ["accept", "claim", "abandon", "bribe", "free_hostage"]:
+	if multiplayer.is_server() and action in ["accept", "claim", "abandon", "bribe", "free_hostage", "proof"]:
 		bounty_action(action, id)
 
 

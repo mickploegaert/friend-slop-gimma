@@ -260,7 +260,12 @@ func _ready() -> void:
 	await secs(0.3)
 	Combat.hit(Bounties.target, 9999, {"source": player, "headshot": true})
 	await frames(2)
-	check("killed", Bounties.status == "killed")
+	check("dead: his hat lies by the body", Bounties.status == "dead" and is_instance_valid(Bounties.proof)
+		and Bounties.proof.global_position.distance_to(Bounties.target.global_position) < 1.5)
+	check("no proof, no pay", Bounties.claim() == 0 and Bounties.status == "dead")
+	Interactable.find_on(Bounties.proof).interact(player.get_node("Head/Camera3D/Interactor"))
+	await frames(1)
+	check("the hat is proof", Bounties.status == "killed" and not is_instance_valid(Bounties.proof))
 	check("dead pays half", Bounties.claim() == 110 and Bounties.honor == 1)  # +1 +1 alive, -1 dead
 	check("finished posters are gone", Bounties.available().size() == 8)
 	check("title", Bounties.title() != "")
@@ -566,6 +571,7 @@ func _ready() -> void:
 	var ike: Node3D = Bounties.target
 	Combat.hit(ike, 9999, {"source": player, "headshot": true})
 	await frames(2)
+	Bounties.take_proof()
 	var base_pay: int = roundi(Bounties.active.dead_reward() * (1.0 + HunterCamp.reward_bonus()))
 	check("one saved, one lost: the pay reflects it", Bounties.claim() == base_pay + Bounties.HOSTAGE_BONUS - Bounties.HOSTAGE_LOSS, str(base_pay))
 	Bounties.completed.erase("gang_leader")
@@ -793,6 +799,7 @@ func _ready() -> void:
 		if Bounties.accept("card_shark"):
 			Combat.hit(Bounties.target, 9999, {"source": player, "headshot": true})
 			await frames(2)
+			Bounties.take_proof()
 			var lou_full: int = roundi(Bounties.active.dead_reward() * (1.0 + HunterCamp.reward_bonus()))
 			check("the next bounty pays Lou his cut", Bounties.claim() == lou_full - roundi(lou_full * 0.25) and Progression.stat("debt_bounty_cut") == 0)
 		Bounties.completed.erase("card_shark")

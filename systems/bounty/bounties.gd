@@ -4,7 +4,8 @@ extends Node
 ##
 ##   accept(id)    take a poster: the outlaw (and gang) appear at an outlaw camp
 ##   target        the outlaw NPC while the hunt is on
-##   status        "", "hunting", "captured" (hogtied, alive) or "killed"
+##   status        "", "hunting", "captured" (hogtied, alive), "dead" (down, no
+##                 proof yet: take his hat off the ground) or "killed" (proof in hand)
 ##   claim()       at the sheriff/bounty office: pays out, fame + honour
 ##
 ## Alive capture: wear the outlaw down below `SURRENDER_HEALTH` and they throw
@@ -52,6 +53,8 @@ var hostages: Array[Node3D] = []
 var _hostage_clock := 0.0
 var _hostage_warned := false  ## a target may still be on the trail out to the hideout (tests set 0 / 1)
 var honor := 0  ## + brought in alive, - killed; names the 500 fame tier Hero or Outlaw
+var proof: Node3D  ## the dead target's hat on the ground, while status is "dead"
+var _dead_at := Vector3.INF
 
 
 func _ready() -> void:
@@ -65,6 +68,7 @@ func _ready() -> void:
 	duel.name = "BountyDuel"
 	add_child(duel)
 	duel.finished.connect(_on_duel_finished)
+	changed.connect(_sync_proof)
 
 
 ## The target's temper (BountyData.temper), checked a few times a second on
@@ -791,9 +795,73 @@ func surrender() -> void:
 func _on_target_died(_info: Dictionary) -> void:
 	if status != "hunting":
 		return
-	status = "killed"
-	Notify.push(tr("%s is dead") % active.target_name, tr("Dead pays $%d at the sheriff.") % active.dead_reward(), Notify.INFO)
+	status = "dead"
+	_dead_at = target.global_position if is_instance_valid(target) else Vector3.INF
+	Notify.push(tr("%s is dead") % active.target_name, tr("The sheriff wants proof: take his hat (E), then collect $%d.") % active.dead_reward(), Notify.INFO)
 	changed.emit()
+
+
+## GDD core loop: bring back the target or proof. The dead man's hat lies by
+## the body until somebody picks it up (any rider: the host does it).
+func take_proof() -> bool:
+	if status != "dead" or active == null:
+		return false
+	status = "killed"
+	Sfx.play("swing")  # snatched off the ground
+	Notify.push(tr("Proof"), tr("%s's hat is in your saddlebag. Dead pays $%d at the sheriff.") % [active.target_name, active.dead_reward()], Notify.GOOD)
+	changed.emit()
+	return true
+
+
+## The hat appears while the target is "dead" and goes once it's taken (on
+## every machine: clients follow the host's status).
+func _sync_proof() -> void:
+	if status != "dead" or active == null:
+		if is_instance_valid(proof):
+			proof.queue_free()
+		proof = null
+		return
+	if is_instance_valid(proof):
+		return
+	var body := target if is_instance_valid(target) else NpcDirector.find_npc("bounty_%s_0" % active.id, true)
+	var at: Vector3 = body.global_position if is_instance_valid(body) else _dead_at
+	if at == Vector3.INF:
+		take_proof.call_deferred()  # nothing left to show: the sheriff takes your word
+		return
+	var world := (body.get_parent() if is_instance_valid(body) else get_tree().current_scene) as Node
+	if world == null:
+		return
+	proof = _proof_hat(body)
+	world.add_child(proof)
+	proof.global_position = at + Vector3(0.7, 0.02, 0.5)
+	proof.rotation.y = randf() * TAU
+
+
+func _proof_hat(body: Node3D) -> StaticBody3D:
+	var hat := StaticBody3D.new()
+	hat.name = "ProofHat"
+	var worn := body.get_node_or_null("Body/Hat") as Node3D if is_instance_valid(body) else null
+	var look: Node3D
+	if worn and worn.scene_file_path != "":  # a kit hat (placed by its node): his own, tint and all
+		look = worn.duplicate() as Node3D
+	else:
+		look = (load("res://assets/models/wild_west/clutter/hat_a.fbx") as PackedScene).instantiate()
+	if worn:
+		worn.visible = false  # it fell off
+	look.transform = Transform3D(Basis(Vector3.RIGHT, 0.25), Vector3(0, 0.05, 0))  # tipped over in the dirt
+	hat.add_child(look)
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.5, 0.14, 0.5)
+	cs.shape = box
+	cs.position.y = 0.07
+	hat.add_child(cs)
+	var take := CallbackInteractable.new()
+	take.name = "Interactable"
+	take.prompt = tr("Take %s's hat (proof)") % active.target_name
+	take.action = func(_i: Interactor) -> void: Coop.bounty_action("proof")
+	hat.add_child(take)
+	return hat
 
 
 ## Swaps the outlaw's talk prompt for the hogtie action.

@@ -135,6 +135,14 @@ quitting. Now:
   the board), shop stock, NPC state, running events.
 - `title_test` covers all of it with its own save files (`SaveGame.file`).
 
+## 4c. Proof of a kill — done
+
+GDD §4: "return with the target **or proof**". A killed target is now `"dead"`: his hat
+(his own kit hat, tint and all, or a plain one) falls by the body as `Bounties.proof`.
+Picking it up (`take_proof()`, through `Coop.bounty_action("proof")` so any partner can)
+makes it `"killed"`, which the board pays as before. No proof, no pay. If the body is gone
+the sheriff takes your word (no soft-lock).
+
 ## 5. Co-op traffic with a full posse — measured
 
 `coop_load_test` (one host and three clients on one machine, everyone riding circles round

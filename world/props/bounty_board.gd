@@ -65,7 +65,7 @@ func open() -> void:
 	if Bounties.active:
 		var b := Bounties.active
 		var cur := Label.new()
-		var state := {"hunting": tr("still at large"), "captured": tr("hogtied - ready to collect"), "killed": tr("dead - ready to collect")}
+		var state := {"hunting": tr("still at large"), "captured": tr("hogtied - ready to collect"), "killed": tr("dead - ready to collect"), "dead": tr("dead - bring his hat as proof")}
 		cur.text = tr("Current: %s - %s") % [b.target_name, state.get(Bounties.status, "")]
 		box.add_child(cur)
 		if Bounties.status in ["captured", "killed"]:
