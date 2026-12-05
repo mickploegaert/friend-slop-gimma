@@ -1,6 +1,7 @@
 # GDD coverage: every line of the design document, checked against the game
 
-This is a line-by-line pass over `BOUNTY_Game_Design_Document.docx` (2026-12-05, about 09:45). For
+This is a line-by-line pass over `BOUNTY_Game_Design_Document.docx` (2026-12-05, about 09:45; re-checked
+against the document's own text at about 11:25, which found the three gaps under "Still open"). For
 every feature the GDD names, it records where the feature lives and what tests it. **In** means it's
 built and a test covers it. **Partial** means part of what the GDD asks for is built and the rest
 is listed. **Open** means it isn't built yet. Marketing and the business model (§20–21) are plans,
@@ -41,6 +42,7 @@ not features, and aren't listed.
 | Wanted Alive: lasso, stun, ambush | In | Lasso, ax handle (`WeaponData.stuns`; test "lays him out alive"), ambush |
 | High Value: phases, unique boss | In | Silas Crow phases (`_boss_check`) |
 | Scared flees, smart relocates, aggressive duels, corrupt bribes | In | `temper` on every poster; tests for each |
+| Every bounty: a target, context, clues, a location, **a possible twist** | Partial | Target, crime, clues and hideout are on every poster. Twists are tied to particular posters (the innocent man, hostages, the secret poster, the card shark) plus the "target moves" event. No hunt rolls a twist of its own. |
 
 ## §6 World
 | GDD | Status | Where / evidence |
@@ -57,7 +59,7 @@ not features, and aren't listed.
 | GDD | Status | Where / evidence |
 |---|---|---|
 | Poker, blackjack, dice | In | `PokerTable`, `BlackjackSeat`, `DiceTable`; `casino_test`, `coop_test` |
-| Drinking: temporary effect, bad decisions | In | Whiskey and drunkenness (`drunk`) |
+| Drinking: temporary effect, **hilarious animations**, bad decisions | Partial | Whiskey sways your view and spreads your aim, then wears off (`Player.drunk`). Your body doesn't stagger, so partners (and you in third person) see nothing. |
 | Arm wrestling, shooting contest | In | `ArmWrestle`, Sharp-Eye Sally; `red_creek_test` |
 | NPC rumours | In | Kitty's rumours |
 | Duels: players or NPCs challenge each other | In | NPC street duels, player vs NPC, and partner vs partner in co-op (E on a partner: `Coop.call_out`; tested in `coop_test`) |
@@ -149,11 +151,24 @@ join, ride out together, drop and rejoin with one body per rider). The F8 window
 joins in game. The Steam demo build is in (`demo_test`). Real `.exe` builds need the export
 templates installed, and the store page needs Steamworks. Both need the user.
 
+## §22 Risks
+| GDD | Status | Where / evidence |
+|---|---|---|
+| Bounties mustn't feel the same: target personalities + **modifiers** + events | Partial | Personalities (`temper`) and the nine events are in. Per-hunt modifiers aren't built: a poster plays the same every time. |
+
 ## §23 The ultimate vision
 Every beat of the example evening works: a big payout, red at the roulette wheel, a target on
 the train, rival hunters, a shoot-out, the target escaping, a rider coming off and the horse
 running.
 
 ## Still open
-Nothing from the GDD's feature lists. What remains is outside the game: real `.exe` builds (Godot's
-export templates) and the Steam store page (Steamworks), which both need the user.
+Found when re-checking against the GDD's own text (not built yet; the agreed Godot testing time had run out):
+1. **Per-hunt modifiers and twists (§5, §22).** On accepting a poster, roll a modifier shown on the poster
+   (for example wounded: less health and slower; hired guns: one more gang member; skittish: moves on
+   sooner when you wait; armed to the teeth: hits harder), and now and then a twist mid-hunt (the
+   reward goes up, his gang tries to spring him on the way to jail, or rival hunters get there first).
+2. **Drunk body animation (§7).** A whiskey-soaked rider sways and stumbles in third person and on
+   partners' screens (sent with the co-op state), with the odd hiccup.
+
+Outside the game: real `.exe` builds (Godot's export templates) and the Steam store page
+(Steamworks), which both need the user.
