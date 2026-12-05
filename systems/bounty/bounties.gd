@@ -323,7 +323,7 @@ func find(id: String) -> BountyData:
 
 
 func available() -> Array[BountyData]:
-	return posters.filter(func(b: BountyData) -> bool: return not completed.has(b.id) and b != active and b.story_act <= Story.act() and is_known(b))
+	return posters.filter(func(b: BountyData) -> bool: return not completed.has(b.id) and b != active and b.story_act <= Story.act() and is_known(b) 		and Progression.reputation >= b.min_fame)
 
 
 ## Secret posters only count once you've bought the name.
@@ -339,7 +339,7 @@ func secrets_left() -> Array[BountyData]:
 ## Takes a poster and puts the outlaw at a camp. Returns false if busy.
 func accept(id: String) -> bool:
 	var b := find(id)
-	if b == null or active != null or completed.has(id) or b.story_act > Story.act() or not is_known(b):
+	if b == null or active != null or completed.has(id) or b.story_act > Story.act() or not is_known(b) or Progression.reputation < b.min_fame:
 		return false
 	var camp := _camp(b)
 	if camp == null:
@@ -606,14 +606,7 @@ func finale() -> String:
 
 ## Fame tier name (GDD reputation: the 500 tier is named by alignment).
 func title() -> String:
-	var fame: int = Progression.reputation
-	if fame >= 500:
-		return tr("Hero of Red Creek") if honor >= 0 else tr("Notorious Outlaw")
-	if fame >= 250:
-		return tr("Seasoned Hunter")
-	if fame >= 100:
-		return tr("Known Gun")
-	return tr("Drifter")
+	return Fame.title()
 
 
 func save_data() -> Dictionary:

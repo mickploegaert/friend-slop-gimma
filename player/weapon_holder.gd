@@ -215,7 +215,7 @@ func start_reload() -> bool:
 		return false
 	reloading = true
 	_inspect = -1.0
-	_reload_left = current.reload_time
+	_reload_left = current.reload_time * Fame.reload_mult()  # fame: Gunslingers reload quicker
 	_reload_old = magazine()
 	_k_prev = 0.0
 	if current.reload_per_round:
@@ -286,7 +286,7 @@ func _reload_step() -> void:
 			if old > 0:  # a part-used magazine goes back in your pocket
 				inventory.add_unit(current.ammo, old)
 	if current.reload_per_round and magazine() < current.magazine_size and reserve() > 0:
-		_reload_left = current.reload_time
+		_reload_left = current.reload_time * Fame.reload_mult()
 		_k_prev = 0.0
 	else:
 		reloading = false
@@ -641,7 +641,7 @@ func _animate(delta: float) -> void:
 	rot.x -= 0.9 * sw
 	rot.z += 0.3 * sw
 	# reload
-	var k := clampf(1.0 - _reload_left / maxf(0.01, current.reload_time), 0.0, 1.0) if reloading else 0.0
+	var k := clampf(1.0 - _reload_left / maxf(0.01, current.reload_time * Fame.reload_mult()), 0.0, 1.0) if reloading else 0.0
 	if not current.is_melee():
 		var r := _reload_pose(k, pos, rot)
 		pos = r[0]

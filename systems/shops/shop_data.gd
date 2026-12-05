@@ -22,7 +22,8 @@ var _stock := {}  # runtime stock per entry (session only)
 
 
 func price_of(entry: ShopEntry) -> int:
-	return entry.price if entry.price > 0 else entry.item.value
+	var base: int = entry.price if entry.price > 0 else entry.item.value
+	return maxi(1, roundi(base * Fame.buy_mult())) if base > 0 else base  # fame: heroes get a discount
 
 
 func stock_of(entry: ShopEntry) -> int:
@@ -39,7 +40,7 @@ func accepts(item: ItemData) -> bool:
 
 
 func sell_price(item: ItemData) -> int:
-	return maxi(1, int(floor(item.value * sell_ratio)))
+	return maxi(1, int(floor(item.value * sell_ratio * Fame.sell_mult())))  # fame: outlaws get a fence's respect
 
 
 func purchase(entry: ShopEntry, quantity: int, inventory: Inventory) -> Result:

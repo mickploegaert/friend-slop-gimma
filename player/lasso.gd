@@ -4,6 +4,8 @@ extends Node3D
 ## crosshair up to `reach` metres. A roped NPC is held still for a few seconds;
 ## a bounty target that's already hurt (below `capture_health`) is hogtied on
 ## the spot, which pays the full alive reward.
+## Also (GDD §9: "capture, also traversal/chaos"): rope a rider and you yank
+## them out of the saddle; rope a loose horse and it trots over to you.
 ## Child of the Player; the rope is drawn from the avatar's hand to the target.
 
 signal roped(target: Node3D)
@@ -55,11 +57,19 @@ func throw() -> Node3D:
 	if npc == null:  # a loop is wide: anyone close to the crosshair line counts
 		npc = _nearest_in_cone(from, player.aim_direction(), hit.get("position", from + player.aim_direction() * reach))
 	if npc == null or npc.is_dead():
+		var horse := _horse_in_cone(from, player.aim_direction(), hit.get("position", from + player.aim_direction() * reach))
+		if horse:
+			return _rope_horse(horse)
 		_rope_target = null
 		_rope_time = 0.35  # the loop falls short
 		return null
 	_rope_target = npc
 	_rope_time = 0.9
+	if npc.has_node("Mount"):  # a rider: out of the saddle and onto the dirt
+		npc.set_behavior("scripted")  # leaving "travel" puts their horse down where it stands
+		Combat.hit(npc, 8, {"source": player, "cause": "lasso"})
+		npc.say(tr("Whoa-oof!"), Color(1, 0.7, 0.5), true)
+		Notify.push(tr("Yanked out of the saddle"), tr("%s hits the dirt - and their horse is up for grabs.") % npc.npc_name, Notify.GOOD)
 	if Bounties.target == npc and Bounties.status == "hunting" \
 			and float(npc.health.health) / npc.health.max_health <= capture_health:
 		npc.set_meta("surrendered", true)
@@ -95,10 +105,43 @@ func _nearest_in_cone(from: Vector3, dir: Vector3, blocked_at: Vector3) -> Node3
 	return best
 
 
-func _release(npc: Node3D) -> void:
+func _release(npc: Variant) -> void:  # Variant: the NPC may be gone by the time the rope slips
 	if is_instance_valid(npc) and not npc.is_dead() and not npc.get_meta("hogtied", false) and not npc.get_meta("surrendered", false):
 		npc.pose = ""
-		npc.set_behavior("routine")
+		npc.set_behavior(npc.rest_behavior if npc.rest_behavior != "" else "routine")  # an outlaw goes back to their trail or post
+
+
+## A loose horse near the crosshair line (nobody in the saddle).
+func _horse_in_cone(from: Vector3, dir: Vector3, blocked_at: Vector3) -> Horse:
+	var best: Horse = null
+	var best_d := INF
+	var limit := from.distance_to(blocked_at) + 1.5
+	for h in get_tree().get_nodes_in_group("horses"):
+		var horse := h as Horse
+		if horse == null or horse.rider != null or horse.puppet:
+			continue
+		var to := horse.global_position + Vector3(0, 1.2, 0) - from
+		var d := to.length()
+		if d > minf(reach, limit) or d < 0.5:
+			continue
+		var off := (to - dir * to.dot(dir)).length()
+		if to.dot(dir) > 0.0 and off < 1.2 + d * 0.06 and d < best_d:
+			best = horse
+			best_d = d
+	return best
+
+
+## Roped a horse: an unclaimed one (or yours) trots over; someone else's balks.
+func _rope_horse(horse: Horse) -> Node3D:
+	_rope_target = horse
+	_rope_time = 0.9
+	if horse.would_steal(player):
+		Notify.push(horse.horse_name, tr("%s pulls against the rope - that's %s's horse.") % [horse.horse_name, horse.owned_by], Notify.INFO)
+		return horse
+	horse.call_to(player)
+	Notify.push(tr("Roped %s") % horse.horse_name, tr("She'll follow you now."), Notify.GOOD)
+	roped.emit(horse)
+	return horse
 
 
 func _draw_rope(delta: float) -> void:

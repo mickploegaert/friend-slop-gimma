@@ -824,13 +824,17 @@ func _horses() -> void:
 	var root := group("Horses")
 	# the stables hire theirs out ($5); Ghost at the saloon is Clint's, and only a thief rides off on her
 	for h in [["Biscuit", 0, Vector3(25.5, 0.05, 5.0), PI / 2, "Eli", 5], ["Dusty", 2, Vector3(28.5, 0.05, 5.2), PI / 2, "Eli", 5],
-			["Ghost", 3, Vector3(-10.5, 0.05, -3.6), -PI / 2, "Clint", 0]]:
+			["Ghost", 3, Vector3(-10.5, 0.05, -3.6), -PI / 2, "Clint", 0], ["Thunder", 4, Vector3(31.5, 0.05, 5.4), PI / 2, "Eli", 25]]:
 		var horse := Horse.new()
 		horse.name = h[0]
 		horse.horse_name = h[0]
 		horse.coat = h[1]
 		horse.owned_by = h[4]
 		horse.hire_price = h[5]
+		if h[0] == "Thunder":  # fame perk (Gunslinger): the best horse in the stables
+			horse.min_fame = Fame.TIERS[Fame.GUNSLINGER]
+			horse.gallop_speed = 15.5
+			horse.wind = 1.6
 		root.add_child(horse)
 		horse.global_position = h[2]
 		horse.rotation.y = h[3]
@@ -938,6 +942,9 @@ func _tip_jar() -> void:
 	it.name = "Interactable"
 	it.prompt = tr("Buy a rumour from Kitty ($%d)") % TIP_PRICE
 	it.action = func(i: Interactor) -> void: buy_rumour(i)
+	Progression.reputation_changed.connect(func(_r: int, _d: int) -> void:
+		if is_instance_valid(it):
+			it.prompt = tr("Buy a rumour from Kitty ($%d)") % tip_price())
 	jar.add_child(it)
 	get_node("Saloon/Interior").add_child(jar)
 	jar.position = Vector3(-4.9, 1.42, -1.25)
@@ -945,8 +952,13 @@ func _tip_jar() -> void:
 
 ## Pays Kitty and hears what she knows. With a bounty out, that's where the
 ## target is; in co-op the whole posse hears it. Returns the rumour ("" = no money).
+## Fame: once you're a Bounty Hunter, Kitty gives you a friend's rate.
+static func tip_price() -> int:
+	return TIP_PRICE - 2 if Fame.tier() >= Fame.BOUNTY_HUNTER else TIP_PRICE
+
+
 func buy_rumour(interactor: Interactor = null) -> String:
-	if Economy.spend(TIP_PRICE, "Rumour", "saloon") != Economy.Result.OK:
+	if Economy.spend(tip_price(), "Rumour", "saloon") != Economy.Result.OK:
 		if interactor:
 			interactor.notify(tr("Kitty: 'Rumours cost money, sugar.'"))
 		return ""

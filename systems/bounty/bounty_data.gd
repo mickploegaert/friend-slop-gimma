@@ -38,7 +38,8 @@ extends Resource
 ## High Value (GDD §5): a multi-phase fight. Half hurt, they fall back, patch up
 ## and whistle in more guns; badly hurt, they call you out to a duel.
 @export var boss := false
-@export var secret := false  ## off the board until someone sells you the name (the "secret offer" event)
+@export var secret := false
+@export var min_fame := 0  ## legendary posters: only on the board from this fame on  ## off the board until someone sells you the name (the "secret offer" event)
 @export var bribe := 0  ## a corrupt target offers this to be let go once they surrender (0 = never)
 
 

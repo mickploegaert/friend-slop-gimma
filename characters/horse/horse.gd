@@ -23,6 +23,8 @@ const COATS := [Color(0.42, 0.26, 0.15), Color(0.2, 0.13, 0.09), Color(0.62, 0.4
 ## honour and standing with the law drop. "" = nobody's (or already yours).
 @export var owned_by := ""
 @export var hire_price := 0  ## > 0: the stables hire it out for this much
+@export var min_fame := 0  ## the stables only hire this one to someone this famous
+@export var wind := 1.0  ## stamina: how much longer than usual it can gallop
 
 var rider: Node3D
 var owner_player: Node3D:  ## who it comes to when whistled for (and who may ride it freely)
@@ -82,6 +84,9 @@ func take(player: Node3D) -> bool:
 	if player == null or rider:
 		return false
 	if would_steal(player) and hire_price > 0:
+		if Progression.reputation < min_fame:
+			Notify.push(horse_name, tr("Eli: \"Thunder's not for greenhorns. Come back when folks call you a %s.\"") % Fame.title(min_fame), Notify.BAD)
+			return false
 		if not Economy.can_afford(hire_price):
 			Notify.push(tr("Not enough money"), tr("%s hires out for $%d.") % [horse_name, hire_price], Notify.BAD)
 			return false
@@ -100,6 +105,8 @@ func _update_prompt() -> void:
 	var me := Players.local()
 	if owned_by != "" and owner_player != me and me != null:
 		it.prompt = tr("Hire %s ($%d)") % [horse_name, hire_price] if hire_price > 0 else tr("Steal %s (%s's horse)") % [horse_name, owned_by]
+		if hire_price > 0 and min_fame > Progression.reputation:
+			it.prompt = tr("%s - Eli only hires him to a %s") % [horse_name, Fame.title(min_fame)]
 	else:
 		it.prompt = tr("Ride %s") % horse_name
 
@@ -263,7 +270,7 @@ func speed() -> float:
 
 func _breathe(delta: float) -> void:
 	if _gait > trot_speed + 0.5:
-		stamina = maxf(0.0, stamina - delta / GALLOP_SECONDS)
+		stamina = maxf(0.0, stamina - delta / (GALLOP_SECONDS * wind))
 		if stamina <= 0.0 and not blown:
 			blown = true
 			if rider and rider.has_method("notify"):

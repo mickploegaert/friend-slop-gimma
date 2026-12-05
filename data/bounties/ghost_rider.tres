@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BountyData" format=3]
+
+[ext_resource type="Script" path="res://systems/bounty/bounty_data.gd" id="1_bounty"]
+
+[resource]
+script = ExtResource("1_bounty")
+id = "ghost_rider"
+target_name = "Cyrus \"Ghost Rider\" Vale"
+crime = "LEGENDARY. Twenty years, four territories, no photograph. They say he can't be killed. They say a lot of things."
+reward = 2500
+danger = 5
+health = 280
+hint = "seen at dusk in Blackstone Canyon, with the best guns money buys."
+hideout = "BlackstoneCanyon"
+taunts = PackedStringArray("They sent another one?", "I've buried better than you!", "Come and see if the stories are true!")
+surrender_lines = PackedStringArray("Huh. So the stories end here.")
+fame = 120
+temper = "aggressive"
+boss = true
+min_fame = 1000

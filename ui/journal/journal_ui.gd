@@ -90,6 +90,15 @@ func _refresh_missions() -> void:
 		var next := label(Story.objective(), 14)
 		next.autowrap_mode = TextServer.AUTOWRAP_WORD
 		_list.add_child(next)
+		# fame tier (GDD §8) and what the next one unlocks
+		var t := Fame.tier()
+		_list.add_child(label(tr("FAME: %s (%d)") % [Fame.title(), Progression.reputation], 14, &"MutedLabel"))
+		var perk := label(tr("Next: %s at %d - %s") % [Fame.title(Fame.TIERS[t + 1]), Fame.TIERS[t + 1], Fame.perk(t + 1)] if t + 1 < Fame.TIERS.size()
+			else tr("A legend. %s") % Fame.perk(t), 13)
+		perk.autowrap_mode = TextServer.AUTOWRAP_WORD
+		_list.add_child(perk)
+		var seen := label(tr("Territory explored: %d%%") % roundi(MapUi.explored() * 100.0), 13)
+		_list.add_child(seen)
 	_section(tr("ACTIVE (%d/%d)") % [active.size(), Missions.MAX_ACTIVE], active, tr("No active missions."))
 	_section(tr("AVAILABLE"), available, tr("Nothing available. Build up your reputation and contacts."))
 	_section(tr("LOCKED"), locked.slice(0, 6), "")

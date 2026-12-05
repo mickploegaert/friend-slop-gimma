@@ -180,7 +180,7 @@ func _ready() -> void:
 	check("menu closed", GameManager.current_menu == null)
 
 	# Bounty: alive
-	check("posters loaded", Bounties.posters.size() == 14)
+	check("posters loaded", Bounties.posters.size() == 15)
 	check("accept card shark", Bounties.accept("card_shark") and Bounties.target != null)
 	await secs(0.3)
 	var t: Node3D = Bounties.target
@@ -341,7 +341,7 @@ func _ready() -> void:
 	var sober: float = player.drunk
 	check("whiskey", town.buy_whiskey() and player.drunk > sober)
 	var before_tip: int = Economy.cash
-	check("Kitty sells a rumour", town.buy_rumour() != "" and Economy.cash == before_tip - 5)
+	check("Kitty sells a rumour", town.buy_rumour() != "" and Economy.cash == before_tip - RedCreekTown.tip_price())
 	check("compass directions", RedCreekTown.compass(Vector3(0, 0, -10)) == "north" and RedCreekTown.compass(Vector3(10, 0, 10)) == "south-east")
 
 	# Duel: foul, then a clean win
@@ -796,6 +796,83 @@ func _ready() -> void:
 	get_tree().get_first_node_in_group("choice_dialog").close()
 	Bounties.abandon()
 	boss_poster.story_act = boss_act
+
+	# Fame tiers (GDD §8): titles and unlocks
+	var fame0: int = Progression.reputation
+	var rel_rep := func(target_fame: int) -> void: Progression.add_reputation(target_fame - Progression.reputation)
+	rel_rep.call(0)
+	check("fame 0: Nobody, no legendary posters", Fame.title() == "Nobody" and not Bounties.available().any(func(b: BountyData) -> bool: return b.min_fame > 0)
+		and not Bounties.accept("ghost_rider"))
+	var thunder: Horse = town.get_node("Horses/Thunder")
+	check("Thunder won't be hired to a greenhorn", not thunder.take(player) and thunder.rider == null)
+	var rifle_d := load("res://data/weapons/revolver.tres") as WeaponData
+	check("normal reload speed", Fame.reload_mult() == 1.0)
+	rel_rep.call(200)
+	check("fame 200: Gunslinger - quicker reloads", Fame.title() == "Gunslinger" and Fame.reload_mult() < 1.0 and rifle_d != null)
+	var cash_t: int = Economy.cash
+	check("Eli hires Thunder to a Gunslinger", thunder.take(player) and thunder.rider == player and Economy.cash == cash_t - 25 and thunder.gallop_speed > 14.0)
+	thunder.dismount()
+	await frames(2)
+	rel_rep.call(500)
+	var honor0: int = Bounties.honor
+	Bounties.honor = 3
+	var store: ShopData = load("res://data/shops/frontier_store.tres")
+	var entry0: ShopEntry = store.entries[0]
+	var list_price: int = entry0.price if entry0.price > 0 else entry0.item.value
+	check("fame 500 with honour: a Hero, 10% off", Fame.title() == "Hero of Red Creek" and store.price_of(entry0) == maxi(1, roundi(list_price * 0.9)))
+	Bounties.honor = -3
+	check("fame 500 without: a Notorious Outlaw, fences pay more", Fame.title() == "Notorious Outlaw" and Fame.sell_mult() > 1.0 and store.price_of(entry0) == list_price)
+	Bounties.honor = honor0
+	rel_rep.call(1000)
+	check("fame 1000: a Legend - the legendary poster goes up", Fame.title() == "Legend of the West" and Bounties.available().any(func(b: BountyData) -> bool: return b.id == "ghost_rider"))
+	rel_rep.call(fame0)
+
+	# Lasso tricks (GDD §9: "also traversal/chaos"): yank a rider, rope a loose horse
+	WorldEvents.reset()
+	player.global_position = Vector3(10, 0.3, 70)
+	player.rotation.y = 0.0  # facing -z
+	player.pitch = 0.0
+	player.reset_physics_interpolation()
+	await frames(2)
+	var loose := Horse.new()
+	loose.horse_name = "Stray"
+	town.add_child(loose)
+	loose.global_position = player.global_position + Vector3(0, 0, -7)
+	loose.reset_physics_interpolation()
+	await frames(3)
+	player.pitch = atan2(loose.global_position.y + 1.2 - player.aim_origin().y, 7.0)
+	await frames(1)
+	var rope: Lasso = player.get_node("Lasso")
+	rope._cool = 0.0
+	check("rope a loose horse: she's yours and comes over", rope.throw() == loose and loose.owner_player == player)
+	loose.queue_free()
+	var horseman: Node3D = (load("res://npcs/npc.tscn") as PackedScene).instantiate()
+	horseman.profile = WesternBarks.profile("criminal")
+	horseman.npc_name = "Horseman"
+	horseman.npc_id = "test_horseman"
+	horseman.stay_home = true
+	horseman.respawn_time = 1.0e9
+	town.add_child(horseman)
+	horseman.global_position = player.global_position + Vector3(0, 0.3, -8)
+	horseman.add_to_group("outlaws")
+	horseman.set_meta("rides", true)
+	horseman.route = PackedVector3Array([player.global_position + Vector3(0, 0, -60)])
+	horseman.route_index = 0
+	horseman.set_meta("fleeing", true)
+	horseman.set_behavior("travel")
+	await frames(2)
+	check("a rider on the trail", horseman.has_node("Mount") and horseman.pose == "ride")
+	horseman.global_position = player.global_position + Vector3(0, 0.3, -7)
+	horseman.set_physics_process(false)
+	await frames(1)
+	player.pitch = atan2(horseman.global_position.y + 1.0 - player.aim_origin().y, 7.0)
+	rope._cool = 0.0
+	check("rope the rider: yanked out of the saddle", rope.throw() == horseman and not horseman.has_node("Mount") and horseman.pose != "ride"
+		and horseman.get_meta("horse").get_parent() != horseman)
+	var left_horse: Node3D = horseman.get_meta("horse")
+	horseman.queue_free()
+	left_horse.queue_free()
+	player.pitch = 0.0
 
 	# Weapon & tool wheel (GDD §13)
 	var wheel_ui: ToolWheel = get_tree().get_first_node_in_group("tool_wheel")
