@@ -414,6 +414,15 @@ func _ready() -> void:
 	check("duel starts", town.start_duel(player, slim) and town.duel.phase == Duel.Phase.STEADY)
 	town.duel.player_shoots()
 	check("drawing early is a foul", town.duel.phase == Duel.Phase.DONE and Economy.cash == c0 - 50)
+	var spilled: WorldEvent = null
+	for duel_ev: WorldEvent in WorldEvents.active:
+		if duel_ev.id == "brawl":
+			spilled = duel_ev
+	check("a fouled duel turns into a brawl: the saloon empties into the street (GDD §11)", spilled != null and spilled.spill
+		and spilled.brawlers.size() == 4 and spilled.brawlers.all(func(b: Node3D) -> bool: return b.global_position.distance_to(player.global_position) < 25.0),
+		"none" if spilled == null else str(spilled.brawlers.map(func(b: Node3D) -> int: return roundi(b.global_position.distance_to(player.global_position)))))
+	WorldEvents.reset()
+	player.health.heal(100)
 	await secs(0.3)
 	var c1: int = Economy.cash
 	town.duel.start(slim, 50, 5.0)  # a slow opponent
@@ -1082,10 +1091,17 @@ func _ready() -> void:
 	if Bounties.accept("saloon_shark"):
 		var lou3: Node3D = Bounties.target
 		var cs3: CardShark = lou3.get_node("CardShark")
+		var across: Vector3 = poker_table.global_position - lou3.global_position  # sit across the table from him, out of his way
+		across.y = 0.0
+		player.global_position = poker_table.global_position + across.normalized() * 1.7 + Vector3(0, 0.3, 0)
+		player.reset_physics_interpolation()
+		await frames(2)
 		check("call him a cheat with no proof: he walks out, to his gang", not cs3.accuse() and cs3.leaving and lou3.state == "travel"
 			and Bounties.lead.distance_to(cs3.camp_home) < 31.0, "%s %s %s lead %s camp %s" % [cs3.caught_in_the_act(), cs3.leaving, lou3.state, Bounties.lead, cs3.camp_home])
-		await secs(3.0)
-		check("follow him: he's on his way out", lou3.global_position.distance_to(poker_table.global_position) > 2.5,
+		var walk_t := Time.get_ticks_msec()
+		while lou3.global_position.distance_to(poker_table.global_position) <= 4.0 and Time.get_ticks_msec() - walk_t < 8000:
+			await frames(5)
+		check("follow him: he's on his way out", lou3.global_position.distance_to(poker_table.global_position) > 4.0,
 			"%.1f m" % lou3.global_position.distance_to(poker_table.global_position))
 		Bounties.abandon()
 	Bounties.completed.erase("saloon_shark")

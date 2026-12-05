@@ -1279,6 +1279,7 @@ func _bar_and_duels() -> void:
 	duel = Duel.new()
 	duel.name = "Duel"
 	add_child(duel)
+	duel.finished.connect(_duel_over)
 	var slim := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
 	slim.profile = WesternBarks.profile("criminal")
 	slim.npc_name = "Slim Calloway"
@@ -1419,6 +1420,24 @@ func start_duel(player: Node3D, opponent: Node3D) -> bool:
 	player.pitch = 0.0
 	player.reset_physics_interpolation()
 	return duel.start(opponent, DUEL_WAGER)
+
+
+## GDD §11 "a duel turns into a full saloon brawl": draw before the call in
+## front of the saloon and the whole place empties into the street after you.
+func _duel_over(_won: bool, _reason: String) -> void:
+	var p := Players.local()
+	if not duel.fouled or p == null or Coop.is_client():
+		return
+	var saloon := get_node_or_null("Saloon") as Node3D
+	if saloon == null or p.global_position.distance_to(saloon.global_position) > 30.0:
+		return
+	WorldEvents.set_meta("brawl_cause", p)
+	WorldEvents.set_meta("brawl_spill", true)
+	WorldEvents.start("brawl")
+	if WorldEvents.has_meta("brawl_cause"):
+		WorldEvents.remove_meta("brawl_cause")
+	if WorldEvents.has_meta("brawl_spill"):
+		WorldEvents.remove_meta("brawl_spill")
 
 
 ## Red Creek station: a boardwalk platform by the rail line and the train.

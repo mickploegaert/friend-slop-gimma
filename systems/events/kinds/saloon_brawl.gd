@@ -17,6 +17,7 @@ const KITTY := ["Not the mirror! Not AGAIN!", "Take it outside, you animals!", "
 
 var brawlers: Array[Node3D] = []
 var cause: Node3D  ## who shot the lamp (null: it just started)
+var spill := false  ## GDD §11 "a duel turns into a saloon brawl": a foul in the street, and the saloon empties onto it
 var floored := 0  ## knocked out by riders
 var _drifters: Array[Node3D] = []
 var _retarget := 0.0
@@ -44,6 +45,8 @@ func can_start(d: Node) -> bool:
 		if e.id == id:
 			return false
 	var who: Node3D = d.get_meta("brawl_cause") if d.has_meta("brawl_cause") else player()
+	if d.get_meta("brawl_spill", false):  # out in the street in front of the saloon
+		return is_instance_valid(who)
 	return is_instance_valid(who) and inside(who.global_position)
 
 
@@ -53,6 +56,8 @@ func start() -> bool:
 	time_left = 75.0
 	cause = director.get_meta("brawl_cause") if director.has_meta("brawl_cause") else null
 	director.remove_meta("brawl_cause")
+	spill = director.get_meta("brawl_spill", false)
+	director.remove_meta("brawl_spill")
 	if not Players.is_player(cause):
 		cause = null
 	var saloon := _saloon()
@@ -67,8 +72,12 @@ func start() -> bool:
 	var i := 0
 	while brawlers.size() < SIZE:  # rowdy drifters off the trail, stood at the bar
 		var at := saloon.to_global(Vector3(-4.6 + i * 1.3, 0.2, -2.0))
+		if spill:  # ...or piling out of the doors into the street
+			at = saloon.to_global(Vector3(-3.0 + i * 2.0, 0.2, 10.0))
 		var d := spawn_npc("criminal", tr("Rowdy drifter"), at, false)
-		d.global_position = at  # (spawn_npc stands them on the roof otherwise)
+		if not spill:
+			d.global_position = at  # (spawn_npc stands them on the roof otherwise)
+		at = d.global_position
 		d.home = at
 		d.reset_physics_interpolation()
 		claim(d)
@@ -82,9 +91,14 @@ func start() -> bool:
 	var kitty := NpcDirector.find_npc("miss_kitty")
 	if kitty:
 		kitty.say(tr(pick(KITTY)), Color(1, 0.75, 0.6), true)
-	brawlers[0].say(tr("Who shot the lamp?! YOU!") if cause else tr(pick(SHOUTS)), Color(1, 0.6, 0.4), true)
+	if spill:
+		brawlers[0].say(tr("FOUL! He drew early! Get him, boys!"), Color(1, 0.6, 0.4), true)
+	else:
+		brawlers[0].say(tr("Who shot the lamp?! YOU!") if cause else tr(pick(SHOUTS)), Color(1, 0.6, 0.4), true)
 	title = tr("Saloon Brawl!")
 	description = tr("Fists are flying in the saloon. Kitty pays %s for every brawler you put on the floor.") % money(PER_KO)
+	if spill:
+		description = tr("You fouled the duel and the saloon's emptied into the street. Kitty pays %s for every brawler you put on the floor.") % money(PER_KO)
 	Notify.push(title, description, Notify.EVENT)
 	NpcDirector.npc_knocked_out.connect(_on_knockout)
 	return true
@@ -141,7 +155,7 @@ func _on_knockout(npc: Node3D, by: Node3D) -> void:
 
 
 func _bill() -> String:
-	if cause == null or cause != player() or Economy.cash <= 0:
+	if spill or cause == null or cause != player() or Economy.cash <= 0:  # (no lamp broken in a street fight)
 		return ""
 	Economy.spend(mini(LAMP_BILL, Economy.cash), tr("Kitty's lamp"), "event_brawl")
 	return tr(" She keeps %s back for the lamp.") % money(LAMP_BILL)

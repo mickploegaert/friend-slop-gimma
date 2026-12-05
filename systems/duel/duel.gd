@@ -15,6 +15,7 @@ var phase := Phase.IDLE
 var opponent: Node3D
 var wager := 0
 var reaction := 0.45  ## the opponent's draw time in seconds after the call
+var fouled := false  ## the last duel ended with you drawing before the call
 var _timer := 0.0
 var _label: Label
 var _layer: CanvasLayer
@@ -26,6 +27,7 @@ func start(npc: Node3D, stake: int, opponent_reaction := -1.0) -> bool:
 		return false
 	opponent = npc
 	wager = stake
+	fouled = false
 	reaction = opponent_reaction if opponent_reaction > 0.0 else rng.randf_range(0.35, 0.6)
 	phase = Phase.STEADY
 	_timer = rng.randf_range(1.5, 3.5)
@@ -41,6 +43,7 @@ func start(npc: Node3D, stake: int, opponent_reaction := -1.0) -> bool:
 func player_shoots() -> void:
 	match phase:
 		Phase.STEADY:
+			fouled = true
 			_end(false, tr("Foul! You drew before the call."))
 		Phase.DRAW:
 			_end(true, tr("You were faster. ($%d)") % (wager * 2) if wager > 0 else tr("You were faster."))
