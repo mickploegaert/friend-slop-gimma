@@ -288,13 +288,24 @@ func _saloon_interior() -> void:
 	wrestle.position = Vector3(4.6, 0.17, -2.4)
 	wrestle.opponent = _host_npc(tables, "Big Earl", "big_earl", wrestle.position + Vector3(0, 0, -0.95),
 		["Arms like hams, they say. They ain't wrong.", "Ten dollars says you can't put me down."])
-	for i in 3:
-		var light := OmniLight3D.new()
-		light.light_color = Color(1.0, 0.75, 0.45)
-		light.light_energy = 1.6
-		light.omni_range = 7.0
-		light.position = Vector3(-4.0 + i * 4.0, STOREY - 0.3, 0.0)
-		inside.add_child(light)
+	for i in 3:  # oil lamps over the blackjack, roulette and dice tables: shoot one and see
+		var lamp := SaloonLamp.new()
+		lamp.name = "Lamp%d" % i
+		lamp.position = [Vector3(-2.2, STOREY, 1.6), Vector3(1.8, STOREY, -1.8), Vector3(4.6, STOREY, 3.0)][i]
+		inside.add_child(lamp)
+		lamp.shattered.connect(_lamp_shot.bind(lamp))
+
+
+## Somebody shot one of the saloon's lamps: every partner's lamp comes down,
+## and if it was a rider's bullet the room turns on them (a saloon brawl).
+func _lamp_shot(by: Node, lamp: SaloonLamp) -> void:
+	Coop.share_lamp(lamp)
+	if Coop.is_client() or not Players.is_player(by):
+		return
+	WorldEvents.set_meta("brawl_cause", by)
+	WorldEvents.start("brawl")
+	if WorldEvents.has_meta("brawl_cause"):
+		WorldEvents.remove_meta("brawl_cause")
 
 
 ## Kit pieces that tell you where you are: the sheriff's cell and desk, glasses
@@ -362,32 +373,9 @@ func _hotel_upstairs() -> void:
 		place("floor_roof/floor_a", up, t[0], 0.0, t[1], false)
 	# the stairs: 12 steps against the left wall, rising toward the back to a
 	# landing level with the floor (step off it to the right, into the room)
-	var steps := NpcModel.Parts.new()
+	var stairs := group("Stairs", up, Vector3(-4.0, 0.17, -0.4))
+	wood_stairs(stairs, RUN, UP - 0.17, 1.0, [1.0])
 	var dark := NpcModel.mat(Color(0.3, 0.19, 0.11), 0.9)
-	var run := RUN / 12.0
-	var rise := (UP - 0.17) / 12.0
-	for i in 12:
-		var z := -0.4 - run * (i + 0.5)
-		var top := 0.17 + rise * (i + 1)
-		steps.box(boards, Vector3(-4.0, top - 0.04, z), Vector3(0.96, 0.08, run + 0.02))
-		steps.box(dark, Vector3(-4.0, (top - rise + 0.17) / 2.0 - 0.04, z + run / 2.0 - 0.02), Vector3(0.94, maxf(top - 0.17, 0.05), 0.04))
-	var slope := atan2(UP - 0.17, RUN)
-	var flight := Vector2(RUN, UP - 0.17).length()
-	steps.box(dark, Vector3(-3.5, (UP + 0.17) / 2.0, -0.4 - RUN / 2.0), Vector3(0.06, 0.25, flight + 0.2), Basis(Vector3.RIGHT, slope))  # stringer
-	var stair_mesh := MeshInstance3D.new()
-	stair_mesh.name = "Stairs"
-	stair_mesh.mesh = steps.commit()
-	up.add_child(stair_mesh)
-	var ramp := StaticBody3D.new()  # walked as a ramp: steps would stop a character body
-	ramp.name = "StairRamp"
-	var rs := CollisionShape3D.new()
-	var rb := BoxShape3D.new()
-	rb.size = Vector3(1.0, 0.1, flight + 0.2)
-	rs.shape = rb
-	ramp.add_child(rs)
-	up.add_child(ramp)
-	ramp.position = Vector3(-4.0, (UP + 0.17) / 2.0 - 0.05, -0.4 - RUN / 2.0)
-	ramp.rotation.x = slope
 	# a rail round the stairwell (the top metre left open: step off to the right)
 	var rail := NpcModel.Parts.new()
 	for r in [[Vector3(-3.5, UP, -1.9), Vector3(0.06, 0.06, 3.0)], [Vector3(-4.0, UP, -0.4), Vector3(1.0, 0.06, 0.06)]]:
@@ -447,6 +435,41 @@ func _hotel_upstairs() -> void:
 	lamp.omni_range = 7.5
 	lamp.position = Vector3(3.1, UP + 1.3, 2.0)
 	up.add_child(lamp)
+
+
+## Wooden stairs in `parent`'s space, from its origin (the foot of the flight,
+## the middle of the bottom step) up `rise` over `run` toward local -z. The
+## steps are looks: a character body walks an invisible ramp under them.
+## `stringers`: which sides (-1 left, 1 right) get a beam along the flight.
+func wood_stairs(parent: Node3D, run: float, rise: float, width := 1.0, stringers := [-1.0, 1.0], steps := 12) -> void:
+	var boards := NpcModel.mat(Color(0.5, 0.33, 0.2), 0.9)
+	var dark := NpcModel.mat(Color(0.3, 0.19, 0.11), 0.9)
+	var parts := NpcModel.Parts.new()
+	var tread := run / steps
+	var lift := rise / steps
+	for i in steps:
+		var z := -tread * (i + 0.5)
+		var top := lift * (i + 1)
+		parts.box(boards, Vector3(0, top - 0.04, z), Vector3(width - 0.04, 0.08, tread + 0.02))
+		parts.box(dark, Vector3(0, (top - lift) / 2.0 - 0.04, z + tread / 2.0 - 0.02), Vector3(width - 0.06, maxf(top, 0.05), 0.04))
+	var slope := atan2(rise, run)
+	var flight := Vector2(run, rise).length()
+	for side in stringers:
+		parts.box(dark, Vector3(side * width / 2.0, rise / 2.0, -run / 2.0), Vector3(0.06, 0.25, flight + 0.2), Basis(Vector3.RIGHT, slope))
+	var mesh := MeshInstance3D.new()
+	mesh.name = "Steps"
+	mesh.mesh = parts.commit()
+	parent.add_child(mesh)
+	var ramp := StaticBody3D.new()
+	ramp.name = "StairRamp"
+	var rs := CollisionShape3D.new()
+	var rb := BoxShape3D.new()
+	rb.size = Vector3(width, 0.1, flight + 0.2)
+	rs.shape = rb
+	ramp.add_child(rs)
+	parent.add_child(ramp)
+	ramp.position = Vector3(0, rise / 2.0 - 0.05, -run / 2.0)
+	ramp.rotation.x = slope
 
 
 ## A night upstairs at the hotel: morning, mended, sober and saved.
@@ -909,6 +932,7 @@ static func mound_height(x: float, z: float, height: float) -> float:
 ## east of the creek. The train robbers hole up inside (a bounty hideout).
 func _canyon() -> void:
 	var canyon := _hideout("BlackstoneCanyon", CANYON, PI / 2)  # local z runs west-east
+	var ledge := {}  ## [side, chunk] -> height of the first ledge (the top of band 0)
 	for side in [-1.0, 1.0]:
 		for i in 8:
 			var z: float = -38.0 + i * 10.8
@@ -921,6 +945,16 @@ func _canyon() -> void:
 				var band := Color(0.3, 0.22, 0.2).lerp(Color(0.5, 0.33, 0.25), float(k) / 3.0 + _rng.randf() * 0.15)
 				_slab("Band%d" % k, Vector3(10.0 - inset, h, 11.6), Vector3(side * inset / 2.0, y + h / 2.0, 0), band, wall)
 				y += h
+				if k == 0:
+					ledge[[side, i]] = y
+	# GDD §6, vertical combat: two of the gang stand on the first ledge either side
+	# of the camp with rifles, looking down-canyon at the way in (Bounties: "perch").
+	for perch in [[-1.0, 4, "Spawn2"], [1.0, 3, "Spawn3"]]:
+		var m := canyon.get_node(perch[2]) as Marker3D
+		m.position = Vector3(perch[0] * 5.15, ledge[[perch[0], perch[1]]] + 0.15, -38.0 + perch[1] * 10.8)
+		m.rotation.y = PI  # facing the mouth (local -z)
+		m.set_meta("perch", true)
+	_canyon_lookout(canyon)
 	for p in [Vector3(-2.5, 0.0, -14.0), Vector3(2.8, 0.0, 9.0), Vector3(-2.0, 0.0, 22.0)]:  # fallen boulders
 		var rock := _slab("Boulder", Vector3(1.6, 1.2, 1.8), p + Vector3(0, 0.5, 0), Color(0.33, 0.25, 0.22), canyon)
 		rock.rotation = Vector3(0.2, _rng.randf() * TAU, 0.15)
@@ -930,6 +964,42 @@ func _canyon() -> void:
 	place("clutter/dynamite_a", canyon, Vector3(2.4, 0.62, -4.0), 0.0, Vector3.ONE, false)
 	place("clutter/gold_bar", canyon, Vector3(-1.2, 0.95, -11.2), 0.4, Vector3.ONE, false)
 	_canyon_cache(canyon)
+
+
+## An old prospectors' lookout just inside the canyon mouth: stairs up the north
+## wall to a plank deck 4 m up, with a rail and a couple of crates to shoot
+## over. From up there a rifle covers the canyon floor as far as the camp
+## (GDD §11: one rider tracks, another watches from up high).
+const LOOKOUT_H := 4.0
+
+
+func _canyon_lookout(canyon: Node3D) -> void:
+	var look := group("Lookout", canyon)
+	var flight := group("Stairs", look, Vector3(-3.9, 0.0, -37.0), PI)  # rises toward the camp (+z)
+	wood_stairs(flight, 7.0, LOOKOUT_H, 1.2, [-1.0, 1.0], 14)
+	var wood := Color(0.45, 0.3, 0.18)
+	var deck := _slab("Deck", Vector3(2.2, 0.2, 4.4), Vector3(-3.5, LOOKOUT_H - 0.1, -27.8), wood, look)
+	deck.add_to_group("lookouts")
+	var dark := NpcModel.mat(Color(0.3, 0.19, 0.11), 0.9)
+	var frame := NpcModel.Parts.new()
+	for c in [Vector3(-2.5, 0, -29.9), Vector3(-2.5, 0, -25.7), Vector3(-4.5, 0, -25.7)]:  # posts down to the floor
+		frame.box(dark, c + Vector3(0, LOOKOUT_H / 2.0, 0), Vector3(0.16, LOOKOUT_H, 0.16))
+	frame.box(dark, Vector3(-3.5, LOOKOUT_H / 2.0, -25.7), Vector3(2.0, 0.12, 0.1), Basis(Vector3.BACK, atan2(LOOKOUT_H - 0.4, 2.0)))  # a brace
+	for r in [[Vector3(-2.45, 0, -27.8), Vector3(0.08, 0.08, 4.4)], [Vector3(-3.5, 0, -25.65), Vector3(2.2, 0.08, 0.08)]]:  # rails
+		for h in [0.5, 1.0]:
+			frame.box(dark, r[0] + Vector3(0, LOOKOUT_H + h, 0), r[1])
+	for c in [Vector3(-2.45, 0, -29.9), Vector3(-2.45, 0, -27.8), Vector3(-2.45, 0, -25.65), Vector3(-4.5, 0, -25.65)]:
+		frame.box(dark, c + Vector3(0, LOOKOUT_H + 0.5, 0), Vector3(0.1, 1.0, 0.1))
+	var fm := MeshInstance3D.new()
+	fm.name = "Frame"
+	fm.mesh = frame.commit()
+	look.add_child(fm)
+	for g in [[Vector3(-2.45, LOOKOUT_H + 0.5, -27.8), Vector3(0.1, 1.0, 4.4)], [Vector3(-3.5, LOOKOUT_H + 0.5, -25.65), Vector3(2.2, 1.0, 0.1)]]:
+		var guard := _slab("Rail", g[1], g[0], wood, look)
+		(guard.get_child(0) as MeshInstance3D).visible = false  # the rails are drawn above; this keeps you on the deck
+	place("clutter/crate", look, Vector3(-2.9, LOOKOUT_H, -26.4), 0.3)  # something to shoot over
+	place("clutter/crate", look, Vector3(-2.95, LOOKOUT_H, -28.6), -0.2)
+	place("clutter/barrel_a", look, Vector3(-4.1, LOOKOUT_H + 0.5, -26.2))
 
 
 ## Where the silver mine's note points: a rock outcrop on the canyon's west

@@ -333,6 +333,22 @@ func _blast(center: Vector3, radius: float) -> void:
 		Dynamite.boom(world, center, clampf(radius, 0.0, 12.0))
 
 
+## A saloon lamp came down on the host (every bullet lands there): it comes
+## down on every partner's screen too.
+func share_lamp(lamp: Node) -> void:
+	var world := _world()
+	if is_online() and multiplayer.is_server() and world and world.is_ancestor_of(lamp):
+		_lamp.rpc(world.get_path_to(lamp))
+
+
+@rpc("authority", "reliable")
+func _lamp(path: NodePath) -> void:
+	var world := _world()
+	var lamp := world.get_node_or_null(path) if world else null
+	if lamp and lamp.has_method("smash"):
+		lamp.smash(null)
+
+
 ## Kitty's rumours (the saloon informant): what one rider buys, the posse hears.
 func share_tip(text: String) -> void:
 	if is_online():

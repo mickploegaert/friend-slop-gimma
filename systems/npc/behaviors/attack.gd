@@ -53,6 +53,13 @@ func tick(npc: Node, dt: float) -> String:
 	if _mode != "fight":
 		_take_cover(npc, target, dist, dt)
 		return ""
+	if npc.has_meta("perch"):  # a rifleman on a ledge holds the high ground: never climbs down
+		npc.stop()
+		npc.face(target)
+		if _cooldown <= 0.0 and dist <= npc.attack_reach() and npc.can_see(target):
+			_cooldown = p.attack_interval * randf_range(0.85, 1.2)
+			npc.attack(target)
+		return ""
 	if _should_seek_cover(npc, dist):
 		_cover_cd = 6.0
 		_cover = NpcCover.find(npc, target)
@@ -63,7 +70,7 @@ func tick(npc: Node, dt: float) -> String:
 			return ""
 	var melee: bool = npc.combat_kind() == NpcProfile.Combat.MELEE
 	# a brawler lunges the last bit (bodies and the navmesh edge can keep them a hair too far)
-	var reach: float = p.attack_range + (0.3 if melee else 0.0)
+	var reach: float = npc.attack_reach() + (0.3 if melee else 0.0)
 	var in_range: bool = dist <= reach and (melee or npc.can_see(target))
 	if in_range:
 		npc.stop()
@@ -105,7 +112,7 @@ func _take_cover(npc: Node, target: Node3D, dist: float, dt: float) -> void:
 				npc.pose = ""
 		"peek":
 			npc.face(target)
-			if _cooldown <= 0.0 and dist <= npc.profile.attack_range and npc.can_see(target):
+			if _cooldown <= 0.0 and dist <= npc.attack_reach() and npc.can_see(target):
 				_cooldown = npc.profile.attack_interval * randf_range(0.85, 1.2)
 				npc.attack(target)
 			if _timer <= 0.0:

@@ -97,7 +97,8 @@ func on_damaged(amount: int, info: Dictionary) -> void:
 	WeaponFx.float_text(npc.get_tree(), npc.global_position + Vector3(0, 2.1, 0), "%s  -%d" % [text, amount], Color(1, 0.85, 0.3))
 	npc.looks.flash()
 	var src: Node3D = info.get("source") if is_instance_valid(info.get("source")) else null  # the shooter may be gone
-	NpcDirector.report("assault", npc.global_position, src, 18.0)
+	if not npc.has_meta("brawling"):  # a saloon brawl's punches are nobody's business
+		NpcDirector.report("assault", npc.global_position, src, 18.0)
 	npc.perceive({"kind": "attacked", "position": src.global_position if src else npc.global_position, "instigator": src})
 
 
@@ -111,7 +112,8 @@ func on_died(info: Dictionary) -> void:
 	Sfx.play("death", 0.1)
 	WeaponFx.float_text(npc.get_tree(), npc.global_position + Vector3(0, 2.0, 0), npc.tr("%s is down") % npc.npc_name, Color(1, 0.4, 0.4))
 	var by: Node3D = info.get("source") if is_instance_valid(info.get("source")) else null
-	NpcDirector.report("murder", npc.global_position, by, 25.0)
+	if not npc.has_meta("brawling"):
+		NpcDirector.report("murder", npc.global_position, by, 25.0)
 	NpcDirector.npc_knocked_out.emit(npc, by)
 	npc.collision_layer = 0
 	npc.interaction.set_enabled(false, npc.tr("%s is out cold.") % npc.npc_name)

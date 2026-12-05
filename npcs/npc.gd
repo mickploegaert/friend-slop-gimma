@@ -173,6 +173,13 @@ func perceive(event: Dictionary) -> void:
 		return
 	var who: Node3D = event.get("instigator") if is_instance_valid(event.get("instigator")) else null
 	var kind: String = event.kind
+	if has_meta("bolting") and has_node("Mount"):  # a horse thief in the saddle: rides on regardless
+		return
+	if has_meta("brawling"):  # in a saloon brawl: hit back whoever hit you, mind nothing else
+		var grudge: bool = is_instance_valid(threat) and Players.is_player(threat) and not threat.get("dead")
+		if kind == "attacked" and who and who != self and not grudge:  # (one who's after a rider stays after him)
+			engage(who)
+		return
 	if kind != "attacked" and who and (who == self or (who.is_in_group("outlaws") and is_in_group("outlaws"))):
 		return  # our own side's shooting: no reason to turn on each other
 	if profile.responder:
@@ -362,6 +369,22 @@ func display_name() -> String:
 
 func combat_kind() -> int:
 	return combat.kind()
+
+
+const GUN_REACH := 14.0  ## shooting distance for someone handed a gun their profile doesn't carry
+const PERCH_REACH := 28.0  ## a rifleman up on a ledge reaches further
+
+
+## How close this NPC has to be to hit: their profile's reach, unless an event
+## or a bounty handed them a gun (outlaws are "criminal" brawlers by profile).
+func attack_reach() -> float:
+	var k := combat_kind()
+	var reach := profile.attack_range if k == profile.combat else (GUN_REACH if k == NpcProfile.Combat.RANGED else 1.7)
+	if k == NpcProfile.Combat.RANGED:
+		reach = maxf(reach, GUN_REACH)
+		if has_meta("perch"):
+			reach = PERCH_REACH
+	return reach
 
 
 func is_dead() -> bool:

@@ -14,6 +14,7 @@ const SHOUTS := ["Horse thief! Somebody stop him!", "He's got %s! Stop that man!
 var thief: Node3D
 var horse: Horse
 var _stall: Transform3D
+var _downed_by: Node3D
 
 
 func can_start(_d: Node) -> bool:
@@ -46,7 +47,8 @@ func start() -> bool:
 	_stall = horse.global_transform
 	thief = spawn_npc("criminal", tr("Horse thief"), horse.global_position + horse.global_basis.x * 1.2)
 	thief.add_to_group("outlaws")
-	thief.set_meta("fleeing", true)  # he only fights if you make him
+	thief.set_meta("fleeing", true)
+	thief.set_meta("bolting", true)  # in the saddle he rides on, whatever happens round him
 	thief.set_meta("horse", horse)
 	thief.set_meta("rides", true)
 	thief.lines = PackedStringArray([tr("She's mine now, mister!")])
@@ -62,16 +64,30 @@ func start() -> bool:
 	if eli:
 		eli.say(shout, Color(1, 0.8, 0.5), true)
 	NpcDirector.report("theft", STABLES, thief, 30.0)
+	NpcDirector.npc_knocked_out.connect(_on_knockout)
 	title = tr("Horse Thief!")
 	description = tr("Somebody's riding off on %s from the stables, headed for Dry Gulch. Eli pays %s to have the horse back.") % [horse.horse_name, money(REWARD)]
 	Notify.push(title, description, Notify.EVENT)
 	return true
 
 
-## Out of the saddle and down, roped, or hands up: he's stopped.
+## Down, roped out of the saddle, or hands up: he's stopped.
 func stopped() -> bool:
 	return not is_instance_valid(thief) or thief.is_dead() or thief.get_meta("surrendered", false) \
-		or thief.get_meta("hogtied", false) or (thief.get_node_or_null("Mount") == null and thief.state in ["scripted", "attack"])
+		or thief.get_meta("hogtied", false) or (thief.get_node_or_null("Mount") == null and thief.state == "scripted")
+
+
+## Stopped by a rider? (A lasso, a surrender or a hogtie always is; a body
+## only if a rider's bullet put it there.)
+func by_rider() -> bool:
+	if is_instance_valid(thief) and thief.is_dead():
+		return Players.is_player(_downed_by)
+	return true
+
+
+func _on_knockout(npc: Node3D, by: Node3D) -> void:
+	if npc == thief:
+		_downed_by = by
 
 
 func tick(_dt: float) -> void:
@@ -94,7 +110,9 @@ func tick(_dt: float) -> void:
 func _settle(caught: bool) -> void:
 	if outcome != "":
 		return
-	if caught:
+	if caught and not by_rider():
+		finish("stopped_by_town", tr("Somebody in town brought the thief down. Eli gets %s back.") % horse.horse_name, Notify.INFO)
+	elif caught:
 		Economy.earn(REWARD, "Eli's thanks for %s" % horse.horse_name, "event_horse_thief")
 		Factions.change(Factions.LAW, 1)
 		Progression.add_reputation(5, tr("Stopped a horse thief"))
@@ -110,7 +128,10 @@ func timeout() -> void:
 ## The horse goes home (stopped: Eli leads it back; escaped: it turns up again
 ## later, the way stolen horses in Red Creek do) unless a player's riding it.
 func _cleanup() -> void:
+	if NpcDirector.npc_knocked_out.is_connected(_on_knockout):
+		NpcDirector.npc_knocked_out.disconnect(_on_knockout)
 	if is_instance_valid(thief):
+		thief.remove_meta("bolting")
 		if thief.get_node_or_null("Mount"):
 			thief.set_behavior("scripted")  # puts the horse down where it stands
 		free_later([thief])

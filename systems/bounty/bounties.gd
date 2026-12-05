@@ -219,18 +219,31 @@ func bolt(from: Node3D) -> void:
 
 
 ## The clearest way out roughly along `away`: the open direction (no wall, rock or
-## barn within 12 m at waist height) closest to straight away from the threat.
+## barn within 12 m at knee, waist or chest height: fence rails and troughs
+## count) closest to straight away from the threat.
 func _escape_direction(away: Vector3) -> Vector3:
 	var space: PhysicsDirectSpaceState3D = target.get_world_3d().direct_space_state
-	var from: Vector3 = target.global_position + Vector3(0, 0.8, 0)
 	var best := away
 	var best_score := -INF
+	var body := PhysicsShapeQueryParameters3D.new()  # a body-wide sweep: shafts and wheels slip between rays
+	var ball := SphereShape3D.new()
+	ball.radius = 0.35
+	body.shape = ball
+	body.exclude = [target.get_rid()]
 	for i in 16:
 		var dir := away.rotated(Vector3.UP, (i - 8) * TAU / 16.0)
-		var q := PhysicsRayQueryParameters3D.create(from, from + dir * 12.0)
-		q.exclude = [target.get_rid()]
-		var hit := space.intersect_ray(q)
-		var room: float = 12.0 if hit.is_empty() else from.distance_to(hit.position)
+		var room := 12.0
+		for h in [0.35, 1.4]:
+			var from: Vector3 = target.global_position + Vector3(0, h, 0)
+			var q := PhysicsRayQueryParameters3D.create(from, from + dir * 12.0)
+			q.exclude = [target.get_rid()]
+			var hit := space.intersect_ray(q)
+			if not hit.is_empty():
+				room = minf(room, from.distance_to(hit.position))
+		body.transform = Transform3D(Basis(), target.global_position + Vector3(0, 0.85, 0))
+		body.motion = dir * 12.0
+		var swept := space.cast_motion(body)
+		room = minf(room, swept[0] * 12.0)
 		var score: float = room + dir.dot(away) * 4.0
 		if score > best_score:
 			best_score = score
@@ -751,6 +764,9 @@ func _spawn_outlaw(camp: Node3D, b: BountyData, display: String, index: int, lea
 	npc.health.revive()
 	npc.add_to_group("outlaws")
 	if not leader:  # the gang stands watch round the camp and shoots on sight
+		if marker and marker.has_meta("perch"):  # a rifleman up on a ledge: stays up there
+			npc.set_meta("perch", true)
+			npc.rotation.y = marker.global_rotation.y
 		npc.rest_behavior = "guard"
 		npc.set_behavior("guard")
 	if leader:

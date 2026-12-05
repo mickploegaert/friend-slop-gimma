@@ -106,12 +106,28 @@ func step(delta: float) -> void:
 	npc.velocity.y = 0.0 if npc.is_on_floor() else npc.velocity.y - 20.0 * delta
 	if v.length() > 0.1 or npc.velocity.y != 0.0 or not npc.is_on_floor():
 		npc.move_and_slide()
+		_step_up(v)
 	var look := v
 	npc._face_time -= delta
 	if look.length() < 0.1 and npc._face_time > 0.0 and is_instance_valid(npc._face):
 		look = npc._face.global_position - npc.global_position
 	if Vector2(look.x, look.z).length() > 0.05:
 		npc.rotation.y = lerp_angle(npc.rotation.y, atan2(look.x, look.z), 1.0 - exp(-10.0 * delta))
+
+
+## Walked into a low edge (a boardwalk, a step, a sill: the navmesh climbs 0.3 m,
+## a capsule alone doesn't): up onto it. A wall touches the capsule at its
+## widest, 0.3 m up or higher, so walls still stop you.
+func _step_up(v: Vector3) -> void:
+	if not npc.is_on_wall() or Vector2(v.x, v.z).length() < 0.5:
+		return
+	for i in npc.get_slide_collision_count():
+		var c := npc.get_slide_collision(i)
+		var rise: float = c.get_position().y - npc.global_position.y
+		if rise > 0.03 and rise < 0.25 and c.get_normal().y < 0.7 and c.get_normal().dot(v) < 0.0:
+			npc.global_position.y += rise + 0.02
+			npc.global_position += Vector3(v.x, 0, v.z).normalized() * 0.05
+			return
 
 
 ## Put a rope-led captive over `horse`'s back (null: lift them down again).

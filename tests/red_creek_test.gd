@@ -470,6 +470,37 @@ func _ready() -> void:
 	var night_cash: int = Economy.cash
 	check("a night at the hotel: $2, morning, mended", town.rent_room() and Economy.cash == night_cash - town.ROOM_PRICE
 		and player.health.health == player.health.max_health and is_equal_approx(get_tree().get_first_node_in_group("day_night").hour, 7.0))
+	# Blackstone Canyon, vertical combat: riflemen on the ledges, a lookout for you
+	var canyon := town.get_node("BlackstoneCanyon") as Node3D
+	var perch_m := canyon.get_node("Spawn2") as Node3D
+	var rifleman: Node3D = Bounties._spawn_outlaw(canyon, load("res://data/bounties/ghost_rider.tres"), "Ledge rifleman", 2, false)
+	await secs(0.6)
+	var perch_at: Vector3 = rifleman.global_position
+	check("a rifleman stands on the canyon ledge", rifleman.has_meta("perch") and canyon.to_local(perch_at).y > 2.5
+		and absf(canyon.to_local(perch_at).x) > 4.6, str(canyon.to_local(perch_at)))
+	var below := canyon.to_global(Vector3(1.0, 0.3, canyon.to_local(perch_m.global_position).z - 14.2))  # in the open (the old cart is cover)
+	player.global_position = below
+	player.reset_physics_interpolation()
+	await secs(2.5)
+	check("he opens up from 15 m and stays on his ledge", rifleman.state == "attack" and rifleman.global_position.distance_to(perch_at) < 0.6,
+		"%s %.2f m, player dead %s at %s" % [rifleman.state, rifleman.global_position.distance_to(perch_at), player.dead, canyon.to_local(player.global_position)])
+	check("a gunman's reach is a gunfight's, not a fistfight's", rifleman.attack_reach() >= 14.0)
+	rifleman.queue_free()
+	# up the lookout stairs (they rise toward the camp, local +z)
+	player.global_position = canyon.to_global(Vector3(-3.9, 0.4, -38.0))
+	player.rotation.y = canyon.global_rotation.y + PI
+	player.pitch = 0.0
+	player.reset_physics_interpolation()
+	await frames(4)
+	Input.action_press("move_forward")
+	for i in 360:
+		await get_tree().physics_frame
+		if canyon.to_local(player.global_position).z > -28.5:
+			break
+	Input.action_release("move_forward")
+	await frames(10)
+	var on_deck: Vector3 = canyon.to_local(player.global_position)
+	check("walk up to the canyon lookout", absf(on_deck.y - town.LOOKOUT_H) < 0.2 and on_deck.z > -29.5 and player.is_on_floor(), str(on_deck))
 	var cache: Barricade = town.get_node("BlackstoneCanyon/Cache/Barricade")
 	check("the note's canyon cache is boarded up too", not cache.is_blown and get_tree().get_nodes_in_group("barricades").size() == 2)
 
@@ -722,7 +753,8 @@ func _ready() -> void:
 			await frames(5)
 		var paid: int = roundi(25 * sd.pays_b)
 		check("the duel is drawn and settled", sd.outcome in ["won", "lost"] and sd.winner != null, sd.outcome)
-		check("bet paid at the odds (or lost)", Economy.cash == (cash0 - 25 + paid if sd.outcome == "won" else cash0 - 25), "%s %d" % [sd.outcome, Economy.cash - cash0])
+		check("bet paid at the odds (or lost)", Economy.cash == (cash0 - 25 + paid if sd.outcome == "won" else cash0 - 25), "%s %d %s" % [sd.outcome, Economy.cash - cash0,
+			Economy.history.slice(-4).map(func(t: Dictionary) -> String: return "%s:%s" % [t.get("amount"), t.get("reason")])])
 		check("nobody dies in a street duel", is_instance_valid(sd.a) and is_instance_valid(sd.b) and not sd.a.is_dead() and not sd.b.is_dead())
 	WorldEvents.reset()
 
@@ -781,6 +813,41 @@ func _ready() -> void:
 		check("yanked off: Eli pays", ht.outcome == "stopped" and Economy.cash == ht_cash + ht.REWARD, "%s %d" % [ht.outcome, Economy.cash - ht_cash])
 		check("and the horse is back in its stall", stolen.global_position.distance_to(stall) < 0.5 and stolen.get_parent().name == "Horses" and not stolen.puppet
 			and stolen.name == stolen.horse_name, "%s %s %.1f m" % [stolen.get_parent().name, stolen.name, stolen.global_position.distance_to(stall)])
+	WorldEvents.reset()
+
+	# Saloon lamps (GDD §11: shoot a lamp and a fight breaks out) and the brawl
+	var saloon := town.get_node("Saloon") as Node3D
+	player.global_position = saloon.to_global(Vector3(0, 0.3, 3.5))
+	player.reset_physics_interpolation()
+	await frames(3)
+	var lamp: SaloonLamp = town.get_node("Saloon/Interior/Lamp0")
+	var brawl_cash: int = Economy.cash
+	Combat.hit(lamp, 30, {"source": player})
+	await frames(2)
+	check("a shot lamp comes down", lamp.broken and lamp.collision_layer == 0)
+	var br: WorldEvent = null
+	for e in WorldEvents.active:
+		if e.id == "brawl":
+			br = e
+	check("and the saloon starts swinging", br != null and br.brawlers.size() == 4 and br.cause == player, str(WorldEvents.active.map(func(e: WorldEvent) -> String: return e.id)))
+	if br:
+		await secs(1.0)
+		var styles: Array = br.brawlers.map(func(b: Node3D) -> String: return "%s:%s" % [b.state, b.combat_override])
+		check("fists, not guns", br.brawlers.all(func(b: Node3D) -> bool: return b.combat_override == NpcProfile.Combat.MELEE)
+			and br.brawlers.filter(func(b: Node3D) -> bool: return b.state == "attack").size() >= 3, str(styles))
+		check("the first one comes for whoever shot the lamp", br.brawlers[0].threat == player)
+		var law_before := get_tree().get_nodes_in_group("npcs").filter(func(n: Node) -> bool: return n.profile.responder and n.threat == player).size()
+		for b in br.brawlers:
+			Combat.hit(b, 999, {"source": player})
+		await frames(3)
+		check("floor all four: Kitty pays $40, less $5 for the lamp", br.outcome == "won" and Economy.cash == brawl_cash + 4 * br.PER_KO - br.LAMP_BILL,
+			"%s %d" % [br.outcome, Economy.cash - brawl_cash])
+		var law_after := get_tree().get_nodes_in_group("npcs").filter(func(n: Node) -> bool: return n.profile.responder and n.threat == player).size()
+		check("and the law doesn't mind a fistfight", law_after <= law_before, "%d -> %d" % [law_before, law_after])
+	await secs(1.5)
+	check("the light over that table is out", lamp.light.light_energy < 0.05, "%.2f" % lamp.light.light_energy)
+	lamp.fix()
+	check("Kitty hangs a new lamp", not lamp.broken and lamp.collision_layer == SaloonLamp.LAYER and lamp.light.light_energy > 1.0)
 	WorldEvents.reset()
 	Bounties.travel_chance = 0.0
 	if Bounties.active:
@@ -1054,7 +1121,8 @@ func _ready() -> void:
 	var d_run: float = quack.global_position.distance_to(player.global_position)
 	check("scared: bolts when they see you", quack.get_meta("fleeing", false) and quack.state == "travel")
 	await secs(1.5)
-	check("scared: running away", quack.global_position.distance_to(player.global_position) > d_run + 1.5)
+	check("scared: running away", quack.global_position.distance_to(player.global_position) > d_run + 1.5, "%.1f -> %.1f, %s, route %s idx %d, at %s" % [d_run,
+		quack.global_position.distance_to(player.global_position), quack.state, quack.route, quack.route_index, quack.global_position])
 	player.global_position = quack.global_position + Vector3(2.0, 0.3, 0)
 	player.reset_physics_interpolation()
 	await secs(0.8)

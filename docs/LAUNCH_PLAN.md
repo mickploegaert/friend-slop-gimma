@@ -157,6 +157,38 @@ roped out of the saddle, or hands up) within 140 m for $40, +law, +fame; either 
 horse is led back to its stall afterwards. `Horse.halt()` now stops any horse an NPC rider
 leaves (they used to coast on at a gallop).
 
+## 4e. Saloon lamps and brawls — done
+
+GDD §11's "a player shoots a lamp by accident and a fight breaks out" and §12's saloon
+fight: three `SaloonLamp`s hang over the saloon's tables (layer 5, so bullets hit them but
+nobody walks into them). One bullet brings a lamp down: the light goes out, Coop
+`share_lamp` drops it for every partner, and a rider's shot starts the `brawl` event
+(`systems/events/kinds/saloon_brawl.gd`, which can also start on its own while you're in the
+saloon). Four brawlers (regulars topped up with drifters) fight with fists and carry meta
+`brawling`: their punches raise no alarm (no deputies), and they hit back whoever hits
+them. $10 per brawler a rider floors, -$5 if you shot the lamp.
+
+## 4f. Blackstone Canyon, vertical combat — done
+
+GDD §6 gives the canyon "cliffs, caves, sniper positions". The canyon's hideout markers
+Spawn2/Spawn3 now stand on the first rock ledge (meta `perch`), so on a canyon poster two of
+the gang are riflemen up there: `attack` keeps a percher where he is (no cover runs, no
+walking off the ledge) and gives him 28 m of reach. `_canyon_lookout` builds a plank deck
+4 m up the north wall near the mouth, reached by `wood_stairs` (the helper the hotel stairs
+use too), with rails and crates to shoot over.
+
+Fixed on the way:
+- Outlaws, robbers and rival hunters are "criminal" brawlers handed a gun, and they used the
+  profile's 1.7 m reach, so they walked up to you before firing. `Npc.attack_reach()` gives
+  anyone fighting with a gun their profile lacks 14 m (a deputy's reach). Cover-peeking uses it too.
+- NPCs couldn't step onto the boardwalks (the navmesh climbs 0.3 m; a capsule doesn't), so
+  paths along the porches snagged on the ends. `NpcMotor._step_up` lifts them over edges
+  below 0.25 m; walls still stop them.
+- A scared target picks its way out with rays at knee and chest height plus a body-wide
+  sweep, so it no longer bolts into a cart's shafts.
+- The horse thief rides on whatever happens round him (meta `bolting`), and Eli only pays
+  when a rider stopped him.
+
 ## 5. Co-op traffic with a full posse — measured
 
 `coop_load_test` (one host and three clients on one machine, everyone riding circles round
