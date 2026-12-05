@@ -41,7 +41,7 @@ func _ready() -> void:
 	dummy.health.max_health = 1000
 	dummy.health.revive()
 
-	check("all weapons registered", WeaponData.all().size() == 8)
+	check("all weapons registered", WeaponData.all().size() == 9)
 	await test_pistol()
 	await test_revolver()
 	await test_smg()

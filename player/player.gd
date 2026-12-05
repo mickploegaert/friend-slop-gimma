@@ -259,8 +259,14 @@ func _recover_recoil(delta: float) -> void:
 	_recoil -= back
 
 
-func _on_died(_info: Dictionary) -> void:
+func _on_died(info: Dictionary) -> void:
 	dead = true
+	if mount and is_instance_valid(mount):  # shot out of the saddle: down you go, and the horse runs
+		var src: Node3D = info.get("source") if is_instance_valid(info.get("source")) else null
+		var horse: Node3D = mount
+		horse.dismount()
+		if horse.has_method("bolt"):
+			horse.bolt(src.global_position if src else global_position - horse.global_basis.z)
 	_recoil = Vector2.ZERO
 	weapons.equip(null)
 	Sfx.play("death")

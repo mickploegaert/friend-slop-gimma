@@ -17,3 +17,4 @@ taunts = PackedStringArray("The bank had it coming!", "I've got a bullet for eve
 surrender_lines = PackedStringArray("You win, hunter. This time.")
 fame = 30
 temper = "steady"
+greedy = true

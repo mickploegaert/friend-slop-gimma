@@ -157,6 +157,20 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 	# Pings: the partner marks a spot; it shows on our compass and map too.
 	await _wait_until(func() -> bool: return Pings.pings.values().any(func(pg: Dictionary) -> bool: return (pg.position as Vector3).x == 33.0), 15.0)
 	check("the partner's ping shows up here", Pings.pings.values().any(func(pg: Dictionary) -> bool: return (pg.position as Vector3).x == 33.0))
+	# GDD §11: a target bribes, the posse votes who keeps it. Both vote to split.
+	Bounties.completed.erase("bank_robber")
+	check("host takes the bank robber's poster", Bounties.accept("bank_robber"))
+	Bounties.surrender()
+	var bribe_cash: int = Economy.cash
+	Bounties._capture_pressed()  # E on him: with a partner online it goes to a vote
+	check("the offer goes to the posse", Coop.vote_open and Coop._vote_left > 0.0)
+	Coop.vote(1)
+	await _wait_until(func() -> bool: return not Coop.vote_open, 25.0)
+	check("split two ways: $150 each", Economy.cash == bribe_cash + 150 and Bounties.completed.get("bank_robber") == "bribed",
+		"%d %s" % [Economy.cash - bribe_cash, Bounties.completed.get("bank_robber")])
+	check("tally: most votes win, a tie is the rope", Coop.tally({1: 1, 2: 1, 3: 0}) == 1 and Coop.tally({1: 1, 2: 2}) == 0 and Coop.tally({}) == 0)
+	check("payout: the catcher gets the odd dollars, or the lot", Coop.bribe_payout(1, 301, [1, 2, 3], 2) == {1: 100, 2: 101, 3: 100}
+		and Coop.bribe_payout(2, 300, [1, 2], 2) == {2: 300} and Coop.bribe_payout(0, 300, [1, 2], 2).is_empty())
 	await get_tree().create_timer(1.0).timeout
 
 
@@ -278,6 +292,12 @@ func _client(main: Node, me: CharacterBody3D) -> void:
 	await _wait_until(func() -> bool: return not Combat.pvp_enabled, 6.0)
 	check("and off again", not Combat.pvp_enabled)
 	Pings.ping(Vector3(33, 0, 44))
+	var vote_cash: int = Economy.cash
+	await _wait_until(func() -> bool: return Coop.vote_open, 20.0)
+	check("the host's prisoner offers gold: we get a vote", Coop.vote_open)
+	Coop.vote(1)
+	await _wait_until(func() -> bool: return not Coop.vote_open, 25.0)
+	check("our half of the bribe", Economy.cash == vote_cash + 150, str(Economy.cash - vote_cash))
 	await get_tree().create_timer(2.0).timeout
 
 

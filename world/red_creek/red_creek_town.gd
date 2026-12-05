@@ -251,6 +251,15 @@ func _street_props() -> void:
 	place("miscellaneous/gallows", props, Vector3(-36, 0, -16), PI / 2)
 	place("signs/welcome_sign", props, Vector3(-48, 0, 0), 0.0)
 	place("transportation/stagecoach", props, Vector3(30, 0.0, 4.0), PI / 2 + 0.1)
+	var stage := Passage.new()  # GDD §4: the stage line out to the trail ends
+	stage.name = "StageLine"
+	stage.line_name = "Stage line"
+	stage.vehicle = "stage"
+	stage.stops = [["Dry Gulch ranch", short_of(TRAIL_ENDS[1]), 4], ["Blackstone Canyon", short_of(TRAIL_ENDS[4]), 5],
+		["the old silver mine", short_of(TRAIL_ENDS[0]), 5], ["Pine Ridge", short_of(TRAIL_ENDS[5]), 5]]
+	add_child(stage)
+	stage.position = Vector3(35.0, 0.0, 3.4)
+	stage.rotation.y = -PI / 2  # the board faces the street
 	place("transportation/cart_a", props, Vector3(-30, 0.53, 4.5), 1.2)
 	place("clutter/wheel_b", props, Vector3(-26.5, 0.0, 9.6), 0.3)
 	for z in [-40.0, -37.0, -34.0, 34.0, 37.0]:
@@ -796,6 +805,13 @@ const TRAIL_ENDS := [Vector3(-135, 0, -105), Vector3(-30, 0, 135), Vector3(95, 0
 
 
 ## The trail towards a place near `p`: [where it leaves town, where it ends].
+## A stop `metres` short of a trail end, toward town: the stage doesn't drive
+## into anybody's hideout.
+static func short_of(end: Vector3, metres := 30.0) -> Vector3:
+	var back := Vector3(-end.x, 0, -end.z)
+	return end + back.normalized() * metres
+
+
 static func trail_to(p: Vector3) -> Array:
 	var best: Vector3 = TRAIL_ENDS[0]
 	for e: Vector3 in TRAIL_ENDS:
@@ -1423,6 +1439,13 @@ func _station() -> void:
 	place("clutter/barrel_b", st, Vector3(-6.5, 0.67, 0.4))
 	var bench := place("clutter/chair", st, Vector3(-2.0, 0.78, 0.8), PI)
 	bench.scale = Vector3(2.4, 1, 1)
+	var tickets := Passage.new()  # GDD §4: the train to the halts at either end of the line
+	tickets.name = "Tickets"
+	tickets.line_name = "Red Creek railroad"
+	tickets.vehicle = "train"
+	tickets.stops = [["the west halt (for the old silver mine)", Vector3(-104, 0, -41), 3], ["the east halt (for the outlaw camp)", Vector3(104, 0, -41), 3]]
+	st.add_child(tickets)
+	tickets.position = Vector3(3.2, 0.17, 1.0)  # on the town side of the platform, board toward town (+z)
 	train = Train.new()
 	train.name = "Train"
 	add_child(train)

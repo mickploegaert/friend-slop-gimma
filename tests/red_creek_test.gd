@@ -85,7 +85,7 @@ func _ready() -> void:
 			store_ids.append(n.shop.id)
 	check("Abe's general store stocks the frontier", "frontier_store" in store_ids and not "general_store" in store_ids, str(store_ids))
 	var abe: ShopData = load("res://data/shops/frontier_store.tres")
-	check("frontier goods: beans, jerky, coffee, whiskey, bandages", abe.entries.size() == 11 and abe.entries.any(func(e: ShopEntry) -> bool: return e.item.id == "bandage") and abe.entries.any(func(e: ShopEntry) -> bool: return e.item.id == "whiskey"))
+	check("frontier goods: beans, jerky, coffee, whiskey, bandages", abe.entries.size() == 12 and abe.entries.any(func(e: ShopEntry) -> bool: return e.item.id == "bandage") and abe.entries.any(func(e: ShopEntry) -> bool: return e.item.id == "whiskey"))
 	# Saloon games (GDD §7): arm wrestling and the shooting contest
 	var earl: ArmWrestle = town.get_node("Saloon/Interior/Tables/ArmWrestle")
 	Economy.earn(100, "test")
@@ -335,6 +335,23 @@ func _ready() -> void:
 	await secs(1.2)
 	check("a riderless horse shies away from a shot", horse.global_position.distance_to(hp0 + Vector3(4, 0, 0)) > 4.0 + 2.0,
 		"%.1f" % horse.global_position.distance_to(hp0 + Vector3(4, 0, 0)))
+	# GDD §23: a blast right under its nose throws you, and the horse bolts flat out
+	horse.halt()
+	player.global_position = horse.global_position + Vector3(0, 0.3, 2)
+	player.reset_physics_interpolation()
+	await frames(2)
+	horse.mount(player)
+	await frames(3)
+	var thrown_hp: int = player.health.health
+	var bang := horse.global_position + Vector3(3, 0, 0)
+	horse.spook(bang, true)
+	await frames(2)
+	check("a close blast throws the rider", player.mount == null and horse.rider == null and player.health.health < thrown_hp,
+		"%d -> %d" % [thrown_hp, player.health.health])
+	await secs(3.0)  # (it rears first)
+	check("and the horse bolts at a gallop", horse.global_position.distance_to(bang) > 3.0 + 12.0, "%.1f m" % horse.global_position.distance_to(bang))
+	horse.halt()
+	player.health.heal(100)
 
 	# Hire a stable horse; steal Clint's from the saloon rail
 	var biscuit: Horse = town.get_node("Horses/Biscuit")
@@ -470,6 +487,24 @@ func _ready() -> void:
 	var night_cash: int = Economy.cash
 	check("a night at the hotel: $2, morning, mended", town.rent_room() and Economy.cash == night_cash - town.ROOM_PRICE
 		and player.health.health == player.health.max_health and is_equal_approx(get_tree().get_first_node_in_group("day_night").hour, 7.0))
+	# GDD §4 "travel by horse, wagon or train": the stage line and the train tickets
+	var stage_line: Passage = town.get_node("StageLine")
+	var rail_tickets: Passage = town.get_node("Station/Tickets")
+	check("a stage line by the stagecoach, tickets at the station", stage_line.stops.size() == 4 and rail_tickets.stops.size() == 2
+		and Interactable.find_on(stage_line) != null)
+	var fare_cash: int = Economy.cash
+	var hour0: float = get_tree().get_first_node_in_group("day_night").hour
+	check("the stage to Dry Gulch: pay the fare and get down short of the ranch", stage_line.travel(0, player)
+		and Economy.cash == fare_cash - 4 and player.global_position.distance_to(town.TRAIL_ENDS[1]) < 33.0
+		and player.global_position.distance_to(town.TRAIL_ENDS[1]) > 25.0, str(player.global_position))
+	check("an hour on the road", absf(fposmod(get_tree().get_first_node_in_group("day_night").hour - hour0, 24.0) - 1.0) < 0.05)
+	await frames(10)
+	check("standing on the ground there", player.is_on_floor() or absf(player.velocity.y) < 2.0, str(player.global_position))
+	check("the train to the east halt", rail_tickets.travel(1, player) and player.global_position.distance_to(Vector3(104, 0, -41)) < 2.0)
+	player.global_position = Vector3(0, 0.3, 10)
+	player.reset_physics_interpolation()
+	await frames(3)
+
 	# Blackstone Canyon, vertical combat: riflemen on the ledges, a lookout for you
 	var canyon := town.get_node("BlackstoneCanyon") as Node3D
 	var perch_m := canyon.get_node("Spawn2") as Node3D
@@ -755,7 +790,8 @@ func _ready() -> void:
 		check("the duel is drawn and settled", sd.outcome in ["won", "lost"] and sd.winner != null, sd.outcome)
 		check("bet paid at the odds (or lost)", Economy.cash == (cash0 - 25 + paid if sd.outcome == "won" else cash0 - 25), "%s %d %s" % [sd.outcome, Economy.cash - cash0,
 			Economy.history.slice(-4).map(func(t: Dictionary) -> String: return "%s:%s" % [t.get("amount"), t.get("reason")])])
-		check("nobody dies in a street duel", is_instance_valid(sd.a) and is_instance_valid(sd.b) and not sd.a.is_dead() and not sd.b.is_dead())
+		check("nobody dies in a street duel", is_instance_valid(sd.a) and is_instance_valid(sd.b) and not sd.a.is_dead() and not sd.b.is_dead(),
+			"%s %s" % [sd.a.health.health if is_instance_valid(sd.a) else -1, sd.b.health.health if is_instance_valid(sd.b) else -1])
 	WorldEvents.reset()
 
 	# GDD §12 events: ambush on the trail, bank robbery, rival hunters, a secret offer
@@ -963,6 +999,54 @@ func _ready() -> void:
 	var alive_only: BountyData = Bounties.find("professor")
 	check("wanted alive: dead pays nothing", alive_only.dead_reward() == 0 and alive_only.alive_reward() > 0)
 	Bounties.abandon()
+	# ...so lay him out with an ax handle (GDD §5 Wanted Alive: "lasso, stun, ambush")
+	var handle := WeaponData.for_item(load("res://data/items/ax_handle.tres"))
+	check("Gus sells an ax handle that stuns", handle != null and handle.stuns and handle.is_melee()
+		and NpcDirector.find_npc("gus_the_gunsmith").shop.entries.any(func(e: Resource) -> bool: return e.item.id == "ax_handle"))
+	Bounties.completed.erase("professor")
+	if Bounties.accept("professor"):
+		var prof: Node3D = Bounties.target
+		await frames(2)
+		Combat.hit(prof, prof.health.health + 50, {"source": player, "weapon": handle, "stun": true})
+		await frames(2)
+		check("the killing blow from an ax handle lays him out alive", not prof.is_dead() and prof.get_meta("stunned", false)
+			and prof.get_meta("surrendered", false) and Bounties.status == "hunting", "%s hp %d" % [Bounties.status, prof.health.health])
+		Bounties.hogtie()
+		await frames(2)
+		check("hogtied while he's seeing stars: alive pays full", Bounties.status == "captured", Bounties.status)
+		Bounties.abandon()
+	Bounties.completed.erase("professor")
+	if Bounties.accept("professor"):
+		Combat.hit(Bounties.target, Bounties.target.health.health + 50, {"source": player})
+		await frames(2)
+		check("a bullet still kills him (and pays nothing)", Bounties.status == "dead")
+		Bounties.abandon()
+	Bounties.completed.erase("professor")
+	# GDD §5 Thief: "lure". Fool's gold within sight of the hideout draws a greedy target out
+	check("Abe sells fool's gold; the horse thief is greedy", Bounties.find("horse_thief").greedy and not Bounties.find("card_shark").greedy
+		and NpcDirector.find_npc("abe_the_storekeep").shop.entries.any(func(e: Resource) -> bool: return e.item.id == "bait"))
+	Bounties.completed.erase("horse_thief")
+	if Bounties.accept("horse_thief"):
+		var greedy_one: Node3D = Bounties.target
+		await frames(3)
+		var lure_dir := Vector3(1, 0, 0)
+		var bait := Bait.new()
+		town.add_child(bait)
+		bait.global_position = greedy_one.global_position + lure_dir * 14.0
+		player.global_position = bait.global_position + lure_dir * 16.0 + Vector3(0, 0.3, 0)
+		player.reset_physics_interpolation()
+		var tb := Time.get_ticks_msec()
+		while is_instance_valid(bait) and bait.state != "counting" and Time.get_ticks_msec() - tb < 20000:
+			await frames(5)
+		check("he walks out to the fool's gold and kneels over it", is_instance_valid(bait) and bait.state == "counting"
+			and greedy_one.global_position.distance_to(bait.global_position) < 2.5, "%s %.1f m" % [bait.state if is_instance_valid(bait) else "gone",
+			greedy_one.global_position.distance_to(bait.global_position) if is_instance_valid(bait) else -1.0])
+		player.global_position = greedy_one.global_position + lure_dir * 2.5 + Vector3(0, 0.3, 0)
+		player.reset_physics_interpolation()
+		await frames(6)
+		check("walk up while he counts it: caught red-handed", greedy_one.get_meta("surrendered", false) and not is_instance_valid(bait))
+		Bounties.abandon()
+	Bounties.completed.erase("horse_thief")
 	var boss_poster: BountyData = Bounties.find("silas_crow")
 	var boss_act: int = boss_poster.story_act
 	boss_poster.story_act = 0

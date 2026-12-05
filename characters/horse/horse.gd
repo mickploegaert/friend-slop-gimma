@@ -52,6 +52,7 @@ var stamina := 1.0
 var blown := false
 var _rear := 0.0  ## seconds left rearing (spooked under a rider)
 var _shy := 0.0  ## seconds left shying away (spooked, riderless)
+var _bolting := false  ## the shy is a flat-out gallop (its rider was thrown or shot off)
 var _shy_dir := Vector3.ZERO
 var puppet_speed := 0.0
 
@@ -185,6 +186,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func halt() -> void:
 	_gait = 0.0
 	_shy = 0.0
+	_bolting = false
 	_called_to = null
 	velocity = Vector3.ZERO
 
@@ -212,9 +214,11 @@ func _physics_process(delta: float) -> void:
 		steer = clampf(wrapf(want + PI - rotation.y, -PI, PI), -1.0, 1.0) if target_speed > 0.0 else -move.x
 		if input.pressed("jump") and is_on_floor():
 			velocity.y = jump_velocity
-	elif _shy > 0.0:  # spooked: trot off away from the bang
+	elif _shy > 0.0:  # spooked: trot off away from the bang (gallop, if it lost its rider)
 		_shy -= delta
-		target_speed = trot_speed
+		target_speed = gallop_speed if _bolting else trot_speed
+		if _shy <= 0.0:
+			_bolting = false
 		steer = clampf(wrapf(atan2(_shy_dir.x, _shy_dir.z) - rotation.y, -PI, PI), -1.0, 1.0)
 	elif _called_to is Node3D and is_instance_valid(_called_to):
 		var goal: Vector3 = (_called_to as Node3D).global_position
@@ -293,13 +297,49 @@ func _breathe(delta: float) -> void:
 
 ## A gunshot or a blast nearby (NpcDirector.report). Riderless: shies away for
 ## a couple of seconds. Ridden: a close explosion makes it rear.
+const THROW_RANGE := 5.0  ## a blast this close throws the rider
+const THROWN_HURT := 12
+
+
+## GDD §23: "one of you falls off and his horse runs off". The rider comes off
+## (a blast: hurt a little) and the horse bolts flat out away from `from` for a
+## few seconds. Whistle it back afterwards.
+func throw_rider(from: Vector3, hurt := true) -> void:
+	var r := rider
+	if r == null:
+		return
+	_rear = 0.9
+	dismount()
+	if hurt and r.get("health") and not r.get("dead"):
+		Combat.hit(r, THROWN_HURT, {"source": self})
+	if r.has_method("shake"):
+		r.shake(0.5)
+	if Players.is_player(r) and r == Players.local():
+		Notify.push(tr("Thrown!"), tr("%s threw you and bolted. Whistle (%s) once it's calmed down.") % [horse_name, PauseMenu.key_name("whistle", true)], Notify.BAD)
+	bolt(from)
+
+
+## Gallops off away from `from` for a few seconds, riderless.
+func bolt(from: Vector3) -> void:
+	if rider or puppet:
+		return
+	var away := global_position - from
+	away.y = 0.0
+	_called_to = null
+	_shy = randf_range(3.5, 5.0)
+	_shy_dir = away.normalized() if away.length() > 0.1 else global_basis.z
+	_bolting = true
+
+
 func spook(from: Vector3, explosion: bool) -> void:
 	if puppet:
 		return
 	var away := global_position - from
 	away.y = 0.0
 	if rider:
-		if explosion and away.length() < 12.0 and _rear <= 0.0:
+		if explosion and away.length() < THROW_RANGE:  # right under its nose: up it goes and you come off
+			throw_rider(from)
+		elif explosion and away.length() < 12.0 and _rear <= 0.0:
 			_rear = 0.9
 			if rider.has_method("shake"):
 				rider.shake(0.3)

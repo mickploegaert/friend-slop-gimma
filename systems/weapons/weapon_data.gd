@@ -15,6 +15,7 @@ const PATHS := [
 	"res://data/weapons/knife.tres",
 	"res://data/weapons/machete.tres",
 	"res://data/weapons/bat.tres",
+	"res://data/weapons/ax_handle.tres",
 ]
 
 @export var item: ItemData
@@ -30,6 +31,7 @@ const PATHS := [
 @export var spread_degrees := 1.0
 @export var max_range := 120.0
 @export var impact_force := 4.0
+@export var stuns := false  ## the blow that would kill a bounty target lays them out alive instead
 
 @export_group("Handling")
 @export var fire_rate := 4.0  ## shots or swings per second

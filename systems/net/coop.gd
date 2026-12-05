@@ -215,6 +215,10 @@ func _body(id: int) -> Node3D:
 func _process(delta: float) -> void:
 	if not is_online():
 		return
+	if _vote_left > 0.0 and multiplayer.is_server():
+		_vote_left -= delta
+		if _vote_left <= 0.0:
+			_settle_vote()
 	_send_timer -= delta
 	var me := Players.local()
 	if me and _send_timer <= 0.0:
@@ -331,6 +335,141 @@ func _blast(center: Vector3, radius: float) -> void:
 	var world := _world()
 	if world:
 		Dynamite.boom(world, center, clampf(radius, 0.0, 12.0))
+
+
+# ------------------------------------------------------------------ bribe vote
+## GDD §11: "a target tries to bribe and the group must decide who keeps the
+## money". With partners online the offer goes to the whole posse: hogtie him,
+## split it evenly, or the rider who caught him keeps it. Most votes win; a tie,
+## or nobody voting in time, means the rope.
+const VOTE_TIME := 20.0
+var vote_open := false  ## this machine is being asked (or waits for the count)
+var _votes := {}  ## host: peer id -> choice (0 rope, 1 split, 2 the catcher keeps it)
+var _vote_catcher := 0
+var _vote_left := 0.0
+var _vote_asking := false  ## our dialog is showing the vote
+
+
+## Someone pressed E on a surrendered target who's offering money.
+func bribe_vote() -> void:
+	if is_client():
+		_request_bribe_vote.rpc_id(1)
+	else:
+		_open_vote(1)
+
+
+@rpc("any_peer", "reliable")
+func _request_bribe_vote() -> void:
+	if multiplayer.is_server():
+		_open_vote(multiplayer.get_remote_sender_id())
+
+
+func _open_vote(catcher: int) -> void:
+	var b: BountyData = Bounties.active
+	if _vote_left > 0.0 or b == null or b.bribe <= 0 or Bounties.status != "hunting":
+		return
+	_votes = {}
+	_vote_catcher = catcher
+	_vote_left = VOTE_TIME
+	_ask_vote.rpc(b.target_name, b.bribe, catcher, multiplayer.get_peers().size() + 1)
+
+
+@rpc("authority", "call_local", "reliable")
+func _ask_vote(target_name: String, amount: int, catcher: int, riders: int) -> void:
+	vote_open = true
+	var each := amount / maxi(1, riders)
+	var keeper := tr("I keep it all") if catcher == multiplayer.get_unique_id() else tr("Whoever caught him keeps it")
+	var dialogs := get_tree().get_nodes_in_group("choice_dialog")
+	if dialogs.is_empty():
+		return
+	_vote_asking = true
+	dialogs[0].ask(target_name, tr("\"$%d in gold. Nobody needs to know. Just let me ride.\"\nThe posse votes: the rope, split it ($%d each), or whoever caught him keeps the lot. A tie means the rope.") % [amount, each],
+		[tr("Hogtie him"), tr("Split it: $%d each") % each, keeper], func(choice: int) -> void:
+			_vote_asking = false
+			if choice >= 0:
+				vote(choice))
+
+
+## Cast this machine's vote (0 rope, 1 split, 2 the catcher keeps it).
+func vote(choice: int) -> void:
+	if is_client():
+		_cast_vote.rpc_id(1, choice)
+	else:
+		_record_vote(1, choice)
+
+
+@rpc("any_peer", "reliable")
+func _cast_vote(choice: int) -> void:
+	if multiplayer.is_server():
+		_record_vote(multiplayer.get_remote_sender_id(), choice)
+
+
+func _record_vote(peer: int, choice: int) -> void:
+	if _vote_left <= 0.0 or choice < 0 or choice > 2:
+		return
+	_votes[peer] = choice
+	if _votes.size() >= multiplayer.get_peers().size() + 1:
+		_settle_vote()
+
+
+## Most votes win; a tie (or no votes at all) is the rope.
+static func tally(votes: Dictionary) -> int:
+	var counts := [0, 0, 0]
+	for v: int in votes.values():
+		counts[v] += 1
+	var best: int = counts.max()
+	if best == 0 or counts.count(best) > 1:
+		return 0
+	return counts.find(best)
+
+
+## Who gets what: an even split (odd dollars to the catcher), or the lot to the catcher.
+static func bribe_payout(result: int, amount: int, riders: Array, catcher: int) -> Dictionary:
+	var pay := {}
+	if result == 1:
+		var each := amount / maxi(1, riders.size())
+		for r: int in riders:
+			pay[r] = each
+		pay[catcher] = int(pay.get(catcher, 0)) + amount - each * riders.size()
+	elif result == 2:
+		pay[catcher] = amount
+	return pay
+
+
+## Host: count the votes and do what the posse decided.
+func _settle_vote() -> void:
+	_vote_left = 0.0
+	var b: BountyData = Bounties.active
+	var riders: Array = [1]
+	riders.append_array(Array(multiplayer.get_peers()))
+	var result := tally(_votes) if b != null and Bounties.status == "hunting" else -1  # (-1: he's gone meanwhile)
+	var pay := bribe_payout(result, b.bribe, riders, _vote_catcher) if result >= 0 else {}
+	var target_name := b.target_name if b else ""
+	if result == 0:
+		Bounties.hogtie()
+	elif result > 0:
+		Bounties.take_bribe(int(pay.get(1, 0)))
+	for peer: int in riders:
+		if peer == 1:
+			_vote_result(target_name, result, int(pay.get(1, 0)), true)
+		else:
+			_vote_result.rpc_id(peer, target_name, result, int(pay.get(peer, 0)), false)
+
+
+@rpc("authority", "reliable")
+func _vote_result(target_name: String, result: int, share: int, host: bool) -> void:
+	vote_open = false
+	if _vote_asking:  # didn't vote in time: the question goes
+		_vote_asking = false
+		var dialogs := get_tree().get_nodes_in_group("choice_dialog")
+		if not dialogs.is_empty():
+			dialogs[0].choose(-1)
+	if result < 0:
+		return
+	if result == 0:
+		Notify.push(tr("The posse votes for the rope"), tr("%s gets hogtied, gold or no gold.") % target_name, Notify.GOOD)
+	elif not host:  # (the host's take_bribe said its own piece)
+		Bounties.bribe_share(target_name, share)
 
 
 ## A saloon lamp came down on the host (every bullet lands there): it comes
@@ -522,22 +661,22 @@ func _ride(p: Node3D, t: Dictionary, k: float) -> void:
 
 
 ## Damage from this machine's player. The host applies it; a client asks the host.
-func hit(target: Node, amount: int) -> void:
+func hit(target: Node, amount: int, stun := false) -> void:
 	var me := Players.local()
 	if not is_client():
-		Combat.hit(target, amount, {"source": me})
+		Combat.hit(target, amount, {"source": me, "stun": stun})
 		return
 	var world := _world()
 	if target and world and world.is_ancestor_of(target):
-		_request_hit.rpc_id(1, world.get_path_to(target), amount)
+		_request_hit.rpc_id(1, world.get_path_to(target), amount, stun)
 
 
 @rpc("any_peer", "reliable")
-func _request_hit(target_path: NodePath, amount: int) -> void:
+func _request_hit(target_path: NodePath, amount: int, stun: bool) -> void:
 	if not multiplayer.is_server():
 		return
 	var world := _world()
 	var target := world.get_node_or_null(target_path) if world else null
 	var source := _body(multiplayer.get_remote_sender_id())
 	if target and source and amount > 0 and amount <= 500:  # sanity cap: never trust a client
-		Combat.hit(target, amount, {"source": source})
+		Combat.hit(target, amount, {"source": source, "stun": stun})

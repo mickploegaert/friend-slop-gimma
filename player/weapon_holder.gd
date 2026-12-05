@@ -575,10 +575,10 @@ func _apply_hit(weapon: WeaponData, collider: Object, pos: Vector3, normal: Vect
 		(collider as RigidBody3D).apply_impulse(dir * weapon.impact_force, pos - (collider as RigidBody3D).global_position)
 	WeaponFx.impact(get_tree(), pos, normal, health != null, melee)
 	if health:
-		var info := {"position": pos, "direction": dir, "source": player, "weapon": weapon}
+		var info := {"position": pos, "direction": dir, "source": player, "weapon": weapon, "stun": weapon.stuns}
 		var dealt := 0
 		if Coop.is_client():  # co-op: the host applies damage, we only show the marker
-			Coop.hit(collider as Node, weapon.damage)
+			Coop.hit(collider as Node, weapon.damage, weapon.stuns)
 			dealt = weapon.damage if Combat.can_damage(player, collider as Node) else 0
 		else:
 			dealt = Combat.hit(collider, weapon.damage, info)

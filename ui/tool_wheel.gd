@@ -64,6 +64,9 @@ func build_slices() -> Array[Dictionary]:
 	var dyn := PlayerInventory.count(load(Dynamite.ITEM) as ItemData)
 	if dyn > 0:
 		list.append({"kind": "dynamite", "label": tr("Dynamite"), "detail": "x%d" % dyn})
+	var bait := PlayerInventory.count(load(Bait.ITEM) as ItemData)
+	if bait > 0:
+		list.append({"kind": "bait", "label": tr("Fool's gold"), "detail": "x%d" % bait})
 	var band := PlayerInventory.count(load(me.BANDAGE) as ItemData)
 	if band > 0:
 		list.append({"kind": "bandage", "label": tr("Bandage"), "detail": "x%d" % band})
@@ -100,6 +103,8 @@ func use(slice: Dictionary) -> void:
 			Dynamite.throw_from(me)
 		"bandage":
 			me.use_bandage()
+		"bait":
+			Bait.drop_from(me)
 
 
 func _draw() -> void:

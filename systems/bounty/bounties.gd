@@ -479,8 +479,11 @@ func _capture_pressed() -> void:
 	if active and active.maybe_innocent:
 		_wrong_man_choice()
 		return
-	if active == null or active.bribe <= 0:
+	if active == null or active.bribe <= 0 or (target and target.get_meta("stunned", false)):  # out cold: no bribe
 		hogtie()
+		return
+	if Coop.is_online() and Players.all().size() > 1:  # GDD §11: the posse decides who keeps it
+		Coop.bribe_vote()
 		return
 	var dialogs := get_tree().get_nodes_in_group("choice_dialog")
 	if dialogs.is_empty():
@@ -582,20 +585,32 @@ func let_innocent_go() -> void:
 ## A corrupt target paid you off (GDD: corrupt targets bribe). Money now, but
 ## honour and the law's trust drop, the outlaws like you more, and the poster
 ## counts as done ("bribed") - it never comes back.
-func take_bribe() -> int:
+## `cut`: what this machine keeps (-1: the lot). A co-op vote may split it or
+## hand it to the partner who caught him (Coop._settle_vote).
+func take_bribe(cut := -1) -> int:
 	if active == null or status != "hunting" or active.bribe <= 0 or target == null or not target.get_meta("surrendered", false):
 		return 0
 	var b := active
-	var paid := b.bribe
-	Economy.earn(paid, tr("Bribe from %s") % b.target_name, "bribe")
-	honor -= 2
-	Factions.change(Factions.OUTLAWS, 3)
-	Factions.change(Factions.LAW, -2)
+	var paid := b.bribe if cut < 0 else cut
 	completed[b.id] = "bribed"
 	_clear()
-	Notify.push(tr("You let %s ride") % b.target_name, tr("$%d richer. The law won't forget.") % paid, Notify.BAD)
+	bribe_share(b.target_name, paid)
 	changed.emit()
 	return paid
+
+
+## Letting a target ride for money: your share (maybe nothing, if a partner
+## kept it), and the law's long memory either way.
+func bribe_share(target_name: String, paid: int) -> void:
+	if paid > 0:
+		Economy.earn(paid, tr("Bribe from %s") % target_name, "bribe")
+		honor -= 2
+	Factions.change(Factions.OUTLAWS, 3)
+	Factions.change(Factions.LAW, -2)
+	if paid > 0:
+		Notify.push(tr("You let %s ride") % target_name, tr("$%d richer. The law won't forget.") % paid, Notify.BAD)
+	else:
+		Notify.push(tr("The posse let %s ride") % target_name, tr("Your partner kept the gold. The law won't forget you were there."), Notify.BAD)
 
 
 ## Story endings that don't hand the target in (Story.final_choice): the poster
@@ -780,6 +795,10 @@ func _on_target_damaged(_amount: int, info: Dictionary) -> void:
 	if target == null or status != "hunting" or target.get_meta("surrendered", false):
 		return
 	var h: Health = target.health
+	if info.get("stun", false) and h.health <= 0:  # GDD §5 Wanted Alive: "lasso, stun, ambush"
+		h.health = 1  # (before Health checks for death: the blow lays him out instead)
+		stun()
+		return
 	if active.boss and _boss_phase < 2 and h.health > 0:
 		_boss_check()
 		return
@@ -788,8 +807,18 @@ func _on_target_damaged(_amount: int, info: Dictionary) -> void:
 		surrender()
 
 
+## Laid out by an ax handle: on his knees, seeing stars, no fight (or bribe)
+## left in him. Hogtie him before he comes round; alive pays full.
+func stun() -> void:
+	if target == null or status != "hunting" or target.get_meta("surrendered", false):
+		return
+	target.set_meta("stunned", true)
+	surrender(true)
+
+
 ## The target gives up: hands up, kneels, waits to be hogtied (or bribes).
-func surrender() -> void:
+## `dazed`: knocked senseless rather than giving up (no words, no bribe).
+func surrender(dazed := false) -> void:
 	if target == null or status != "hunting" or target.get_meta("surrendered", false):
 		return
 	target.set_meta("surrendered", true)
@@ -798,9 +827,14 @@ func surrender() -> void:
 	target.set_behavior("scripted")
 	target.stop()
 	target.pose = "cower"
+	_set_target_prompt(tr("Hogtie %s") % active.target_name, true)
+	if dazed:
+		target.say(tr("Ugh... my head..."), Color(0.85, 0.85, 0.85), true)
+		Notify.push(tr("%s is out cold") % active.target_name, tr("Seeing stars on his knees. Press E to hogtie him before he comes round - alive pays full."), Notify.GOOD)
+		changed.emit()
+		return
 	var lines := active.surrender_lines if not active.surrender_lines.is_empty() else PackedStringArray([tr("Don't shoot! I give up!")])
 	target.say(lines[randi() % lines.size()], Color(1, 0.9, 0.6), true)
-	_set_target_prompt(tr("Hogtie %s") % active.target_name, true)
 	if active.bribe > 0:
 		Notify.push(tr("%s surrenders") % active.target_name, tr("He offers $%d to let him ride. Press E to decide.") % active.bribe, Notify.INFO)
 	else:

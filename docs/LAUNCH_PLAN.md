@@ -189,6 +189,31 @@ Fixed on the way:
 - The horse thief rides on whatever happens round him (meta `bolting`), and Eli only pays
   when a rider stopped him.
 
+## 4g. The last GDD gaps — done
+
+The section-by-section pass on 2026-12-05 left five things the GDD asks for. All five are in now:
+
+- **§4 "travel by horse, wagon or train":** a stage-line post by the stagecoach at the stables
+  (Dry Gulch, Blackstone Canyon, the old silver mine, Pine Ridge: $4-5, set down 30 m short of
+  the trail end) and a ticket window on the station platform (the west and east halts: $3).
+  Paying fades to black and moves you there an hour later. Your horse stays in town; whistle for
+  it. `world/props/passage.gd`.
+- **§5 Thief, "lure":** a sack of fool's gold ($8 at Abe's, on the tool wheel). Greedy posters
+  (`BountyData.greedy`: horse thief, bank robber, train robber, snake-oil doctor) walk out to it
+  if it's within 70 m of them and no rider is within 12 m of it. They kneel and count it for 8 s.
+  Get within 3.5 m while they're counting and they surrender. `world/props/bait.gd`.
+- **§5 Wanted Alive, "stun":** an ax handle at Gus's ($15; `WeaponData.stuns`). The blow that
+  would kill the bounty target leaves him at 1 health, kneeling, with no bribe on offer. Hogtie
+  him for the full alive reward. Co-op hits carry the stun flag to the host.
+- **§23 "his horse runs off":** a blast within 5 m throws the rider (12 damage) and the horse
+  bolts at a gallop for 3.5-5 s. Being shot out of the saddle makes it bolt too.
+  `Horse.throw_rider` / `Horse.bolt`.
+- **§11 "the group decides who keeps the bribe":** with partners online, E on a surrendered
+  briber opens a vote on every machine: the rope, split it evenly, or the rider who caught him
+  keeps it. Most votes win. A tie, or no votes within 20 s, means the rope. On a split, the
+  odd dollars go to the catcher. Riders with no share still take the law's grudge. Tested in
+  `coop_test`: both vote split, and $300 becomes $150 each.
+
 ## 5. Co-op traffic with a full posse — measured
 
 `coop_load_test` (one host and three clients on one machine, everyone riding circles round
@@ -207,20 +232,7 @@ snapshot, and send small ids instead of strings once a client knows the NPC.
 ## 6. Next
 
 1. Install export templates and make the real `.exe` builds; Steam app ID / Steamworks.
-2. Remaining GDD gaps (from a section-by-section pass on 2026-12-05; everything else in the
-   GDD's tables is in the game):
-   - §4 core loop, "travel by horse, wagon or train": you can ride the train's roof and the
-     caravan's, but nobody sells passage. A stagecoach at the stables and a ticket window at
-     the station (a few dollars to the trail end nearest your poster) would close it.
-   - §5 Thief, "lure": no way to draw a target out. Idea: leave bait (a bottle, a purse) on the
-     trail named in Kitty's rumour; the thief comes to it.
-   - §5 Wanted Alive, "lasso, stun, ambush": lasso and ambush work. There's no stun: a melee
-     knockout of a bounty target counts as killed. A rifle-butt or fist knockout that leaves
-     them "out cold, alive" would add it.
-   - §23's "one of you falls off the train and his horse runs off": a horse whose rider is
-     thrown (rearing, or shot off) could bolt for a few seconds instead of standing.
-   - §11 "the group decides who keeps the bribe": in co-op the rider who accepts gets it all;
-     a split/keep vote would match the GDD.
+2. The GDD gaps from the 2026-12-05 pass are closed (see 4g).
 3. Optional: the saloon's upper floor the same way, if a scene needs it (the GDD doesn't ask for one).
 
 Done since the first draft: kit pieces placed (§1), the hotel's upper floor (§1), rebindable

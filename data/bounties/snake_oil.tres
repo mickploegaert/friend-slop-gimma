@@ -16,3 +16,4 @@ taunts = PackedStringArray("My tonic cures everything - even you!")
 surrender_lines = PackedStringArray("Please! I'll refund everyone!")
 fame = 8
 temper = "scared"
+greedy = true

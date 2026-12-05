@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ShopData" load_steps=21 format=3]
+[gd_resource type="Resource" script_class="ShopData" load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://systems/shops/shop_data.gd" id="1_shop"]
 [ext_resource type="Script" path="res://systems/shops/shop_entry.gd" id="2_entry"]
@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://data/items/shell_box.tres" id="i_shell_box"]
 [ext_resource type="Resource" path="res://data/items/dynamite.tres" id="i_dynamite"]
 [ext_resource type="Resource" path="res://data/items/plate_vest.tres" id="i_plate_vest"]
+[ext_resource type="Resource" path="res://data/items/ax_handle.tres" id="i_ax_handle"]
 
 [sub_resource type="Resource" id="e0"]
 script = ExtResource("2_entry")
@@ -65,13 +66,19 @@ item = ExtResource("i_plate_vest")
 price = 0
 stock = -1
 
+[sub_resource type="Resource" id="e9"]
+script = ExtResource("2_entry")
+item = ExtResource("i_ax_handle")
+price = 0
+stock = -1
+
 [resource]
 script = ExtResource("1_shop")
 id = "frontier_gunsmith"
 display_name = "Gus's Guns & Ammunition"
 tagline = "Gunsmith · Red Creek · Est. 1871"
 accent_color = Color(0.7, 0.45, 0.2, 1)
-entries = Array[ExtResource("2_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8")])
+entries = Array[ExtResource("2_entry")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9")])
 buys_from_player = true
 buy_categories = Array[int]([2, 3])
 sell_ratio = 0.5
