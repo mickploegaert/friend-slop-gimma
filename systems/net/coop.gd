@@ -31,7 +31,7 @@ const SEND_RATE := 20.0
 const NPC_RATE := 10.0
 const PLAYER_SCENE := "res://player/player.tscn"
 
-const NPC_POSES := ["", "cower", "phone", "slung"]  ## slung: a captive over a saddle
+const NPC_POSES := ["", "cower", "phone", "slung", "ride"]  ## slung: a captive over a saddle; ride: on horseback
 const NPC_FLOATS := 9  ## per NPC in _npc_states: pos xyz, yaw, vel xz, health, pose, gun out
 var _send_timer := 0.0
 var _targets := {}  ## peer id -> {"pos", "yaw", "pitch", "horse" (name or ""), "horse_yaw", "horse_speed"}
@@ -408,6 +408,18 @@ func _npc_states(ids: PackedStringArray, data: PackedFloat32Array) -> void:
 		var pose: String = NPC_POSES[clampi(int(data[o + 7]), 0, NPC_POSES.size() - 1)]  # ducking behind cover, cowering
 		npc.rotation.z = PI / 2 if pose == "slung" else 0.0  # a captive lies across the saddle
 		npc.pose = "" if pose == "slung" else pose
+		var mount := npc.get_node_or_null("Mount") as Horse
+		if pose == "ride" and mount == null:  # an outlaw on horseback: a horse under the partner's copy too
+			mount = Horse.new()
+			mount.name = "Mount"
+			mount.puppet = true
+			npc.add_child(mount)
+			mount.collision_layer = 0
+			(mount.get_node("Interactable") as Interactable).enabled = false
+		elif pose != "ride" and mount:
+			mount.queue_free()
+		if mount and pose == "ride":
+			mount.puppet_speed = Vector2(data[o + 4], data[o + 5]).length()
 		if (data[o + 8] > 0.5) != npc.weapon_shown():
 			npc.show_weapon(data[o + 8] > 0.5)
 

@@ -20,6 +20,8 @@ func enter(npc: Node) -> void:
 	_fails = 0
 	_side_step = false
 	npc.rest_behavior = "travel"
+	if npc.get_meta("rides", false):
+		mount(npc)
 	_go(npc)
 
 
@@ -30,6 +32,9 @@ func tick(npc: Node, _dt: float) -> String:
 	if seen:
 		npc.engage(seen)  # switches to "attack"; we come back here afterwards
 		return ""
+	var horse := npc.get_node_or_null("Mount") as Horse
+	if horse:
+		horse.puppet_speed = Vector2(npc.velocity.x, npc.velocity.z).length()
 	var wp: Vector3 = npc.route[npc.route_index]
 	if Vector2(wp.x - npc.global_position.x, wp.z - npc.global_position.z).length() <= ARRIVE:
 		npc.route_index += 1
@@ -62,6 +67,55 @@ func tick(npc: Node, _dt: float) -> String:
 
 func exit(npc: Node) -> void:
 	npc.stop()
+	dismount(npc)
+
+
+## NPC riders (Phase 8): the outlaw rides the trail. Their horse goes under
+## them; a lope is twice their running pace.
+static func mount(npc: Node) -> void:
+	var horse: Horse = npc.get_meta("horse") if npc.has_meta("horse") and is_instance_valid(npc.get_meta("horse")) else null
+	if horse and (horse.rider != null or horse.global_position.distance_to(npc.global_position) > 20.0):
+		return  # someone took it, or it's left far behind: on foot then
+	if horse == null:
+		horse = Horse.new()
+		horse.horse_name = TranslationServer.translate("%s's horse") % npc.npc_name
+		horse.name = "Mount"
+		npc.add_child(horse)
+		npc.set_meta("horse", horse)
+	else:
+		horse.reparent(npc)
+		horse.name = "Mount"
+	horse.position = Vector3.ZERO
+	horse.rotation = Vector3.ZERO
+	horse.puppet = true
+	horse.collision_layer = 0
+	horse.collision_mask = 0
+	(horse.get_node("Interactable") as Interactable).enabled = false
+	npc.pose = "ride"
+	npc.speed_mult = maxf(npc.speed_mult, 2.0)
+
+
+## Off the horse (a fight, or the end of the trail): it stays where it stands -
+## anybody's to take.
+static func dismount(npc: Node) -> void:
+	var horse := npc.get_node_or_null("Mount") as Horse
+	if horse == null:
+		return
+	var at: Vector3 = horse.global_position + npc.global_basis.x * 1.4
+	var yaw: float = npc.global_rotation.y
+	horse.reparent(npc.get_parent())
+	horse.name = "%sHorse" % npc.name
+	horse.global_position = at
+	horse.rotation = Vector3(0, yaw, 0)
+	horse.puppet = false
+	horse.puppet_speed = 0.0
+	horse.collision_layer = 2
+	horse.collision_mask = 1
+	(horse.get_node("Interactable") as Interactable).enabled = true
+	if npc.pose == "ride":
+		npc.pose = ""
+	if npc.speed_mult == 2.0:
+		npc.speed_mult = 1.0
 
 
 func _go(npc: Node) -> void:

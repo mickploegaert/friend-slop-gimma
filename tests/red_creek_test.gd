@@ -713,6 +713,7 @@ func _ready() -> void:
 	check("compass: lead dead ahead when you face it", absf(compass.x_of(compass.heading) - CompassHud.W / 2.0) < 0.5
 		and is_nan(compass.x_of(compass.heading + 180.0)))
 	var rider: Node3D = Bounties.target
+	check("outlaws ride the trail on horseback", rider.pose == "ride" and rider.has_node("Mount"))
 	var leg: Vector3 = rider.route[0]
 	var leg_d: float = rider.global_position.distance_to(leg)
 	check("rumour: still on the trail", town.rumour_text().contains("rode out") and town.rumour_text().contains("Blackstone Canyon"), town.rumour_text())
@@ -733,6 +734,9 @@ func _ready() -> void:
 			hops += 1
 		last = rider.global_position
 	check("rides the whole trail into the canyon (no stuck-hops)", not Bounties.on_the_move() and hops == 0, "hops=%d at %s" % [hops, rider.global_position])
+	var left: Horse = rider.get_meta("horse") if rider.has_meta("horse") else null
+	check("at the hideout he gets down; his horse stands there for the taking", rider.pose != "ride" and left != null and left.get_parent() != rider
+		and not left.puppet and (left.get_node("Interactable") as Interactable).enabled)
 	await secs(0.5)
 	check("arrived: holds up at the hideout", not Bounties.on_the_move() and rider.state != "travel" and rider.global_position.distance_to(rider.home) < 2.0, rider.state)
 	Bounties.abandon()

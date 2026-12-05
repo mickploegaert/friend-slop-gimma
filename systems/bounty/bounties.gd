@@ -615,6 +615,7 @@ func _send_on_the_trail(npc: Node3D, camp: Node3D) -> bool:
 	npc.route_index = 0
 	npc.arrive_behavior = npc.rest_behavior  # the leader goes back to their usual at the hideout
 	npc.home = home
+	npc.set_meta("rides", true)  # on horseback down the trail
 	npc.set_behavior("travel")
 	return camp != null
 func _camp(b: BountyData = null) -> Node3D:

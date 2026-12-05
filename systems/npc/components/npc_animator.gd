@@ -26,6 +26,14 @@ func animate(delta: float) -> void:
 		return
 	var body: Node3D = npc.body
 	var pose: String = npc.pose
+	if pose == "ride":  # in the saddle: sat up at saddle height, legs astride, no walk cycle
+		body.position = body.position.lerp(Vector3(0, 0.82, -0.1), 1.0 - exp(-12.0 * delta))
+		body.rotation.x = 0.0
+		for leg in [["LegL", -1.0], ["LegR", 1.0]]:
+			var n := body.get_node_or_null(leg[0]) as Node3D
+			if n:
+				n.rotation = Vector3(-1.1, 0.0, leg[1] * 0.35)
+		return
 	var v: Vector3 = npc.velocity
 	var gun: Node3D = npc._gun
 	var size: float = npc._size
@@ -35,6 +43,11 @@ func animate(delta: float) -> void:
 	var target_scale := (Vector3(1.1, 0.72, 1.1) if pose == "cower" else Vector3.ONE) * size
 	body.scale = body.scale.lerp(target_scale, 1.0 - exp(-10.0 * delta))
 	body.position.y = bob
+	body.position.z = 0.0
+	for leg in ["LegL", "LegR"]:  # back from the saddle
+		var ln := body.get_node_or_null(leg) as Node3D
+		if ln and ln.rotation.z != 0.0:
+			ln.rotation.z = 0.0
 	body.rotation.x = lerpf(body.rotation.x, 0.25 if speed > 3.0 else 0.0, 1.0 - exp(-8.0 * delta))
 	if pose == "cower":
 		body.position.x = sin(_now() * 40.0) * 0.012  # shivering
