@@ -126,7 +126,15 @@ day/night cycle (sunsets, nights) are in. "A dusty desert with stylized rock for
 flat-shaded sandstone built by `Rock` (mesas, buttes, hoodoos, spires, boulders, an arch), since the
 kit has no rocks. Dustfall Desert has hoodoo clusters, the arch, dead trees and bleached skulls; the
 Outlaw Camp has tents, a fire ring, a lookout tower and a fence; the silver mine sits in a ridge.
-These are judged by eye: screenshots come from `tools/red_creek_shots.gd`.
+Main Street has backyards too: an outhouse on every lot, firewood with a chopping block, washing on
+the line, the saloon's empties, hay behind the stables, a vegetable patch with a scarecrow behind
+the house, a hen house whose hens peck about and scatter from anyone who walks up (`Chickens`), and
+a hand pump (`Backyard`, laid out in `RedCreekTown.YARDS`). Their meshes are shared,
+so they're batched. red_creek_test checks that every lot has a privy, and that the townsfolk's spots
+behind the buildings stay clear and reachable. After dark the porch lanterns along Main Street are
+lit (`PorchLanterns`: a flame and a small flickering light each, in the cycle's `night_lights`, so
+they cost nothing by day). Looks are judged by eye: screenshots come from
+`tools/red_creek_shots.gd`.
 
 ## §15 Audio
 | GDD | Status | Where / evidence |
@@ -153,8 +161,10 @@ screen's **Ride with friends** is the lobby (rider names, host or join by addres
 by name, the host rides out and every rider's game starts), names ride over partners' heads, and the
 last host's address is remembered for a rejoin (`Coop` lobby section; `lobby_test`, two processes:
 join, ride out together, drop and rejoin with one body per rider). The F8 window still hosts and
-joins in game. The Steam demo build is in (`demo_test`). Real `.exe` builds need the export
-templates installed, and the store page needs Steamworks. Both need the user.
+joins in game. The Steam demo build is in (`demo_test`). The real `.exe` builds are made
+(`build/full/BOUNTY.exe` and `build/demo/BOUNTY Demo.exe`, official 4.7.2 templates), and
+the phase 10 trailer is recorded by `tools/trailer.gd`. The store page needs a Steamworks
+account, which only the user can set up; its copy and art are ready (`docs/STORE_PAGE.md`).
 
 ## §22 Risks
 | GDD | Status | Where / evidence |
@@ -168,5 +178,6 @@ running.
 
 ## Still open
 Nothing from the GDD's feature lists (re-checked against the document's text; the three gaps that
-pass found are built). What remains is outside the game: real `.exe` builds (Godot's export
-templates) and the Steam store page (Steamworks), which both need the user.
+pass found are built). The `.exe` builds and the trailer are done. What remains needs the user's
+own Steamworks account: the app ID and publishing the store page (its copy and art are in
+`docs/STORE_PAGE.md`).

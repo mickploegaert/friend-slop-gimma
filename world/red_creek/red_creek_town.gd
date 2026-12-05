@@ -73,6 +73,7 @@ func _ready() -> void:
 	_shooting_range()
 	_camp()
 	_wildlife()
+	_backyards()
 	_batch_scenery()
 	_navigation()
 
@@ -267,9 +268,23 @@ func _street_props() -> void:
 	place("clutter/wheel_b", props, Vector3(-26.5, 0.0, 9.6), 0.3)
 	for z in [-40.0, -37.0, -34.0, 34.0, 37.0]:
 		place("clutter/fence_a", props, Vector3(32.0, 0.0, z * 0.3 + (12.0 if z > 0 else -12.0)), 0.0)
+	var lit := PorchLanterns.new()  # lit after dark
+	lit.name = "PorchLanterns"
+	add_child(lit)
 	for i in 14:  # lanterns along the porches
 		var x := -30.0 + i * 4.6
-		place("clutter/lantern", props, Vector3(x, 0.0, -9.5 if i % 2 == 0 else 9.5), 0.0, Vector3.ONE, false)
+		var z := -9.5 if i % 2 == 0 else 9.5
+		var at := Vector3(x, 0.175 if _on_porch(x, -1 if z < 0.0 else 1) else 0.0, z)  # on the boards, not in them
+		place("clutter/lantern", props, at, 0.0, Vector3.ONE, false)
+		lit.light(at)
+
+
+## Whether Main Street's porch runs past x on that side of the street.
+func _on_porch(x: float, side: int) -> bool:
+	for b in BUILDINGS:
+		if int(b[2]) == side and absf(x - float(b[1])) < b[3] * MODULE / 2.0:
+			return true
+	return false
 
 
 func _saloon_interior() -> void:
@@ -743,6 +758,63 @@ func _wildlife() -> void:
 		birds.name = spot[0]
 		wild.add_child(birds)
 		birds.position = spot[1]
+
+
+## Behind Main Street: the kit only dresses the fronts, and the town is ridden
+## round as much as through. Every lot gets its privy and most a cord of
+## firewood; the rest fits the trade: washing behind the hotel, the doctor's
+## and the saloon, the saloon's empties, the store's and the gunsmith's crates,
+## hay behind the stables, a vegetable patch behind the house.
+## [piece, x, metres behind the back wall, turn, (y)] in the building's frame
+## (+z toward the street); "kit:" pieces are from the Wild West kit. Kept clear
+## of the NPC spots (behind the store, beside the house and the stables) and of
+## the fences already back there (the doctor's, the stables').
+const YARDS := {
+	"Sheriff": [["outhouse", 3.3, 4.6, 0.0], ["woodpile", -2.0, 0.45, 0.0], ["chopping_block", -2.3, 1.7, 0.4], ["pump", 0.6, 3.0, 0.0]],
+	"Bank": [["outhouse", -1.9, 4.6, 0.0], ["woodpile", 1.3, 0.45, 0.0], ["chopping_block", 0.8, 1.7, 1.1]],
+	"Saloon": [["outhouse", 6.3, 4.8, 0.0], ["outhouse", 4.7, 4.8, 0.0], ["woodpile", -5.6, 0.45, 0.0], ["chopping_block", -5.0, 1.8, 2.0],
+		["washline_b", -2.0, 4.2, 0.0], ["kit:clutter/crate", 1.0, 0.9, 0.3], ["kit:clutter/crate", 1.9, 0.9, -0.2],
+		["kit:clutter/crate", 1.4, 0.9, 0.1, 0.38], ["kit:clutter/barrel_a", 2.9, 0.8, 0.0, 0.51], ["kit:clutter/barrel_b", 3.5, 1.6, 1.0, 0.51],
+		["kit:clutter/bottle_a", 0.3, 1.6, 0.0], ["kit:clutter/bottle_c", 0.55, 1.85, 0.0], ["kit:clutter/bottle_b", 0.1, 1.95, 0.0]],
+	"Hotel": [["outhouse", -3.3, 4.6, 0.0], ["woodpile", 2.0, 0.45, 0.0], ["chopping_block", 2.6, 1.7, -0.6], ["washline", 0.3, 3.2, 0.0]],
+	"Doctor": [["outhouse", -1.9, 4.0, 0.0], ["washline_b", 0.4, 2.2, 0.0], ["kit:clutter/bucket", 2.2, 0.6, 0.0]],
+	"GeneralStore": [["outhouse", -3.3, 4.6, 0.0], ["woodpile", -0.6, 0.45, 0.0], ["chopping_block", 0.3, 1.6, 0.9],
+		["kit:clutter/crate", 1.6, 1.0, 0.2], ["kit:clutter/crate", 1.6, 1.0, -0.3, 0.38], ["kit:clutter/crate", 2.3, 0.9, 0.5],
+		["kit:clutter/barrel_a", -2.6, 1.0, 0.0, 0.51]],
+	"Gunsmith": [["outhouse", 2.0, 4.6, 0.0], ["woodpile", -1.2, 0.45, 0.0], ["kit:clutter/crate", 1.6, 0.9, 0.0],
+		["kit:clutter/barrel_b", 2.3, 1.6, 0.0, 0.51]],
+	"Bounty": [["outhouse", -1.9, 4.0, 0.0], ["kit:clutter/barrel_a", 1.8, 0.8, 0.0, 0.51], ["kit:clutter/bucket", 1.2, 0.6, 0.0]],
+	"House": [["garden", -0.4, 3.4, 0.0], ["outhouse", 2.1, 5.6, 0.0], ["woodpile", 1.3, 0.45, 0.0], ["chopping_block", 2.4, 1.5, 0.3],
+		["coop", -2.5, 7.2, 0.5]],
+	"Stables": [["haystack", 0.0, 0.9, 0.0], ["haystack", 2.0, 3.2, 0.3], ["outhouse", -2.5, 4.6, 0.0], ["kit:clutter/wheel_b", 3.6, 0.4, 0.2]],
+}
+
+var _yard_rng := RandomNumberGenerator.new()
+
+
+func _backyards() -> void:
+	_yard_rng.seed = 1881  # (its own sequence, like the rocks: nothing else in town shifts)
+	var yards := group("Backyards")
+	for b in BUILDINGS:
+		var who: String = b[0]
+		if not YARDS.has(who):
+			continue
+		var building := get_node(who) as Node3D
+		var hd: float = b[4] * MODULE / 2.0
+		var yard := group(who + "Yard", yards, building.position, building.rotation.y)
+		for e: Array in YARDS[who]:
+			var kind: String = e[0]
+			var at := Vector3(e[1], e[4] if e.size() > 4 else 0.0, -hd - float(e[2]))
+			var turn: float = float(e[3]) + _yard_rng.randf_range(-0.05, 0.05)
+			if kind.begins_with("kit:"):
+				var path := kind.trim_prefix("kit:")
+				place(path, yard, at, turn, Vector3.ONE, not path.contains("bottle"))
+			else:
+				Backyard.piece(kind, yard, at, turn)
+	var hens := Chickens.new()  # the house keeps hens
+	hens.name = "Hens"
+	get_node("Backyards/HouseYard").add_child(hens)
+	hens.position = Vector3(-0.4, 0, -MODULE - 6.8)  # (the house is 2 modules deep: its back wall is at -3)
 
 
 ## Where bounty targets hole up (Bounties spawns them at the Camp markers).

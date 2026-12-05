@@ -1,0 +1,12 @@
+[
+ {"name": "01_main_street", "pos": [-34, 6, 14], "look": [10, 1.5, -2], "fov": 62, "hour": 16.5, "noplayer": true},
+ {"name": "02_saloon", "pos": [5, 1.75, -14.5], "look": [-4, 1.0, -19], "fov": 70, "hour": 20.5, "noplayer": true},
+ {"name": "03_outlaw_camp", "pos": [101, 3, -76], "look": [92, 1, -87], "fov": 66, "hour": 17.4, "accept": "card_shark", "noplayer": true},
+ {"name": "04_blackstone_canyon", "pos": [128, 2.2, 40], "look": [175, 3, 40], "fov": 70, "hour": 16.0, "noplayer": true},
+ {"name": "05_dustfall_arch", "pos": [55, 2, 80], "look": [75, 3, 105], "fov": 68, "hour": 17.8, "noplayer": true},
+ {"name": "06_pine_ridge_deer", "pos": [-191, 5.5, -15], "look": [-199, 2.5, -22], "fov": 58, "hour": 16.8, "noplayer": true},
+ {"name": "07_station_dusk", "pos": [-6, 5, -30], "look": [4, 1, -42], "fov": 66, "hour": 18.2, "noplayer": true},
+ {"name": "08_town_sunset", "pos": [0, 32, 62], "look": [0, 0, -12], "fov": 62, "hour": 18.35, "noplayer": true},
+ {"name": "09_main_street_night", "pos": [-26, 4.5, 5], "look": [15, 1.5, -3], "fov": 62, "hour": 22.5, "noplayer": true},
+ {"name": "10_backyards", "pos": [13.0, 1.6, 27.5], "look": [16.0, 0.4, 23.5], "fov": 60, "hour": 16.2, "noplayer": true}
+]

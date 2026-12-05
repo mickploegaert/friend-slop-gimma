@@ -46,6 +46,35 @@ func _ready() -> void:
 	var nav: NavigationRegion3D = town.get_node("Navigation")
 	check("navmesh baked", nav.navigation_mesh.get_polygon_count() > 20, str(nav.navigation_mesh.get_polygon_count()))
 
+	# Backyards: a privy on every Main Street lot, and the townsfolk's spots behind
+	# the buildings stay clear and walkable
+	var yards := town.get_node("Backyards")
+	var privy := Backyard.mesh("outhouse")
+	var with_privy := yards.get_children().filter(func(y: Node) -> bool:
+		return y.get_children().any(func(p: Node) -> bool: return p is StaticBody3D and (p.get_child(0) as MeshInstance3D).mesh == privy))
+	check("every Main Street lot has a yard and a privy", yards.get_child_count() == 10 and with_privy.size() == 10, "%d/%d" % [with_privy.size(), yards.get_child_count()])
+	var pieces: Array = []
+	for y in yards.get_children():
+		pieces.append_array(y.get_children())
+	var crowded := []
+	var stranded := []
+	var map := nav.get_navigation_map()
+	for spot: Node3D in town.get_node("NpcPlaces").get_children():
+		var near := pieces.filter(func(p: Node3D) -> bool:
+			return Vector2(p.global_position.x - spot.global_position.x, p.global_position.z - spot.global_position.z).length() < 8.0)
+		var roof := player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+			spot.global_position + Vector3.UP * 0.5, spot.global_position + Vector3.UP * 12.0))
+		if near.is_empty() or not roof.is_empty():  # (indoor spots aren't behind anything)
+			continue
+		for p: Node3D in near:
+			if Vector2(p.global_position.x - spot.global_position.x, p.global_position.z - spot.global_position.z).length() < 1.5:
+				crowded.append("%s by %s" % [p.name, spot.name])
+		var route := NavigationServer3D.map_get_path(map, Vector3(spot.global_position.x, 0.2, 0.0), spot.global_position, true)
+		if route.is_empty() or route[-1].distance_to(spot.global_position) > 0.8:
+			stranded.append(String(spot.name))
+	check("nothing in the yards stands on a townsfolk spot", crowded.is_empty(), str(crowded))
+	check("townsfolk can still walk from the street to the spots behind the buildings", stranded.is_empty(), str(stranded))
+
 	# Frontier gunsmith with the MVP kit
 	var gus: Node3D = NpcDirector.find_npc("gus_the_gunsmith")
 	check("Gus sells frontier guns", gus != null and gus.shop and gus.shop.id == "frontier_gunsmith")
@@ -525,7 +554,7 @@ func _ready() -> void:
 		and Economy.cash == fare_cash - 4 and player.global_position.distance_to(town.TRAIL_ENDS[1]) < 33.0
 		and player.global_position.distance_to(town.TRAIL_ENDS[1]) > 25.0, str(player.global_position))
 	check("an hour on the road", absf(fposmod(get_tree().get_first_node_in_group("day_night").hour - hour0, 24.0) - 1.0) < 0.05)
-	await frames(10)
+	await secs(0.6)  # (set down 0.3 m up: let the drop finish, however many physics steps a frame takes)
 	check("standing on the ground there", player.is_on_floor() or absf(player.velocity.y) < 2.0, str(player.global_position))
 	check("the train to the east halt", rail_tickets.travel(1, player) and player.global_position.distance_to(Vector3(104, 0, -41)) < 2.0)
 	player.global_position = Vector3(0, 0.3, 10)
@@ -543,7 +572,11 @@ func _ready() -> void:
 	var below := canyon.to_global(Vector3(1.0, 0.3, canyon.to_local(perch_m.global_position).z - 14.2))  # in the open (the old cart is cover)
 	player.global_position = below
 	player.reset_physics_interpolation()
-	await secs(2.5)
+	var waited := 0.0
+	while rifleman.state != "attack" and waited < 9.0:  # a sentry looks about (Guard.SCAN): he fires once he looks your way
+		await secs(0.25)
+		waited += 0.25
+	await secs(0.5)
 	check("he opens up from 15 m and stays on his ledge", rifleman.state == "attack" and rifleman.global_position.distance_to(perch_at) < 0.6,
 		"%s %.2f m, player dead %s at %s" % [rifleman.state, rifleman.global_position.distance_to(perch_at), player.dead, canyon.to_local(player.global_position)])
 	check("a gunman's reach is a gunfight's, not a fistfight's", rifleman.attack_reach() >= 14.0)
@@ -1624,6 +1657,29 @@ func _ready() -> void:
 	await frames(3)
 	check("in time the herd fills up again", not buck.is_dead() and not buck.skinned and buck.model.visible)
 	check("buzzards over Dustfall and the canyon", town.get_node_or_null("Wildlife/VulturesDustfall") is Vultures and town.get_node_or_null("Wildlife/VulturesCanyon") is Vultures)
+
+	# The hens behind the house: walk up and they're off
+	var hens := town.get_node("Backyards/HouseYard/Hens") as Chickens
+	var hen: Node3D = hens._hens[0]
+	var hen_was := hen.global_position
+	player.global_position = hen_was + Vector3(0.8, 0.3, 0.0)
+	player.reset_physics_interpolation()
+	await secs(0.6)
+	var flat := func(v: Vector3) -> Vector2: return Vector2(v.x, v.z)
+	check("the hens behind the house scatter when you walk up", hens._hens.size() == 4 and hen_was.distance_to(hen.global_position) > 0.6
+		and flat.call(hen.global_position).distance_to(flat.call(player.global_position)) > 1.2,
+		"moved %.2f m" % hen_was.distance_to(hen.global_position))
+
+	# Main Street's porch lanterns: lit after dark, out by day
+	var lanterns := town.get_node("PorchLanterns") as PorchLanterns
+	var clock := get_tree().get_first_node_in_group("day_night")
+	clock.hour = 13.0
+	await frames(3)
+	var out_by_day := not lanterns.visible
+	clock.hour = 23.0
+	await frames(3)
+	check("the porch lanterns are lit after dark and out by day", out_by_day and lanterns.visible and lanterns._lights.size() == 14,
+		"day %s, night %s, %d lamps" % [not out_by_day, lanterns.visible, lanterns._lights.size()])
 
 	print("RED CREEK TEST: %s" % ("ALL OK" if failures == 0 else "%d FAILED" % failures))
 	get_tree().quit(failures)

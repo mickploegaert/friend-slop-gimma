@@ -114,6 +114,20 @@ The demo pack reports `Demo.on() == true`, the full pack `false`; Red Creek load
 `.exe`, install the 4.7.2 export templates (Editor → Manage Export Templates) and run
 `godot --headless --export-release "Windows (Steam demo)"`.
 
+**Real builds (2026-12-05):** the official 4.7.2 templates are installed (Windows x86_64,
+in `%APPDATA%/Godot/export_templates/4.7.2.stable`). `--export-release` makes
+`build/full/BOUNTY.exe` and `build/demo/BOUNTY Demo.exe`, each with a 17 MB `.pck` beside it.
+Both start headless with no errors; the verbose log shows the Red Creek scene, the NPCs and the kit
+models loading from the pack. Windowed at 1080p on the dev PC, the full `.exe` holds 240 fps (the
+display's cap) and peaks at about 0.9 GB of memory. Store copy, art and the Steam checklist:
+`docs/STORE_PAGE.md`.
+
+**Trailer (GDD phase 10):** `tools/trailer.gd` records a 63-second teaser with Godot's Movie
+Maker: the title over the desert, Main Street, a poster, the Outlaw Camp gang, the canyon,
+Dustfall, the deer on Pine Ridge, a saloon brawl, the train coming in, the town at sunset, and an
+end card. The command is in the script's header; ffmpeg turns the `.avi` into
+`build/trailer/bounty_trailer.mp4`.
+
 ## 4. Settings & pause menu — done
 
 `Settings` autoload (`user://settings.cfg`): volume per bus (Master, Music, SFX, Ambience,
@@ -233,7 +247,9 @@ snapshot, and send small ids instead of strings once a client knows the NPC.
 
 ## 6. Next
 
-1. Install export templates and make the real `.exe` builds; Steam app ID / Steamworks.
+1. ~~Install export templates and make the real `.exe` builds~~ (done, see §3); trailer done.
+   Left for the user: the Steamworks partner account, the app ID and the store page (the copy and
+   art are ready in `docs/STORE_PAGE.md`).
 2. The GDD is covered line by line (`docs/GDD_COVERAGE.md`). The last pass added fame unlocks
    (50 / 500 / Legend), the saloon Card Shark, partner duels and a fouled duel that empties the
    saloon, a duel on the Last Train, interrogating a caught thief, horse sounds and Dustfall Desert
