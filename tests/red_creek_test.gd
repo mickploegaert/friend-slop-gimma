@@ -86,6 +86,30 @@ func _ready() -> void:
 	check("Abe's general store stocks the frontier", "frontier_store" in store_ids and not "general_store" in store_ids, str(store_ids))
 	var abe: ShopData = load("res://data/shops/frontier_store.tres")
 	check("frontier goods: beans, jerky, coffee, whiskey, bandages", abe.entries.size() == 11 and abe.entries.any(func(e: ShopEntry) -> bool: return e.item.id == "bandage") and abe.entries.any(func(e: ShopEntry) -> bool: return e.item.id == "whiskey"))
+	# Saloon games (GDD §7): arm wrestling and the shooting contest
+	var earl: ArmWrestle = town.get_node("Saloon/Interior/Tables/ArmWrestle")
+	Economy.earn(100, "test")
+	var aw0: int = Economy.cash
+	check("arm wrestle Big Earl", earl.start(player) and earl.playing and Economy.cash == aw0 - ArmWrestle.STAKE and earl.opponent != null)
+	for i in 40:
+		earl.push()
+		await frames(1)
+		if not earl.playing:
+			break
+	check("hammering LMB puts his arm down", not earl.playing and Economy.cash == aw0 + ArmWrestle.STAKE and player.controls_enabled)
+	check("arm wrestle again", earl.start(player))
+	var tw := Time.get_ticks_msec()
+	while earl.playing and Time.get_ticks_msec() - tw < 10000:
+		await frames(5)
+	check("sit there and Earl wins", not earl.playing and Economy.cash == aw0 and player.controls_enabled)
+	var range_: ShootingContest = town.contest
+	var sc_0: int = Economy.cash
+	check("enter the shooting contest", range_.start(player) and Economy.cash == sc_0 - ShootingContest.ENTRY and range_.host != null)
+	for b in range_.bottles:
+		Combat.hit(b, 10, {"source": player})
+	await frames(3)
+	check("six bottles beats Sally", not range_.playing and range_.hits == 6 and Economy.cash == sc_0 - ShootingContest.ENTRY + ShootingContest.PRIZE)
+
 	# Gear: carried, the best piece per slot counts (hat, body, bag)
 	var plate: ItemData = ItemData.find("plate_vest")
 	var duster: ItemData = ItemData.find("leather_duster")
@@ -532,6 +556,29 @@ func _ready() -> void:
 		check("rob the strongbox", gc2.coach.rob(player) and gc2.outcome == "robbed" and Economy.cash == cr + gc2.coach.loot and Factions.standing(Factions.LAW) < law_r)
 		Factions.change(Factions.LAW, law_r - Factions.standing(Factions.LAW))
 		Bounties.honor += 2
+	WorldEvents.reset()
+	player.global_position = Vector3(0, 0.3, 10)
+	player.reset_physics_interpolation()
+
+	# Horse race (GDD §7 live bets): back a runner, the race is run for real
+	WorldEvents.reset()
+	player.global_position = Vector3(50, 0.3, 4)
+	player.reset_physics_interpolation()
+	var hr: WorldEvent = WorldEvents.start("race", 11)
+	check("horses line up for a race", hr != null and hr.horses.size() == 3 and hr.horses.all(func(h: Horse) -> bool: return h.puppet))
+	if hr:
+		await secs(0.5)
+		var rdlg: Node = get_tree().get_first_node_in_group("choice_dialog")
+		check("the bookie takes bets on the race", rdlg.visible)
+		var hr0: int = Economy.cash
+		rdlg.choose(0)  # $10 on Lightning
+		check("bet on Lightning", hr.backed == 0 and Economy.cash == hr0 - 10)
+		var trc := Time.get_ticks_msec()
+		while hr.outcome == "" and Time.get_ticks_msec() - trc < 30000:
+			await frames(5)
+		check("the race is run and settled", hr.outcome in ["won", "lost"] and hr.winner >= 0 and hr.dist[hr.winner] >= hr.START.distance_to(hr.FINISH) - 0.01,
+			"%s %s" % [hr.outcome, hr.dist])
+		check("paid at the odds (or lost)", Economy.cash == (hr0 - 10 + roundi(10 * hr.pays[0]) if hr.outcome == "won" else hr0 - 10))
 	WorldEvents.reset()
 	player.global_position = Vector3(0, 0.3, 10)
 	player.reset_physics_interpolation()

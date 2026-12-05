@@ -49,6 +49,7 @@ func _ready() -> void:
 	_sounds.error = _tone([[190.0, 0.22]], 0.25, true)
 	_sounds.tick = _tone([[950.0, 0.025]], 0.2)
 	_sounds.card = _noise(0.07, 0.25, 6000.0)
+	_sounds.glass = _noise(0.14, 0.32, 9000.0)  # a bottle bursting
 	_sounds.chip = _tone([[2400.0, 0.03], [3100.0, 0.05]], 0.2)
 	_sounds.spin = _noise(0.7, 0.18, 1800.0, true)
 	_sounds.win = _tone([[523.0, 0.09], [659.0, 0.09], [784.0, 0.09], [1047.0, 0.25]], 0.3)

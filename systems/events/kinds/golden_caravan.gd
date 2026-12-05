@@ -15,6 +15,7 @@ var bandits: Array[Node3D] = []
 var _ambushed := false
 var _rob_clock := 0.0
 var _helped := false  ## a player shot a bandit
+static var _runs := 0  ## unique NPC ids per caravan (the last one's may still be around)
 
 
 func can_start(_d: Node) -> bool:
@@ -22,6 +23,7 @@ func can_start(_d: Node) -> bool:
 
 
 func start() -> bool:
+	_runs += 1
 	cooldown = 600.0
 	weight = 0.6
 	time_left = 240.0
@@ -51,7 +53,7 @@ func driver_on(c: Stagecoach) -> void:
 	prof.calls_help = false
 	npc.profile = prof
 	npc.npc_name = tr("Coach driver")
-	npc.npc_id = "caravan_driver"
+	npc.npc_id = "caravan_driver_%d" % _runs
 	npc.stay_home = true
 	npc.respawn_time = 1.0e9
 	c.add_child(npc)
@@ -97,7 +99,7 @@ func _ambush() -> void:
 		var npc := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
 		npc.profile = WesternBarks.profile("criminal")
 		npc.npc_name = tr("Road agent")
-		npc.npc_id = "caravan_bandit_%d" % i
+		npc.npc_id = "caravan_bandit_%d_%d" % [_runs, i]
 		npc.stay_home = true
 		npc.respawn_time = 1.0e9
 		npc.lines = PackedStringArray([tr("Throw down the box!")])

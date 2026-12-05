@@ -18,6 +18,7 @@ const KINDS := {
 	"chase": preload("res://systems/events/kinds/chase.gd"),
 	"duel": preload("res://systems/events/kinds/street_duel.gd"),
 	"caravan": preload("res://systems/events/kinds/golden_caravan.gd"),
+	"race": preload("res://systems/events/kinds/horse_race.gd"),
 }
 const MAX_ACTIVE := 1
 const MIN_GAP := 120.0

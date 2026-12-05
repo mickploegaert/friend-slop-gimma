@@ -189,6 +189,8 @@ func test_aiming() -> void:
 	await secs(0.6)
 	check("pointing a gun scares a civilian", res.state in ["cower", "flee", "call_help"])
 	cop.global_position = Vector3(30, 0.05, 2)
+	cop._aim_warned_at = -100.0  # aiming at the civilian next to him may already have counted as his warning
+	calm(cop)
 	await aim_at(cop)
 	await secs(0.6)
 	check("pointing at police: first a warning", cop.state != "attack" and cop.last_bark in cop.profile.lines_weapon, cop.last_bark)

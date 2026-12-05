@@ -38,7 +38,9 @@ func can_start(d: Node) -> bool:
 	if p == null:
 		return false
 	var pool: Array = d.get_tree().get_nodes_in_group("npcs").filter(func(n: Node3D) -> bool:
-		return not n.is_dead() and n.visible and n.state == "routine" and n.shop == null and not n.has_meta("event") 			and not n.has_meta("bounty") and n.profile.role in [R.RESIDENT, R.TOURIST, R.CRIMINAL] 			and n.global_position.distance_to(p.global_position) < 60.0)
+		return not n.is_dead() and n.visible and n.state == "routine" and n.shop == null and not n.has_meta("event") \
+			and not n.has_meta("bounty") and not n.is_in_group("outlaws") and n.profile.role in [R.RESIDENT, R.TOURIST, R.CRIMINAL] \
+			and n.global_position.distance_to(p.global_position) < 60.0)
 	pool.shuffle()
 	for first in pool:
 		for second in pool:
@@ -72,6 +74,9 @@ func start() -> bool:
 
 
 func tick(dt: float) -> void:
+	if not is_instance_valid(a) or not is_instance_valid(b) or a.is_dead() or b.is_dead():
+		finish("cancelled", tr("The duel's off."))
+		return
 	_t += dt
 	var p := player()
 	if not _asked and phase in ["gather", "standoff"] and p and p.global_position.distance_to(a.global_position) < BET_RANGE:

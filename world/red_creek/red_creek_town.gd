@@ -66,6 +66,7 @@ func _ready() -> void:
 	_bar_and_duels()
 	_station()
 	_high_noon()
+	_shooting_range()
 	_camp()
 	_navigation()
 
@@ -259,6 +260,12 @@ func _saloon_interior() -> void:
 	poker.name = "PokerTable"
 	tables.add_child(poker)
 	poker.position = Vector3(-4.5, 0.17, 3.5)
+	var wrestle := ArmWrestle.new()  # the free table by the window: Big Earl's
+	wrestle.name = "ArmWrestle"
+	tables.add_child(wrestle)
+	wrestle.position = Vector3(4.6, 0.17, -2.4)
+	wrestle.opponent = _host_npc(tables, "Big Earl", "big_earl", wrestle.position + Vector3(0, 0, -0.95),
+		["Arms like hams, they say. They ain't wrong.", "Ten dollars says you can't put me down."])
 	for i in 3:
 		var light := OmniLight3D.new()
 		light.light_color = Color(1.0, 0.75, 0.45)
@@ -340,6 +347,33 @@ func _outlaw_camp() -> void:
 
 
 ## A bounty hideout: camp node in group bounty_camps, a fire, Spawn0-3 markers.
+## Someone who runs a game (Big Earl, Sharp-Eye Sally): stays put at `pos`.
+func _host_npc(parent: Node3D, display: String, id: String, pos: Vector3, said: Array) -> Node3D:
+	var npc := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
+	npc.profile = WesternBarks.profile("resident")
+	npc.npc_name = display
+	npc.npc_id = id
+	npc.name = id
+	npc.stay_home = true
+	npc.lines = PackedStringArray(said.map(func(l: String) -> String: return tr(l)))
+	parent.add_child(npc)
+	npc.position = pos
+	return npc
+
+
+## The shooting contest at the east end of town: Sharp-Eye Sally's bottles.
+var contest: ShootingContest
+
+
+func _shooting_range() -> void:
+	contest = ShootingContest.new()
+	contest.name = "ShootingContest"
+	add_child(contest)
+	contest.position = Vector3(40.0, 0.0, 12.0)  # bottles 10 m south, out over the desert
+	contest.host = _host_npc(self, "Sharp-Eye Sally", "sharp_eye_sally", Vector3(41.5, 0.1, 12.5),
+		["Six bottles, twelve seconds. Ten dollars says you can't beat me.", "I shot a coin out of the air once. Twice, if you're paying."])
+
+
 ## High Noon's spot: the middle of Main Street (a bounty "camp" outside the
 ## hideout list, so no other poster or a slipping target ends up there).
 func _high_noon() -> void:
@@ -996,18 +1030,20 @@ func _camp() -> void:
 const ROBBERY_REWARD := 120
 var robbers: Array[Node3D] = []
 var _arrivals := 0
+var _robberies := 0
 
 
 func start_robbery(count := 3) -> int:
 	if robbers.any(func(r: Node3D) -> bool: return is_instance_valid(r) and not r.is_dead()):
 		return 0
 	robbers.clear()
+	_robberies += 1
 	var player := Players.local()
 	for i in count:
 		var npc := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
 		npc.profile = WesternBarks.profile("criminal")
 		npc.npc_name = tr("Train robber")
-		npc.npc_id = "train_robber_%d" % i
+		npc.npc_id = "train_robber_%d_%d" % [_robberies, i]  # last time's bodies may still lie there
 		npc.stay_home = true
 		npc.respawn_time = 1.0e9
 		npc.lines = PackedStringArray([tr("Nobody move! This is a robbery!")])
