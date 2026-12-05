@@ -1129,6 +1129,27 @@ func _ready() -> void:
 		Bounties.abandon()
 	Bounties.completed.erase("saloon_shark")
 
+	# GDD §5 Thief: "interrogate". A caught thief gives up where he buried the loot
+	Bounties.completed.erase("horse_thief")
+	if Bounties.accept("horse_thief"):
+		Bounties.surrender()
+		Bounties._capture_pressed()
+		var idlg: Node = get_tree().get_first_node_in_group("choice_dialog")
+		check("E on a caught thief: hogtie him, or ask where the loot is", idlg.visible)
+		idlg.choose(1)
+		var loot: Node3D = Bounties.stash
+		check("he talks: the loot's buried near his camp, on the compass", is_instance_valid(loot) and loot.global_position.distance_to(Bounties.target.home) < 30.0
+			and Bounties.lead.distance_to(loot.global_position) < 5.0)
+		var loot_cash: int = Economy.cash
+		Interactable.find_on(loot).interact(player.get_node("Head/Camera3D/Interactor"))
+		await frames(2)
+		check("dig it up: its owners pay a share", Economy.cash == loot_cash + roundi(Bounties.active.reward * Bounties.LOOT_SHARE) and not is_instance_valid(loot))
+		Bounties._capture_pressed()
+		await frames(1)
+		check("then hogtie him as usual", Bounties.status == "captured", Bounties.status)
+		Bounties.abandon()
+	Bounties.completed.erase("horse_thief")
+
 	# GDD §5 Thief: "lure". Fool's gold within sight of the hideout draws a greedy target out
 	check("Abe sells fool's gold; the horse thief is greedy", Bounties.find("horse_thief").greedy and not Bounties.find("card_shark").greedy
 		and NpcDirector.find_npc("abe_the_storekeep").shop.entries.any(func(e: Resource) -> bool: return e.item.id == "bait"))

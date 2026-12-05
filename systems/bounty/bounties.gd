@@ -41,6 +41,9 @@ var duel: Duel  ## an aggressive target's call-out
 var _temper_done := false  ## the target's temper has shown itself this hunt
 var _train_called := false  ## the train target has called you out (GDD §5 "duel on the train")
 var _train_answered := false  ## ...and you've answered (faced him, or not)
+var _interrogated := false  ## a caught thief has been pressed about the loot this hunt
+var stash: Node3D  ## where he says he hid it (GDD §5 Thief: "interrogate")
+const LOOT_SHARE := 0.25  ## digging up the loot pays this share of the poster, on the spot
 const PATIENCE := 480.0  ## GDD §12: leave a target alone this long (seconds, nobody near) and they move on
 var waited := 0.0
 var _moved_on := false
@@ -385,6 +388,7 @@ func accept(id: String) -> bool:
 	_persuade_tried = false
 	_train_called = false
 	_train_answered = false
+	_interrogated = false
 	target = _spawn_outlaw(camp, b, b.target_name, 0, true)
 	_boss_phase = 0
 	if b.unarmed:  # a runaway: no gun, no fight in them - and no running to the law either
@@ -510,6 +514,20 @@ func _capture_pressed() -> void:
 	if active and active.maybe_innocent:
 		_wrong_man_choice()
 		return
+	if active and active.greedy and not _interrogated and target and target.get_meta("surrendered", false) 			and not target.get_meta("stunned", false):  # GDD §5 Thief: press him about the loot first
+		var ask := get_tree().get_nodes_in_group("choice_dialog")
+		if not ask.is_empty():
+			var thief := active
+			ask[0].ask(thief.target_name, tr("\"Alright, you got me. Easy with that thing.\""),
+				[tr("Hogtie him"), tr("Where's what you stole?")], func(choice: int) -> void:
+					if active != thief:
+						return
+					if choice == 1:
+						interrogate()
+					elif choice == 0:
+						_interrogated = true
+						_capture_pressed())
+			return
 	if active == null or active.bribe <= 0 or (target and target.get_meta("stunned", false)):  # out cold: no bribe
 		hogtie()
 		return
@@ -529,6 +547,59 @@ func _capture_pressed() -> void:
 				hogtie()
 			elif choice == 1:
 				take_bribe())
+
+
+## GDD §5 Thief, "interrogate": a caught thief gives up where he stashed the
+## loot, somewhere off his hideout. Dig it up (E) and it goes back to its
+## owners, who pay a share of the poster on the spot. Returns the stash.
+func interrogate() -> Node3D:
+	if active == null or not is_instance_valid(target) or _interrogated:
+		return null
+	_interrogated = true
+	var around: Vector3 = target.home if is_instance_valid(target) else Vector3.ZERO
+	var dir := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
+	var at := around + dir * randf_range(16.0, 24.0)
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 60, 0), at - Vector3(0, 30, 0), 1)
+	var hit := get_viewport().get_world_3d().direct_space_state.intersect_ray(q)
+	if hit:
+		at = hit.position
+	var pay := roundi(active.reward * LOOT_SHARE)
+	stash = _make_stash(at, pay, active.target_name)
+	target.say(tr("Buried it in a strongbox, a stone's throw off the camp. Don't tell nobody I told you."), Color(1, 0.9, 0.6), true)
+	set_lead(at, 4.0)
+	Notify.push(tr("He talks"), tr("The loot's buried near %s. Dig it up for $%d from its owners - then hogtie him.") % [destination(), pay], Notify.INFO)
+	return stash
+
+
+func _make_stash(at: Vector3, pay: int, thief: String) -> Node3D:
+	var box := StaticBody3D.new()
+	box.name = "LootStash"
+	var p := NpcModel.Parts.new()
+	p.box(NpcModel.mat(Color(0.35, 0.22, 0.12)), Vector3(0, 0.15, 0), Vector3(0.7, 0.3, 0.45))
+	p.box(NpcModel.mat(Color(0.25, 0.25, 0.27), 0.4, 0.8), Vector3(0, 0.15, 0), Vector3(0.72, 0.06, 0.47))
+	p.box(NpcModel.mat(Color(0.5, 0.38, 0.22)), Vector3(0, 0.02, 0), Vector3(1.2, 0.04, 1.0))  # turned earth
+	var mi := MeshInstance3D.new()
+	mi.mesh = p.commit()
+	box.add_child(mi)
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.7, 0.3, 0.45)
+	cs.shape = shape
+	cs.position.y = 0.15
+	box.add_child(cs)
+	var dig := CallbackInteractable.new()
+	dig.name = "Dig"
+	dig.prompt = tr("Dig up the stolen loot")
+	dig.action = func(_i: Interactor) -> void:
+		Economy.earn(pay, tr("Returned %s's loot") % thief, "bounty")
+		honor += 1
+		Notify.push(tr("Loot returned"), tr("Back to its owners. They pay $%d.") % pay, Notify.GOLD)
+		box.queue_free()
+	box.add_child(dig)
+	var region := get_tree().get_first_node_in_group("world_region")
+	(region if region else get_tree().current_scene).add_child(box)
+	box.global_position = at
+	return box
 
 
 ## Runaway (GDD §5: "convince, take alive"): say the right thing and they come

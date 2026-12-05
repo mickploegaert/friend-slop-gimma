@@ -161,6 +161,7 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 	Bounties.completed.erase("bank_robber")
 	check("host takes the bank robber's poster", Bounties.accept("bank_robber"))
 	Bounties.surrender()
+	Bounties._interrogated = true  # (skip "where's the loot?": straight to the gold he offers)
 	var bribe_cash: int = Economy.cash
 	Bounties._capture_pressed()  # E on him: with a partner online it goes to a vote
 	check("the offer goes to the posse", Coop.vote_open and Coop._vote_left > 0.0)
