@@ -47,7 +47,7 @@ window (draw calls from five spots; needs a GPU).
 | Main-pass draw calls, whole map | 2,597 | ~744 |
 | Ambush start (spawning the gang) | 57 ms hitch | 12 ms |
 | Script + physics per frame | 0.3–0.6 ms | same (was never the problem) |
-| Load | 2.5 s | 2.6 s |
+| Load | 2.5 s | 2.6 s from source, 1.35 s from the exported pack |
 
 What did it:
 - **`SceneryInstancer`** (`systems/render/scenery_instancer.gd`): every static, script-free
@@ -85,8 +85,18 @@ Notes for later:
 - Co-op 1–4 on; PvP switch hidden and refused.
 - `demo_test` covers all of it, and that switching back gives the full game.
 
-Before shipping the demo: add the export preset with the `demo` tag, and decide on the
-project name (`config/name` is still "PARADISE LOST"; changing it moves `user://` saves).
+Export presets are in `export_presets.cfg`: **Windows (full game)** and **Windows (Steam
+demo)** (custom feature `demo`, product name "BOUNTY Demo"). Both leave out `tests/`,
+`tools/`, `docs/` and `*.md`, and ship scripts as compressed binary tokens. The project is
+now called **BOUNTY** (`config/name`; `user://` is `app_userdata/BOUNTY`, and there were no
+saves to move).
+
+Checked without export templates (none installed on this machine): `--export-pack` builds
+both `.pck` files (16 MB each) and the plain editor binary runs them with `--main-pack`.
+The demo pack reports `Demo.on() == true`, the full pack `false`; Red Creek loads in
+**1.35 s from the pack vs 2.76 s from source** (tokenized scripts compile faster). For the
+`.exe`, install the 4.7.2 export templates (Editor → Manage Export Templates) and run
+`godot --headless --export-release "Windows (Steam demo)"`.
 
 ## 4. Settings & pause menu — done
 
@@ -98,10 +108,25 @@ Settings (General / Keys pages), Co-op (F8), Controls (key list read from the in
 it follows rebinds), Quit. `settings_test` covers presets, buses, player, rebinding,
 save/load and both pages of the window.
 
-## 5. Next
+## 5. Co-op traffic with a full posse — measured
 
-1. Export presets: full game and demo (`demo` feature tag); try an export build's load time.
-2. Co-op bandwidth with 4 players during a bank robbery (needs 4 processes).
-3. Upper floors (kit stairs/balconies) for the hotel and saloon, if there's a use for them.
+`coop_load_test` (one host and three clients on one machine, everyone riding circles round
+Main Street; budget 40 KB/s per partner, ≈1 Mbit/s up for three):
 
-Done since the first draft: kit pieces placed (§1), rebindable keys (§4).
+| | NPCs synced | Host sends | Per partner | Packets/s |
+|---|---|---|---|---|
+| Quiet town | 22 | 48 KB/s | 16 KB/s | 220 |
+| Bank robbery | 27 | 57 KB/s | 19 KB/s | 246 |
+
+About 0.45 Mbit/s of upload for the host with three partners, which any home connection
+handles. Most of it is the 10 Hz townsfolk snapshot (`Coop._send_npcs`, 9 floats + an id
+string per NPC). If a bigger town needs it: skip NPCs that haven't moved since the last
+snapshot, and send small ids instead of strings once a client knows the NPC.
+
+## 6. Next
+
+1. Upper floors (kit stairs/balconies) for the hotel and saloon, if there's a use for them.
+2. Install export templates and make the real `.exe` builds; Steam app ID / Steamworks.
+
+Done since the first draft: kit pieces placed (§1), rebindable keys (§4), export presets
+and the project name (§3), co-op traffic with four players (§5).

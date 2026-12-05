@@ -59,7 +59,7 @@ Open `project.godot` in Godot 4.7.2 and press **F5**. The main scene is now `sce
 
 **Performance:** repeated scenery (walls, roofs, posts, cacti, rails, pines) is drawn with GPU instancing (`SceneryInstancer`), townsfolk use vertex colours, so main street went from ~2,200 to ~1,450 draw calls. `perf_test` checks frame cost, event hitches and load time headless; run it in a window with `render_only` for draw calls per spot and per preset.
 
-Tests for BOUNTY: `third_person_test`, `demo_test`, `settings_test`, `perf_test`, `red_creek_test` (town, bounties, Liar's Dice, horses, duel, lasso, camp, train, story), and `coop_test`, which needs two processes at once: run it with `host`, then with `client` (see the top of `tests/coop_test.gd`). `tests/screenshot.gd` saves pictures of the town from a real window (no `--headless`).
+Tests for BOUNTY: `third_person_test`, `demo_test`, `settings_test`, `perf_test`, `red_creek_test` (town, bounties, Liar's Dice, horses, duel, lasso, camp, train, story), and `coop_test`, which needs two processes at once: run it with `host`, then with `client` (see the top of `tests/coop_test.gd`). `coop_load_test` runs a full posse (one `host` and `client 1`, `client 2`, `client 3`) and checks the host's upload in a quiet town and during a bank robbery. `tests/screenshot.gd` saves pictures of the town from a real window (no `--headless`).
 
 ## Starten (Palm Bay)
 Open `project.godot` in Godot 4.7.2. Palm Bay: `scenes/main.tscn`.
