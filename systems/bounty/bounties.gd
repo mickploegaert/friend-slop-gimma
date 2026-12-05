@@ -22,7 +22,7 @@ const SURRENDER_HEALTH := 0.3
 const HIDEOUT_NAMES := {
 	"HighNoon": "Main Street",
 	"LastTrain": "the evening train","SilverMine": "the old silver mine", "DryGulchRanch": "the Dry Gulch ranch",
-	"OutlawCamp": "the outlaw camp", "BlackstoneCanyon": "Blackstone Canyon"}
+	"OutlawCamp": "the outlaw camp", "BlackstoneCanyon": "Blackstone Canyon", "PineRidgeCabin": "the trapper's cabin on Pine Ridge"}
 
 var posters: Array[BountyData] = []
 var active: BountyData
@@ -41,6 +41,8 @@ var _temper_done := false  ## the target's temper has shown itself this hunt
 const PATIENCE := 480.0  ## GDD §12: leave a target alone this long (seconds, nobody near) and they move on
 var waited := 0.0
 var _moved_on := false
+var _persuade_tried := false
+var _boss_phase := 0
 var _temper_tick := 0.0
 var travel_chance := 0.35
 const HOSTAGE_BONUS := 75  ## per miner brought out alive
@@ -344,11 +346,23 @@ func accept(id: String) -> bool:
 		return false
 	active = b
 	status = "hunting"
+	Sfx.play("cue_" + b.temper)  # GDD §15: a cue for each kind of wanted target
 	hideout = camp.name
 	_temper_done = false
 	waited = 0.0
 	_moved_on = false
+	_persuade_tried = false
 	target = _spawn_outlaw(camp, b, b.target_name, 0, true)
+	_boss_phase = 0
+	if b.unarmed:  # a runaway: no gun, no fight in them - and no running to the law either
+		var shy: NpcProfile = WesternBarks.profile("resident").duplicate()
+		shy.bravery = 0.9
+		shy.calls_help = false
+		shy.aggressive = false
+		target.profile = shy
+		target.combat_override = NpcProfile.Combat.NONE
+	if b.persuade_answer >= 0:
+		_set_target_prompt(tr("Talk %s round") % b.target_name, true)
 	for i in range(1, (mini(b.danger, 4) if b.gang < 0 else b.gang + 1)):
 		gang.append(_spawn_outlaw(camp, b, tr("%s's gang") % b.target_name, i, false))
 	if camp.is_in_group("train_camps"):  # Last Train: they ride the coach, no trail to read
@@ -394,6 +408,12 @@ func claim() -> int:
 		paid = maxi(0, paid + saved * HOSTAGE_BONUS - lost * HOSTAGE_LOSS)
 		honor += saved - lost
 		Factions.change(Factions.LAW, saved)
+	var owed := Progression.stat("debt_bounty_cut")  # lost a "future mission" at high card
+	if owed > 0:
+		var cut := roundi(paid * owed / 100.0)
+		paid -= cut
+		Progression.add_stat("debt_bounty_cut", -owed)
+		Notify.push(tr("\"Lucky\" Lou collects"), tr("A bet's a bet: he takes %s of this one.") % Economy.format_money(cut), Notify.BAD)
 	Economy.earn(paid, tr("Bounty: %s") % active.target_name, "bounty")
 	Progression.add_reputation(active.fame if alive else active.fame / 2, tr("Bounty brought in"))
 	honor += 1 if alive else -1
@@ -401,6 +421,7 @@ func claim() -> int:
 	completed[active.id] = "alive" if alive else "dead"
 	var b := active
 	_clear()
+	Sfx.play("bounty_sting")  # GDD §15: the bounty-complete sting
 	claimed.emit(b, alive, paid)
 	changed.emit()
 	return paid
@@ -432,6 +453,9 @@ func hogtie() -> bool:
 
 ## E on a surrendered target: hogtie, or - if they're the bribing kind - choose.
 func _capture_pressed() -> void:
+	if active and active.persuade_answer >= 0 and is_instance_valid(target) and not target.get_meta("surrendered", false):
+		_persuade()
+		return
 	if active and active.id == "silas_crow":  # the end of the story: what do you do with him?
 		Story.crow_choice()
 		return
@@ -454,6 +478,60 @@ func _capture_pressed() -> void:
 				hogtie()
 			elif choice == 1:
 				take_bribe())
+
+
+## Runaway (GDD §5: "convince, take alive"): say the right thing and they come
+## quietly; the wrong thing and they bolt.
+func _persuade() -> void:
+	var b := active
+	if _persuade_tried:
+		return
+	target.set_behavior("scripted")
+	target.stop()
+	target.face(Players.nearest(target.global_position), 6.0)
+	WorldEvents.ask(b.target_name, b.persuade_question, Array(b.persuade), func(choice: int) -> void: persuade_answer(b, choice))
+
+
+## The answer to the runaway (tests call this directly).
+func persuade_answer(b: BountyData, choice: int) -> bool:
+	if active != b or not is_instance_valid(target) or _persuade_tried:
+		return false
+	_persuade_tried = true
+	if choice == b.persuade_answer:
+		surrender()
+		honor += 1
+		return true
+	_temper_done = true
+	_set_target_prompt(tr("Catch %s") % b.target_name, false)
+	var p := Players.nearest(target.global_position)
+	bolt(p if p else target)
+	return false
+
+
+## High Value: the fight comes in phases (see BountyData.boss).
+func _boss_check() -> void:
+	var h: Health = target.health
+	var share := float(h.health) / h.max_health
+	if _boss_phase == 0 and share <= 0.5:
+		_boss_phase = 1
+		h.heal(roundi(h.max_health * 0.25))  # patches up behind cover
+		target.say(tr("Boys! Get out here!"), Color(1, 0.45, 0.35), true)
+		var camp := _camp(active)
+		var back: Vector3 = target.global_position + (target.global_position - Players.nearest(target.global_position).global_position).normalized() * 12.0
+		target.steer_to(back, true)
+		for i in 2:
+			var g := _spawn_outlaw(camp, active, tr("%s's gang") % active.target_name, 10 + i, false)
+			g.global_position = back + Vector3(-3.0 + i * 6.0, 0.3, 0)
+			g.home = g.global_position
+			g.reset_physics_interpolation()
+			gang.append(g)
+			g.engage(Players.nearest(g.global_position))
+		Notify.push(tr("%s falls back") % active.target_name, tr("He's patched up and whistled in more guns."), Notify.BAD)
+	elif _boss_phase == 1 and share <= 0.25:
+		_boss_phase = 2
+		var p := Players.nearest(target.global_position)
+		if p:
+			challenge(p)  # the finale: man to man
 
 
 ## The Wrong Man (GDD §16): he swears he was framed, and a witness backs him.
@@ -688,6 +766,9 @@ func _on_target_damaged(_amount: int, info: Dictionary) -> void:
 	if target == null or status != "hunting" or target.get_meta("surrendered", false):
 		return
 	var h: Health = target.health
+	if active.boss and _boss_phase < 2 and h.health > 0:
+		_boss_check()
+		return
 	var give_up: float = 0.6 if active.temper == "scared" else SURRENDER_HEALTH  # scared ones fold early
 	if h.health > 0 and float(h.health) / h.max_health <= give_up and not info.get("headshot", false):
 		surrender()

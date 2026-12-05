@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BountyData" format=3]
+
+[ext_resource type="Script" path="res://systems/bounty/bounty_data.gd" id="1_bounty"]
+
+[resource]
+script = ExtResource("1_bounty")
+id = "professor"
+target_name = "Professor Ambrose Kettle"
+crime = "Blew the Rail Line bridge for whoever paid him. WANTED ALIVE: the railroad wants him in court to name names. Dead, he's worth nothing. Lasso him, wing him, wait for your moment."
+reward = 700
+dead_percent = 0
+danger = 3
+health = 140
+hint = "holed up with hired guns at the trapper's cabin on Pine Ridge, far west."
+hideout = "PineRidgeCabin"
+taunts = PackedStringArray("Stand back! I've powder enough to level this hill!", "Science waits for no man!")
+surrender_lines = PackedStringArray("Careful! Careful with the satchel...")
+fame = 40
+temper = "smart"

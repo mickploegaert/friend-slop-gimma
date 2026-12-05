@@ -479,7 +479,7 @@ func _trails() -> void:
 
 ## Where the trails out of town end: silver mine, Dry Gulch ranch, outlaw camp,
 ## your camp, Blackstone Canyon's mouth.
-const TRAIL_ENDS := [Vector3(-135, 0, -105), Vector3(-30, 0, 135), Vector3(95, 0, -85), Vector3(-62, 0, 20), Vector3(135, 0, 40)]
+const TRAIL_ENDS := [Vector3(-135, 0, -105), Vector3(-30, 0, 135), Vector3(95, 0, -85), Vector3(-62, 0, 20), Vector3(135, 0, 40), Vector3(-163, 0, 26)]
 
 
 ## The trail towards a place near `p`: [where it leaves town, where it ends].
@@ -527,6 +527,7 @@ func _clear_of_places(p: Vector3, radius: float) -> bool:
 const CANYON := Vector3(175, 0, 40)  ## middle of Blackstone Canyon (runs west-east)
 const CANYON_MOUTH := Vector3(135, 0, 40)  ## its west end, where the trail from town arrives
 const PINE_RIDGE := Vector3(-215, 0, 10)
+const PINE_CABIN := Vector3(-170, 0, 26)  ## the trapper's cabin, east foot of the ridge
 ## Rolling hills: centre, radius x, radius z, height. Kept clear of town, the
 ## rail line (z -48), the creek, the trails and the hideouts.
 const HILLS := [
@@ -697,6 +698,17 @@ func _pine_ridge() -> void:
 		placed += 1
 	place("clutter/fence_b", ridge, Vector3(rx + 3.0, 0.0, -6.0), PI / 2)
 	place("signs/small_sign", ridge, Vector3(rx + 4.0, 0.0, 0.0), PI / 2)
+	# The trapper's cabin at the foot of the ridge: runaways and men who want
+	# to stay forgotten hole up here.
+	var cabin := _hideout("PineRidgeCabin", PINE_CABIN, -PI / 2)
+	var hut := _building("TrapperCabin", 0.0, 1, 2, 2, 1, "", "walls/wall_door_a")
+	hut.reparent(cabin, false)
+	hut.position = Vector3(0, 0, -9)
+	hut.rotation.y = 0.0
+	place("clutter/hitching_post", cabin, Vector3(-5, 0.55, 2), 0.0)
+	for p in [Vector3(4, 0.5, -3), Vector3(5, 0.5, -2), Vector3(4.5, 1.3, -2.5)]:  # the woodpile
+		place("clutter/barrel_a", cabin, p)
+	place("transportation/cart_a", cabin, Vector3(-6, 0.53, -4), 0.8)
 
 
 # ------------------------------------------------------------------ people

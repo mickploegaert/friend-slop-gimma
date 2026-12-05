@@ -341,7 +341,12 @@ func _on_bounties_changed() -> void:
 func _bounty_state(active_id: String, status: String, completed: Dictionary) -> void:
 	if active_id == "" and Bounties.active != null:
 		Bounties._clear_clues()  # the hunt is over: the clues and the lead go too
+	var was: BountyData = Bounties.active
 	Bounties.active = Bounties.find(active_id) if active_id != "" else null
+	if Bounties.active and Bounties.active != was:
+		Sfx.play("cue_" + Bounties.active.temper)  # the posse hears the same music
+	elif was and Bounties.active == null and completed.get(was.id, "") in ["alive", "dead"] and not Bounties.completed.has(was.id):
+		Sfx.play("bounty_sting")
 	Bounties.status = status
 	Bounties.completed = completed
 	Bounties.changed.emit()

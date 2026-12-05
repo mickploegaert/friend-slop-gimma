@@ -29,6 +29,15 @@ extends Resource
 ## once the gang spots you they start shooting them.
 @export_range(0, 4) var hostages := 0
 @export_range(0, 5) var story_act := 0  ## the poster only goes up in this act of the story (0 = from the start)
+## Runaway (GDD §5): unarmed; walk up and talk them round. Three things to
+## say; `persuade_answer` is the one that works (-1 = no talking to this one).
+@export var persuade: PackedStringArray = []
+@export var persuade_answer := -1
+@export var persuade_question := ""
+@export var unarmed := false
+## High Value (GDD §5): a multi-phase fight. Half hurt, they fall back, patch up
+## and whistle in more guns; badly hurt, they call you out to a duel.
+@export var boss := false
 @export var secret := false  ## off the board until someone sells you the name (the "secret offer" event)
 @export var bribe := 0  ## a corrupt target offers this to be let go once they surrender (0 = never)
 

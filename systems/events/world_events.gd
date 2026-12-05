@@ -23,6 +23,7 @@ const KINDS := {
 	"robbery": preload("res://systems/events/kinds/bank_robbery.gd"),
 	"rivals": preload("res://systems/events/kinds/rival_hunters.gd"),
 	"secret": preload("res://systems/events/kinds/secret_offer.gd"),
+	"stakes": preload("res://systems/events/kinds/high_stakes.gd"),
 }
 const MAX_ACTIVE := 1
 const MIN_GAP := 120.0

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BountyData" format=3]
+
+[ext_resource type="Script" path="res://systems/bounty/bounty_data.gd" id="1_bounty"]
+
+[resource]
+script = ExtResource("1_bounty")
+id = "runaway"
+target_name = "Lily Harlan"
+crime = "Ran off from the Harlan ranch with her father's strongbox - and a gambler's promises. Her father wants her home, not hurt. Dead, she's worth nothing to anyone."
+reward = 400
+dead_percent = 0
+danger = 1
+health = 90
+hint = "hiding at the trapper's cabin on Pine Ridge, far west. Talk to her."
+hideout = "PineRidgeCabin"
+surrender_lines = PackedStringArray("...All right. Take me home.")
+fame = 25
+gang = 0
+unarmed = true
+persuade_question = "\"Stay back! I'm not going home - Pa will lock me in the root cellar for good!\""
+persuade = PackedStringArray("\"Your pa's worried sick. He sent me to bring you home safe - nobody's locking you up.\"", "\"Come quietly, or I drag you back by your hair.\"", "\"That gambler took your money and rode off. He's not coming back for you.\"")
+persuade_answer = 0

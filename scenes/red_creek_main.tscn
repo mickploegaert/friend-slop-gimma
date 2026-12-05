@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://ui/choice_dialog.gd" id="13_choice"]
 [ext_resource type="Script" path="res://ui/compass_hud.gd" id="14_compass"]
 [ext_resource type="Script" path="res://ui/map/map_ui.gd" id="15_map"]
+[ext_resource type="Script" path="res://ui/tool_wheel.gd" id="16_wheel"]
 
 [node name="Main" type="Node3D"]
 
@@ -34,6 +35,10 @@ script = ExtResource("10_notify")
 [node name="Compass" type="Control" parent="HUD"]
 mouse_filter = 2
 script = ExtResource("14_compass")
+
+[node name="ToolWheel" type="Control" parent="HUD"]
+mouse_filter = 2
+script = ExtResource("16_wheel")
 
 [node name="Menus" type="CanvasLayer" parent="."]
 layer = 2

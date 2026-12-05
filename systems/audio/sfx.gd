@@ -50,6 +50,13 @@ func _ready() -> void:
 	_sounds.tick = _tone([[950.0, 0.025]], 0.2)
 	_sounds.card = _noise(0.07, 0.25, 6000.0)
 	_sounds.glass = _noise(0.14, 0.32, 9000.0)  # a bottle bursting
+	# GDD §15 music stings, on a plucked frontier guitar: the bounty's in, and a
+	# short motif for each kind of target when you take their poster.
+	_sounds.bounty_sting = _pluck([[82.4, 0.0], [164.8, 0.0], [207.7, 0.12], [246.9, 0.24], [329.6, 0.36], [415.3, 0.5], [329.6, 0.5]], 2.6, 0.5)
+	_sounds.cue_steady = _pluck([[110.0, 0.0], [164.8, 0.25], [146.8, 0.5], [110.0, 0.75]], 1.8, 0.4)
+	_sounds.cue_scared = _pluck([[329.6, 0.0], [311.1, 0.12], [293.7, 0.24], [277.2, 0.36]], 1.4, 0.35)
+	_sounds.cue_smart = _pluck([[220.0, 0.0], [261.6, 0.18], [329.6, 0.36], [311.1, 0.7]], 1.8, 0.35)
+	_sounds.cue_aggressive = _pluck([[82.4, 0.0], [87.3, 0.15], [82.4, 0.3], [123.5, 0.6], [116.5, 0.75]], 1.8, 0.5)
 	_sounds.chip = _tone([[2400.0, 0.03], [3100.0, 0.05]], 0.2)
 	_sounds.spin = _noise(0.7, 0.18, 1800.0, true)
 	_sounds.win = _tone([[523.0, 0.09], [659.0, 0.09], [784.0, 0.09], [1047.0, 0.25]], 0.3)
@@ -233,6 +240,34 @@ func _coins(seconds: float, coins: int) -> AudioStreamWAV:
 
 
 ## Struck bell: inharmonic partials with a long ring.
+## Plucked strings (Karplus-Strong): notes = [[hz, start seconds], ...], mixed.
+func _pluck(notes: Array, seconds: float, volume: float) -> AudioStreamWAV:
+	var count := int(RATE * seconds)
+	var mix := PackedFloat32Array()
+	mix.resize(count)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1849  # same twang every run
+	for n in notes:
+		var period := maxi(2, int(RATE / float(n[0])))
+		var buf := PackedFloat32Array()
+		buf.resize(period)
+		for k in period:
+			buf[k] = rng.randf_range(-1.0, 1.0)
+		var start := int(RATE * float(n[1]))
+		var idx := 0
+		for i in range(start, count):
+			var nxt := (idx + 1) % period
+			var v := buf[idx]
+			buf[idx] = (v + buf[nxt]) * 0.4975  # the string loses a little each pass
+			mix[i] += v
+			idx = nxt
+	var data := PackedByteArray()
+	for i in count:
+		var fade := minf(1.0, float(count - i) / (RATE * 0.3))
+		_put(data, clampf(mix[i] * volume * 0.5 * fade, -1.0, 1.0))
+	return _wav(data)
+
+
 func _bell(seconds: float, partials: Array, volume: float) -> AudioStreamWAV:
 	var data := PackedByteArray()
 	var count := int(RATE * seconds)

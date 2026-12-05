@@ -15,7 +15,7 @@ const TOWN_KNOWN := 60.0  ## everybody knows their way around town
 const LANDMARKS := [
 	["Red Creek", Vector3(0, 0, 0)], ["Silver Mine", Vector3(-135, 0, -105)], ["Dry Gulch Ranch", Vector3(-30, 0, 135)],
 	["Outlaw Camp", Vector3(95, 0, -85)], ["Your Camp", Vector3(-62, 0, 20)], ["Blackstone Canyon", Vector3(175, 0, 40)],
-	["Pine Ridge", Vector3(-215, 0, 10)], ["Station", Vector3(0, 0, -44.5)],
+	["Pine Ridge", Vector3(-215, 0, 10)], ["Station", Vector3(0, 0, -44.5)], ["Trapper's Cabin", Vector3(-170, 0, 26)],
 ]
 
 var canvas: Control

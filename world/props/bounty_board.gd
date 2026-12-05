@@ -79,7 +79,8 @@ func open() -> void:
 			var row := VBoxContainer.new()
 			box.add_child(row)
 			var l := Label.new()
-			l.text = "%s  %s   $%d alive / $%d dead\n   %s" % ["★".repeat(b.danger), b.target_name, b.alive_reward(), b.dead_reward(), b.crime]
+			var pay := tr("$%d - ALIVE ONLY") % b.alive_reward() if b.dead_reward() == 0 else tr("$%d alive / $%d dead") % [b.alive_reward(), b.dead_reward()]
+			l.text = "%s  %s   %s\n   %s" % ["★".repeat(b.danger), b.target_name, pay, b.crime]
 			row.add_child(l)
 			_button(row, tr("Take this bounty"), func() -> void:
 				Coop.bounty_action("accept", b.id)

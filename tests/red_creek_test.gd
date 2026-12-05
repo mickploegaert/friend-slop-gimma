@@ -17,8 +17,8 @@ func _ready() -> void:
 
 	# Town
 	var town: Node = main.get_node("World")
-	check("ten town buildings + mine shack, ranch house, barn", get_tree().get_nodes_in_group("buildings").size() == 13)
-	check("four hideouts (camp, mine, ranch, canyon)", get_tree().get_nodes_in_group("bounty_camps").size() == 4)
+	check("ten town buildings + mine shack, ranch house, barn, trapper's cabin", get_tree().get_nodes_in_group("buildings").size() == 14)
+	check("five hideouts (camp, mine, ranch, canyon, Pine Ridge cabin)", get_tree().get_nodes_in_group("bounty_camps").size() == 5)
 	check("hills, canyon walls and Pine Ridge pines", town.has_node("Terrain") and town.get_node("BlackstoneCanyon").get_child_count() > 10
 		and town.get_node("PineRidge").get_child_count() > 40)
 	check("player stands on the street", player.is_on_floor() and absf(player.global_position.y) < 0.5, str(player.global_position))
@@ -180,7 +180,7 @@ func _ready() -> void:
 	check("menu closed", GameManager.current_menu == null)
 
 	# Bounty: alive
-	check("posters loaded", Bounties.posters.size() == 12)
+	check("posters loaded", Bounties.posters.size() == 14)
 	check("accept card shark", Bounties.accept("card_shark") and Bounties.target != null)
 	await secs(0.3)
 	var t: Node3D = Bounties.target
@@ -241,7 +241,7 @@ func _ready() -> void:
 	await frames(2)
 	check("killed", Bounties.status == "killed")
 	check("dead pays half", Bounties.claim() == 110 and Bounties.honor == 1)  # +1 +1 alive, -1 dead
-	check("finished posters are gone", Bounties.available().size() == 6)
+	check("finished posters are gone", Bounties.available().size() == 8)
 	check("title", Bounties.title() != "")
 
 	# Bribe: the bank robber surrenders and pays you to let him ride
@@ -710,6 +710,118 @@ func _ready() -> void:
 		check("pay: a new poster only you know about", so.outcome == "bought" and Economy.cash == secret_cash - so.PRICE and so.poster in Bounties.available())
 		Story.set_flag("secret_" + so.poster.id, 0)
 	WorldEvents.reset()
+
+	check("music stings: bounty in, and a cue per kind of target", Sfx.has_sound("bounty_sting") and Sfx.get_stream("bounty_sting").get_length() > 2.0
+		and ["steady", "scared", "smart", "aggressive"].all(func(t: String) -> bool: return Sfx.has_sound("cue_" + t)))
+	# High stakes (GDD gambling & risk: weapon, health, inventory, a future mission)
+	WorldEvents.reset()
+	player.global_position = (town.get_node("Saloon") as Node3D).global_position + Vector3(0, 0.3, 6)
+	player.reset_physics_interpolation()
+	player.health.health = player.health.max_health
+	await frames(2)
+	var stake_gun := load("res://data/items/revolver.tres") as ItemData
+	PlayerInventory.add_item(stake_gun, 1)
+	var stake_kinds := {}
+	for seed_ in range(30, 70):
+		WorldEvents.reset()
+		var hs_try: WorldEvent = WorldEvents.start("stakes", seed_)
+		if hs_try:
+			stake_kinds[hs_try.kind] = seed_
+	WorldEvents.reset()
+	check("Lou plays for guns, blood, goods or your next bounty", stake_kinds.size() >= 3, str(stake_kinds.keys()))
+	if stake_kinds.has("blood"):
+		var hs: WorldEvent = WorldEvents.start("stakes", stake_kinds.blood)
+		var blood_hp: int = player.health.health
+		hs._on_answer(0, 0)  # deal - and lose
+		check("lose a blood bet: it costs health, not money", hs.outcome == "lost" and player.health.health == blood_hp - hs.BLOOD)
+		WorldEvents.reset()
+		player.health.health = player.health.max_health
+	if stake_kinds.has("mission"):
+		var hm: WorldEvent = WorldEvents.start("stakes", stake_kinds.mission)
+		hm._on_answer(0, 0)
+		check("lose a future mission: Lou is owed a quarter of the next bounty", hm.outcome == "lost" and Progression.stat("debt_bounty_cut") == hm.MISSION_CUT)
+		WorldEvents.reset()
+		Bounties.completed.erase("card_shark")
+		Bounties.travel_chance = 0.0
+		if Bounties.accept("card_shark"):
+			Combat.hit(Bounties.target, 9999, {"source": player, "headshot": true})
+			await frames(2)
+			var lou_full: int = roundi(Bounties.active.dead_reward() * (1.0 + HunterCamp.reward_bonus()))
+			check("the next bounty pays Lou his cut", Bounties.claim() == lou_full - roundi(lou_full * 0.25) and Progression.stat("debt_bounty_cut") == 0)
+		Bounties.completed.erase("card_shark")
+	if stake_kinds.has("gun"):
+		var hg: WorldEvent = WorldEvents.start("stakes", stake_kinds.gun)
+		var cash_g: int = Economy.cash
+		hg._on_answer(0, 1)  # deal - and win
+		check("win against Lou: his prize is yours, your gun stays", hg.outcome == "won" and (Economy.cash == cash_g + hg.prize or hg.secret != null) and PlayerInventory.count(hg.item) > 0)
+		if hg.secret:
+			Story.set_flag("secret_" + hg.secret.id, 0)
+	check("cards are named", WorldEvents.KINDS.stakes.card_name(51) == "Ace of Spades")
+	PlayerInventory.remove_item(stake_gun, 1)
+	WorldEvents.reset()
+
+	# GDD §5 bounty types: Runaway (talk them round), Wanted Alive, High Value (phases)
+	WorldEvents.reset()
+	if Bounties.active:
+		Bounties.abandon()
+	Bounties.travel_chance = 0.0
+	var pine_cabin: Node3D = town.get_node("PineRidgeCabin")
+	check("runaway: Lily's at the Pine Ridge cabin, unarmed", Bounties.accept("runaway") and Bounties.target.global_position.distance_to(pine_cabin.global_position) < 8.0
+		and Bounties.target.combat_kind() == NpcProfile.Combat.NONE and Bounties.gang.is_empty())
+	var talk_prompt := Bounties.target.get_node_or_null("Capture") as CallbackInteractable
+	check("walk up and talk her round", talk_prompt != null and talk_prompt.enabled and talk_prompt.prompt.contains("round"))
+	check("the wrong words: she bolts", not Bounties.persuade_answer(Bounties.active, 1) and Bounties.target.get_meta("fleeing", false))
+	Bounties.abandon()
+	await frames(2)
+	Bounties.accept("runaway")
+	check("the right words: she comes quietly", Bounties.persuade_answer(Bounties.active, 0) and Bounties.target.get_meta("surrendered", false))
+	Bounties.abandon()
+	var alive_only: BountyData = Bounties.find("professor")
+	check("wanted alive: dead pays nothing", alive_only.dead_reward() == 0 and alive_only.alive_reward() > 0)
+	Bounties.abandon()
+	var boss_poster: BountyData = Bounties.find("silas_crow")
+	var boss_act: int = boss_poster.story_act
+	boss_poster.story_act = 0
+	check("high value: take Silas Crow's poster", Bounties.accept("silas_crow"))
+	var boss_npc: Node3D = Bounties.target
+	var boss_gang0: int = Bounties.gang.size()
+	var boss_hp: Health = boss_npc.health
+	Combat.hit(boss_npc, boss_hp.health - roundi(boss_hp.max_health * 0.45), {"source": player})
+	await frames(2)
+	check("half hurt: he falls back, patches up and whistles in more guns", Bounties.gang.size() == boss_gang0 + 2 and boss_hp.health > boss_hp.max_health * 0.6
+		and not boss_npc.get_meta("surrendered", false), "%d hp, gang %d" % [boss_hp.health, Bounties.gang.size()])
+	Combat.hit(boss_npc, boss_hp.health - roundi(boss_hp.max_health * 0.2), {"source": player})
+	await frames(2)
+	check("badly hurt: he calls you out", boss_npc.state == "scripted" and get_tree().get_first_node_in_group("choice_dialog").visible)
+	get_tree().get_first_node_in_group("choice_dialog").close()
+	Bounties.abandon()
+	boss_poster.story_act = boss_act
+
+	# Weapon & tool wheel (GDD §13)
+	var wheel_ui: ToolWheel = get_tree().get_first_node_in_group("tool_wheel")
+	PlayerInventory.add_item(load(Dynamite.ITEM) as ItemData, 1)
+	var lent_gun: bool = player.weapons.owned().is_empty()
+	if lent_gun:
+		PlayerInventory.add_item(load("res://data/items/revolver.tres") as ItemData, 1)
+	wheel_ui.open()
+	var kinds: Array = wheel_ui.slices.map(func(sl: Dictionary) -> String: return sl.kind)
+	check("the wheel: holster, your guns and your tools", wheel_ui.visible and kinds[0] == "holster" and "weapon" in kinds and "lasso" in kinds and "dynamite" in kinds, str(kinds))
+	var gun_at: int = kinds.find("weapon")
+	var slice_angle := TAU / kinds.size() * (gun_at + 0.5)
+	wheel_ui.steer(Vector2(sin(slice_angle), -cos(slice_angle)) * 100.0)
+	check("push the mouse at a slice to pick it", wheel_ui.choice == gun_at, str(wheel_ui.choice))
+	var picked_gun: WeaponData = wheel_ui.slices[gun_at].weapon
+	wheel_ui.close(true)
+	await frames(2)
+	check("let go: that gun comes out", not wheel_ui.visible and player.weapons.current == picked_gun)
+	wheel_ui.open()
+	wheel_ui.steer(Vector2(0, -100))  # straight up: holster
+	wheel_ui.close(true)
+	await frames(2)
+	check("straight up holsters", player.weapons.current == null)
+	PlayerInventory.remove_item(load(Dynamite.ITEM) as ItemData, 1)
+	if lent_gun:
+		PlayerInventory.remove_item(load("res://data/items/revolver.tres") as ItemData, 1)
 
 	# Map (GDD §13: landmarks, not everything revealed) and pings (§11)
 	var far_corner := Vector3(245, 0, 245)
