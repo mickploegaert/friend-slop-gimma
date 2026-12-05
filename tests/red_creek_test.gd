@@ -195,7 +195,7 @@ func _ready() -> void:
 	check("menu closed", GameManager.current_menu == null)
 
 	# Bounty: alive
-	check("posters loaded", Bounties.posters.size() == 15)
+	check("posters loaded", Bounties.posters.size() == 16)
 	check("accept card shark", Bounties.accept("card_shark") and Bounties.target != null)
 	await secs(0.3)
 	var t: Node3D = Bounties.target
@@ -1041,6 +1041,55 @@ func _ready() -> void:
 		check("a bullet still kills him (and pays nothing)", Bounties.status == "dead")
 		Bounties.abandon()
 	Bounties.completed.erase("professor")
+	# GDD §16 The Card Shark: he deals at Mara's poker table; his gang waits at the camp
+	var poker_table: Node3D = town.get_node("Saloon/Interior/Tables/PokerTable")
+	Bounties.completed.erase("saloon_shark")
+	check("The Card Shark poster ($350)", Bounties.find("saloon_shark") != null and Bounties.find("saloon_shark").reward == 350)
+	if Bounties.accept("saloon_shark"):
+		var lou: Node3D = Bounties.target
+		var cs: CardShark = lou.get_node_or_null("CardShark")
+		await frames(3)
+		check("he deals at the poker table, his gang waits at the camp", cs != null and lou.global_position.distance_to(poker_table.global_position) < 2.5
+			and Bounties.gang.size() == 2 and Bounties.gang.all(func(g: Node3D) -> bool: return g.global_position.distance_to(poker_table.global_position) > 60.0),
+			"%.1f m, gang %d" % [lou.global_position.distance_to(poker_table.global_position), Bounties.gang.size()])
+		var sit := Interactable.find_on(lou)
+		check("E on him: sit down with him", sit is CallbackInteractable and sit.enabled and sit.prompt.contains("Sit down"))
+		player.global_position = lou.global_position + Vector3(1.5, 0.3, 0)
+		player.reset_physics_interpolation()
+		await frames(2)
+		cs.palm()
+		check("you see him palm a card and call it: he folds", cs.accuse() and lou.get_meta("surrendered", false) and not lou.is_dead())
+		Bounties.abandon()
+	Bounties.completed.erase("saloon_shark")
+	if Bounties.accept("saloon_shark"):
+		var lou2: Node3D = Bounties.target
+		var cs2: CardShark = lou2.get_node("CardShark")
+		cs2.rng.seed = 7
+		Economy.earn(200, "test")
+		var hands := []
+		var hands_ok := true
+		for i in 6:
+			if lou2.get_meta("surrendered", false):
+				break
+			var before_hand: int = Economy.cash
+			var r := cs2.play_hand()
+			hands.append(r)
+			hands_ok = hands_ok and ((r == "won" and Economy.cash == before_hand + CardShark.STAKE and lou2.get_meta("surrendered", false))
+				or (r == "lost" and Economy.cash == before_hand - CardShark.STAKE and not lou2.get_meta("surrendered", false)))
+		check("a hand for $25: win and he folds, lose and you're $25 down", hands_ok and not hands.is_empty(), str(hands))
+		Bounties.abandon()
+	Bounties.completed.erase("saloon_shark")
+	if Bounties.accept("saloon_shark"):
+		var lou3: Node3D = Bounties.target
+		var cs3: CardShark = lou3.get_node("CardShark")
+		check("call him a cheat with no proof: he walks out, to his gang", not cs3.accuse() and cs3.leaving and lou3.state == "travel"
+			and Bounties.lead.distance_to(cs3.camp_home) < 31.0, "%s %s %s lead %s camp %s" % [cs3.caught_in_the_act(), cs3.leaving, lou3.state, Bounties.lead, cs3.camp_home])
+		await secs(3.0)
+		check("follow him: he's on his way out", lou3.global_position.distance_to(poker_table.global_position) > 2.5,
+			"%.1f m" % lou3.global_position.distance_to(poker_table.global_position))
+		Bounties.abandon()
+	Bounties.completed.erase("saloon_shark")
+
 	# GDD §5 Thief: "lure". Fool's gold within sight of the hideout draws a greedy target out
 	check("Abe sells fool's gold; the horse thief is greedy", Bounties.find("horse_thief").greedy and not Bounties.find("card_shark").greedy
 		and NpcDirector.find_npc("abe_the_storekeep").shop.entries.any(func(e: Resource) -> bool: return e.item.id == "bait"))

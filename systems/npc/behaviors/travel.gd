@@ -28,7 +28,7 @@ func enter(npc: Node) -> void:
 func tick(npc: Node, _dt: float) -> String:
 	if npc.route_index >= npc.route.size():
 		return _settle(npc)
-	var seen: Node3D = null if npc.get_meta("fleeing", false) else Guard.spotted(npc, SIGHT, Guard.CONE, HEAR)
+	var seen: Node3D = null if npc.get_meta("fleeing", false) or npc.get_meta("walking_out", false) else Guard.spotted(npc, SIGHT, Guard.CONE, HEAR)  # (walking out: only a shot stops him)
 	if seen:
 		npc.engage(seen)  # switches to "attack"; we come back here afterwards
 		return ""

@@ -254,7 +254,7 @@ func _escape_direction(away: Vector3) -> Vector3:
 ## Nobody's come for them in a long while: the target gets restless and moves
 ## to another hideout (once per hunt). Word gets back to town.
 func _patience(d: float) -> void:
-	if _moved_on or d < 120.0 or on_the_move() or target.has_meta("on_train") or not hostages.is_empty() 			or active.hideout in ["HighNoon", "LastTrain"] or target.state == "attack":
+	if _moved_on or d < 120.0 or on_the_move() or target.has_meta("on_train") or target.has_meta("dealing") or not hostages.is_empty() 			or active.hideout in ["HighNoon", "LastTrain"] or target.state == "attack":
 		return
 	waited += 0.3
 	if waited < PATIENCE:
@@ -395,6 +395,17 @@ func accept(id: String) -> bool:
 		return true
 	if b.hostages > 0:
 		_take_hostages(camp, b.hostages)
+	if b.deals_at != "":  # GDD §16 The Card Shark: he's at the tables in town, his gang at the camp
+		var region := get_tree().get_first_node_in_group("world_region")
+		var table := region.get_node_or_null(b.deals_at) as Node3D if region else null
+		if table:
+			CardShark.seat(target, table)
+			_temper_done = true  # no temper at the table: you deal with him there, or follow him out
+			_set_target_prompt(tr("Sit down with %s") % b.target_name, true)
+			set_lead(table.global_position, 5.0)
+			Notify.push(tr("Bounty accepted"), tr("%s - %s") % [b.target_name, b.hint], Notify.INFO)
+			changed.emit()
+			return true
 	if camp.is_in_group("street_camps"):  # High Noon: he waits in the open, no trail to read
 		set_lead(target.home, 4.0)
 		Notify.push(tr("Bounty accepted"), tr("%s - %s") % [b.target_name, b.hint], Notify.INFO)
@@ -470,6 +481,10 @@ func hogtie() -> bool:
 
 ## E on a surrendered target: hogtie, or - if they're the bribing kind - choose.
 func _capture_pressed() -> void:
+	var shark: CardShark = target.get_node_or_null("CardShark") if is_instance_valid(target) else null
+	if shark and not target.get_meta("surrendered", false) and not shark.leaving:
+		shark.offer()
+		return
 	if active and active.persuade_answer >= 0 and is_instance_valid(target) and not target.get_meta("surrendered", false):
 		_persuade()
 		return

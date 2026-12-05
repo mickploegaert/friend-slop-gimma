@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BountyData" format=3]
+
+[ext_resource type="Script" path="res://systems/bounty/bounty_data.gd" id="1_bounty"]
+
+[resource]
+script = ExtResource("1_bounty")
+id = "saloon_shark"
+target_name = "\"Gentleman\" Lou Marchetti"
+crime = "Fleeced half the territory at Mara Bell's tables. Nobody's caught him at it. Yet."
+reward = 350
+danger = 3
+gang = 2
+health = 110
+hint = "dealing at the poker table in Mara Bell's saloon; his boys wait at the camp east of the rail line"
+hideout = "OutlawCamp"
+deals_at = "Saloon/Interior/Tables/PokerTable"
+taunts = PackedStringArray("Sore loser, friend?", "The house always wins. I'm the house.")
+surrender_lines = PackedStringArray("Alright, alright! I fold!", "The jig's up. Easy with that iron.")
+fame = 16
+temper = "steady"

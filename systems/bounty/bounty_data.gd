@@ -42,6 +42,7 @@ extends Resource
 @export var min_fame := 0  ## legendary posters: only on the board from this fame on  ## off the board until someone sells you the name (the "secret offer" event)
 @export var bribe := 0  ## a corrupt target offers this to be let go once they surrender (0 = never)
 @export var greedy := false  ## a thief at heart: walks out to fool's gold left in sight of the hideout (Bait)
+@export var deals_at := ""  ## a table in town (path under the region) where the target sits dealing (CardShark); his gang waits at the hideout
 
 
 func alive_reward() -> int:
