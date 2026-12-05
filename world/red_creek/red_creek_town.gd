@@ -65,6 +65,7 @@ func _ready() -> void:
 	_horses()
 	_bar_and_duels()
 	_station()
+	_high_noon()
 	_camp()
 	_navigation()
 
@@ -339,6 +340,17 @@ func _outlaw_camp() -> void:
 
 
 ## A bounty hideout: camp node in group bounty_camps, a fire, Spawn0-3 markers.
+## High Noon's spot: the middle of Main Street (a bounty "camp" outside the
+## hideout list, so no other poster or a slipping target ends up there).
+func _high_noon() -> void:
+	var spot := group("HighNoon", self, Vector3(22.0, 0.0, 0.0))
+	spot.add_to_group("street_camps")
+	var m := Marker3D.new()
+	m.name = "Spawn0"
+	m.position = Vector3(0, 0.1, 0)
+	spot.add_child(m)
+
+
 func _hideout(node_name: String, pos: Vector3, rot := 0.0) -> Node3D:
 	var camp := group(node_name, self, pos, rot)
 	camp.add_to_group("bounty_camps")

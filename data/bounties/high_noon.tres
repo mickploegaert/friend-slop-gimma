@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BountyData" format=3]
+
+[ext_resource type="Script" path="res://systems/bounty/bounty_data.gd" id="1_bounty"]
+
+[resource]
+script = ExtResource("1_bounty")
+id = "high_noon"
+target_name = "Deacon Hale"
+crime = "Eleven men in eleven duels. Rode into Red Creek this morning and asked for the best gun in town."
+reward = 900
+dead_percent = 70
+danger = 4
+gang = 0
+health = 220
+hint = "standing in the middle of Main Street, waiting for you"
+hideout = "HighNoon"
+taunts = PackedStringArray("Noon, hunter. Don't keep me waiting.")
+surrender_lines = PackedStringArray("Faster than me... Never thought I'd see it.")
+fame = 55
+temper = "aggressive"

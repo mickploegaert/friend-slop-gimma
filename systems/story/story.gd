@@ -140,7 +140,10 @@ func _script(beat: String) -> Dictionary:
 				"text": "Two hunters, one territory, and the posters are drying up. Ride with me: I find 'em, you bring 'em in, we split. Or don't - and see who gets there first."}
 		"ward":
 			return {"who": "Marshal Elias Ward", "greet": "Close the door.", "options": ["I'm with you, Marshal.", "Show me your books first.", "I work for whoever pays."],
-				"text": "I know what the Broker's selling. Railroad money keeps this office's lamps lit - that's no crime. Silas Crow is. His gang owns the canyon. Help me end him and you'll wear a star."}
+				"text": "I know what the Broker's selling. Railroad money keeps this office's lamps lit - that's no crime. Silas Crow is. His gang owns the canyon. Help me end him and you'll wear a star."
+					+ ("
+
+(On his hand: a silver ring, a crow pressed into it. Caleb Shaw wasn't lying.)" if flag("clue_ring") == 1 else "")}
 		"crow_letter":
 			return {"who": "Mara Bell", "greet": "A rider left something for you.", "options": ["Burn it.", "Ride out and hear Crow out.", "Keep it. Play both sides."],
 				"text": "No name on it. Just a crow feather and this: \"Ward signs the posters, his sister's railroad pays for them, and I'm the bogeyman that keeps them both in business. Hear me out - or bring Ward's rope. Your call.\""}

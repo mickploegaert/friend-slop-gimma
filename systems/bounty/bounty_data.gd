@@ -21,6 +21,10 @@ extends Resource
 ## easy); smart = slips off to another hideout once the gang starts falling;
 ## aggressive = calls you out to a quick-draw duel. Corrupt = `bribe` > 0.
 @export_enum("steady", "scared", "smart", "aggressive") var temper := "steady"
+@export_range(-1, 4) var gang := -1  ## gang size; -1 = from the danger stars
+## "The Wrong Man": once he gives up he swears he was framed - you choose to
+## bring him in anyway or let him go (and learn something for the story).
+@export var maybe_innocent := false
 @export_range(0, 5) var story_act := 0  ## the poster only goes up in this act of the story (0 = from the start)
 @export var bribe := 0  ## a corrupt target offers this to be let go once they surrender (0 = never)
 

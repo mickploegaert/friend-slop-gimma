@@ -156,7 +156,7 @@ func _ready() -> void:
 	check("menu closed", GameManager.current_menu == null)
 
 	# Bounty: alive
-	check("posters loaded", Bounties.posters.size() == 7)
+	check("posters loaded", Bounties.posters.size() == 9)
 	check("accept card shark", Bounties.accept("card_shark") and Bounties.target != null)
 	await secs(0.3)
 	var t: Node3D = Bounties.target
@@ -217,7 +217,7 @@ func _ready() -> void:
 	await frames(2)
 	check("killed", Bounties.status == "killed")
 	check("dead pays half", Bounties.claim() == 110 and Bounties.honor == 1)  # +1 +1 alive, -1 dead
-	check("finished posters are gone", Bounties.available().size() == 3)
+	check("finished posters are gone", Bounties.available().size() == 5)
 	check("title", Bounties.title() != "")
 
 	# Bribe: the bank robber surrenders and pays you to let him ride
@@ -465,6 +465,42 @@ func _ready() -> void:
 	player.health.health = player.health.max_health
 	player.global_position = Vector3(0, 0.3, 10)
 	player.reset_physics_interpolation()
+
+	# The Wrong Man (GDD §16): bring him in, or believe him
+	if Bounties.active:
+		Bounties.abandon()
+	Bounties.travel_chance = 0.0
+	check("accept The Wrong Man", Bounties.accept("wrong_man") and Bounties.gang.is_empty())
+	Bounties.surrender()
+	Bounties._capture_pressed()
+	var wdlg: Node = get_tree().get_first_node_in_group("choice_dialog")
+	check("he swears he was framed", wdlg.visible)
+	var honour_w: int = Bounties.honor
+	wdlg.choose(1)
+	check("let him go: honour, a clue, no pay", Bounties.completed.get("wrong_man") == "cleared" and Bounties.honor == honour_w + 2 and Story.flag("clue_ring") == 1)
+	Story.set_flag("clue_ring", 0)
+	Bounties.honor = honour_w
+
+	# High Noon (GDD §16): a gunslinger waits on Main Street and calls you out
+	check("accept High Noon", Bounties.accept("high_noon") and Bounties.gang.is_empty())
+	var deacon: Node3D = Bounties.target
+	check("he waits on Main Street", deacon.global_position.distance_to(Vector3(22, 0, 0)) < 2.0, str(deacon.global_position))
+	player.global_position = Vector3(10, 0.3, 0)
+	player.reset_physics_interpolation()
+	var tn := Time.get_ticks_msec()
+	while deacon.state != "scripted" and Time.get_ticks_msec() - tn < 3000:
+		await frames(3)
+	check("High Noon: he calls you out", deacon.state == "scripted" and wdlg.visible)
+	wdlg.choose(0)
+	check("high noon duel", Bounties.duel.phase == Duel.Phase.STEADY and Bounties.duel.reaction < 0.45)
+	tn = Time.get_ticks_msec()
+	while Bounties.duel.phase == Duel.Phase.STEADY and Time.get_ticks_msec() - tn < 5000:
+		await frames(1)
+	Bounties.duel.player_shoots()
+	await frames(2)
+	check("beat him to the draw", deacon.get_meta("surrendered", false) and not deacon.is_dead())
+	Bounties.abandon()
+	player.health.health = player.health.max_health
 
 	# The Golden Caravan (GDD §16): escort the gold coach, then a second run robbing it
 	WorldEvents.reset()

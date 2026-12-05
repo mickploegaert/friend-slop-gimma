@@ -20,6 +20,7 @@ signal claimed(bounty: BountyData, alive: bool, paid: int)
 const DIR := "res://data/bounties/"
 const SURRENDER_HEALTH := 0.3
 const HIDEOUT_NAMES := {
+	"HighNoon": "Main Street",
 	"LastTrain": "the evening train","SilverMine": "the old silver mine", "DryGulchRanch": "the Dry Gulch ranch",
 	"OutlawCamp": "the outlaw camp", "BlackstoneCanyon": "Blackstone Canyon"}
 
@@ -233,7 +234,7 @@ func accept(id: String) -> bool:
 	hideout = camp.name
 	_temper_done = false
 	target = _spawn_outlaw(camp, b, b.target_name, 0, true)
-	for i in range(1, mini(b.danger, 4)):
+	for i in range(1, (mini(b.danger, 4) if b.gang < 0 else b.gang + 1)):
 		gang.append(_spawn_outlaw(camp, b, tr("%s's gang") % b.target_name, i, false))
 	if camp.is_in_group("train_camps"):  # Last Train: they ride the coach, no trail to read
 		for n in [target] + gang:
@@ -243,6 +244,11 @@ func accept(id: String) -> bool:
 		lead = target.global_position
 		lead_radius = 30.0
 		lead_changed.emit()
+		Notify.push(tr("Bounty accepted"), tr("%s - %s") % [b.target_name, b.hint], Notify.INFO)
+		changed.emit()
+		return true
+	if camp.is_in_group("street_camps"):  # High Noon: he waits in the open, no trail to read
+		set_lead(target.home, 4.0)
 		Notify.push(tr("Bounty accepted"), tr("%s - %s") % [b.target_name, b.hint], Notify.INFO)
 		changed.emit()
 		return true
@@ -306,6 +312,9 @@ func _capture_pressed() -> void:
 	if active and active.id == "silas_crow":  # the end of the story: what do you do with him?
 		Story.crow_choice()
 		return
+	if active and active.maybe_innocent:
+		_wrong_man_choice()
+		return
 	if active == null or active.bribe <= 0:
 		hogtie()
 		return
@@ -322,6 +331,34 @@ func _capture_pressed() -> void:
 				hogtie()
 			elif choice == 1:
 				take_bribe())
+
+
+## The Wrong Man (GDD §16): he swears he was framed, and a witness backs him.
+func _wrong_man_choice() -> void:
+	var b := active
+	WorldEvents.ask(b.target_name, tr("\"I never robbed that office! A man with a crow ring on his hand paid the clerk to swear it was me. Ask Wilma - she saw him.\""),
+		[tr("Tell it to the judge (hogtie him)"), tr("Let him go - and remember the crow ring")], func(choice: int) -> void:
+			if active != b:
+				return
+			if choice == 0:
+				hogtie()
+			elif choice == 1:
+				let_innocent_go())
+
+
+## Lets the wrong man walk: no pay, a clearer conscience, and a story clue.
+func let_innocent_go() -> void:
+	if active == null or not active.maybe_innocent or target == null or not target.get_meta("surrendered", false):
+		return
+	var b := active
+	honor += 2
+	Factions.change(Factions.LAW, -1)
+	Progression.add_reputation(b.fame / 2, tr("Cleared an innocent man"))
+	Story.set_flag("clue_ring", 1)
+	completed[b.id] = "cleared"
+	_clear()
+	Notify.push(tr("%s walks free") % b.target_name, tr("No pay - but now you know: whoever writes the posters wears a crow ring."), Notify.GOLD)
+	changed.emit()
 
 
 ## A corrupt target paid you off (GDD: corrupt targets bribe). Money now, but
@@ -491,7 +528,7 @@ func _send_on_the_trail(npc: Node3D, camp: Node3D) -> bool:
 	return camp != null
 func _camp(b: BountyData = null) -> Node3D:
 	var camps := get_tree().get_nodes_in_group("bounty_camps")
-	for c in get_tree().get_nodes_in_group("train_camps") + camps:
+	for c in get_tree().get_nodes_in_group("train_camps") + get_tree().get_nodes_in_group("street_camps") + camps:
 		if b and c.name == b.hideout:
 			return c as Node3D
 	return camps[randi() % camps.size()] as Node3D if not camps.is_empty() else null
