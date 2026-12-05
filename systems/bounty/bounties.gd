@@ -39,7 +39,13 @@ var hideout := ""  ## the camp the target is at or riding to (smart ones move)
 var duel: Duel  ## an aggressive target's call-out
 var _temper_done := false  ## the target's temper has shown itself this hunt
 var _temper_tick := 0.0
-var travel_chance := 0.35  ## a target may still be on the trail out to the hideout (tests set 0 / 1)
+var travel_chance := 0.35
+const HOSTAGE_BONUS := 75  ## per miner brought out alive
+const HOSTAGE_LOSS := 100  ## docked per miner the gang killed
+const HOSTAGE_CLOCK := 6.0  ## seconds after the gang spots you before they shoot one
+var hostages: Array[Node3D] = []
+var _hostage_clock := 0.0
+var _hostage_warned := false  ## a target may still be on the trail out to the hideout (tests set 0 / 1)
 var honor := 0  ## + brought in alive, - killed; names the 500 fame tier Hero or Outlaw
 
 
@@ -71,6 +77,8 @@ func _process(dt: float) -> void:
 	var d: float = p.global_position.distance_to(target.global_position)
 	if target.has_meta("on_train"):
 		_ride_the_train(p, d)
+	if not hostages.is_empty():
+		_guard_hostages()
 	if target.get_meta("fleeing", false) and d < 4.0:
 		surrender()  # run down
 		return
@@ -90,6 +98,81 @@ func _process(dt: float) -> void:
 			if hurt or gang.any(func(g: Node3D) -> bool: return not is_instance_valid(g) or g.is_dead()):
 				_temper_done = true
 				relocate()
+
+
+## Gang Leader: miners kneel tied up by the fire, each with a "cut loose" prompt.
+func _take_hostages(camp: Node3D, count: int) -> void:
+	for i in count:
+		var npc := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
+		var prof: NpcProfile = WesternBarks.profile("resident").duplicate()
+		prof.bravery = 0.9  # tied up: they can only duck
+		prof.calls_help = false
+		npc.profile = prof
+		npc.npc_name = tr("Miner")
+		npc.npc_id = "hostage_%s_%d" % [active.id, i]
+		npc.stay_home = true
+		npc.respawn_time = 1.0e9
+		camp.get_parent().add_child(npc)
+		var at: Vector3 = camp.global_position + camp.global_basis * Vector3(-1.2 + i * 2.4, 0.2, -5.0)
+		npc.global_position = at
+		npc.home = at
+		npc.set_behavior("scripted")
+		npc.pose = "cower"
+		npc.set_meta("hostage", true)
+		for c in npc.get_children():
+			if c is Interactable:
+				npc.remove_child(c)
+				c.queue_free()
+		var cut := CallbackInteractable.new()
+		cut.name = "CutLoose"
+		cut.prompt = tr("Cut the miner loose")
+		var hid: String = npc.npc_id
+		cut.action = func(_i: Interactor) -> void: Coop.bounty_action("free_hostage", hid)
+		npc.add_child(cut)
+		hostages.append(npc)
+	_hostage_clock = 0.0
+	_hostage_warned = false
+
+
+## Cuts a miner loose: he runs for town (worth a bonus at hand-in).
+func free_hostage(npc: Node3D) -> bool:
+	if not is_instance_valid(npc) or npc.is_dead() or not npc.get_meta("hostage", false):
+		return false
+	npc.set_meta("hostage", false)
+	npc.pose = ""
+	var cut := npc.get_node_or_null("CutLoose") as Interactable
+	if cut:
+		cut.enabled = false
+	npc.say(tr("Bless you! I'm getting out of here!"), Color(0.7, 1, 0.7), true)
+	var home_dir: Vector3 = -npc.global_position
+	home_dir.y = 0.0
+	npc.steer_to(npc.global_position + home_dir.normalized() * 30.0, true)  # off toward town
+	Notify.push(tr("Miner freed"), tr("+$%d when you bring %s in.") % [HOSTAGE_BONUS, active.target_name if active else tr("the boss")], Notify.GOOD)
+	return true
+
+
+func hostages_tied() -> Array:
+	return hostages.filter(func(h: Node3D) -> bool: return is_instance_valid(h) and not h.is_dead() and h.get_meta("hostage", false))
+
+
+## The gang knows you're here: they start on the miners unless you're quick.
+func _guard_hostages() -> void:
+	var tied := hostages_tied()
+	if tied.is_empty():
+		return
+	var shooters: Array = ([target] + gang).filter(func(g: Node3D) -> bool: return is_instance_valid(g) and not g.is_dead() and g.state == "attack" and not g.get_meta("surrendered", false))
+	if shooters.is_empty():
+		return
+	if not _hostage_warned:
+		_hostage_warned = true
+		shooters[0].say(tr("Back off, or the miners get it!"), Color(1, 0.45, 0.35), true)
+	_hostage_clock += 0.3
+	if _hostage_clock >= HOSTAGE_CLOCK:
+		_hostage_clock = 0.0
+		var victim: Node3D = tied[0]
+		Sfx.play("shot_revolver", 0.05)
+		Combat.hit(victim, 9999, {"source": shooters[0], "cause": "execution"})
+		Notify.push(tr("A miner is dead"), tr("They meant it. Be quicker - or quieter."), Notify.BAD)
 
 
 ## Last Train: the compass follows the train; walk into the coach (or show
@@ -247,6 +330,8 @@ func accept(id: String) -> bool:
 		Notify.push(tr("Bounty accepted"), tr("%s - %s") % [b.target_name, b.hint], Notify.INFO)
 		changed.emit()
 		return true
+	if b.hostages > 0:
+		_take_hostages(camp, b.hostages)
 	if camp.is_in_group("street_camps"):  # High Noon: he waits in the open, no trail to read
 		set_lead(target.home, 4.0)
 		Notify.push(tr("Bounty accepted"), tr("%s - %s") % [b.target_name, b.hint], Notify.INFO)
@@ -271,6 +356,12 @@ func claim() -> int:
 	var alive := status == "captured"
 	var paid := active.alive_reward() if alive else active.dead_reward()
 	paid = roundi(paid * (1.0 + HunterCamp.reward_bonus()))  # camp trophy wall
+	if not hostages.is_empty():  # Gang Leader: the mine company pays for its men
+		var saved := hostages.filter(func(h: Node3D) -> bool: return is_instance_valid(h) and not h.is_dead() and not h.get_meta("hostage", false)).size()
+		var lost := hostages.filter(func(h: Node3D) -> bool: return not is_instance_valid(h) or h.is_dead()).size()
+		paid = maxi(0, paid + saved * HOSTAGE_BONUS - lost * HOSTAGE_LOSS)
+		honor += saved - lost
+		Factions.change(Factions.LAW, saved)
 	Economy.earn(paid, tr("Bounty: %s") % active.target_name, "bounty")
 	Progression.add_reputation(active.fame if alive else active.fame / 2, tr("Bounty brought in"))
 	honor += 1 if alive else -1
@@ -633,6 +724,10 @@ func _clear_clues() -> void:
 
 func _clear() -> void:
 	_clear_clues()
+	for h in hostages:
+		if is_instance_valid(h):
+			h.queue_free()
+	hostages.clear()
 	hideout = ""
 	_temper_done = false
 	for n in gang:

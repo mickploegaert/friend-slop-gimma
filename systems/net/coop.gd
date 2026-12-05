@@ -293,6 +293,12 @@ func _spawn_npc(npc_id: String, display: String, kind: String, max_health: int, 
 	npc.health.max_health = max_health
 	npc.health.revive()
 	_spawned[npc_id] = npc
+	if npc_id.begins_with("hostage_"):  # a tied miner: partners can cut him loose too (the host decides)
+		var cut := CallbackInteractable.new()
+		cut.name = "CutLoose"
+		cut.prompt = tr("Cut the miner loose")
+		cut.action = func(_i: Interactor) -> void: bounty_action("free_hostage", npc_id)
+		npc.add_child(cut)
 
 
 ## Kitty's rumours (the saloon informant): what one rider buys, the posse hears.
@@ -316,11 +322,12 @@ func bounty_action(action: String, id := "") -> void:
 		"claim": Bounties.claim()
 		"abandon": Bounties.abandon()
 		"bribe": Bounties.take_bribe()
+		"free_hostage": Bounties.free_hostage(NpcDirector.find_npc(id))
 
 
 @rpc("any_peer", "reliable")
 func _bounty_request(action: String, id: String) -> void:
-	if multiplayer.is_server() and action in ["accept", "claim", "abandon", "bribe"]:
+	if multiplayer.is_server() and action in ["accept", "claim", "abandon", "bribe", "free_hostage"]:
 		bounty_action(action, id)
 
 

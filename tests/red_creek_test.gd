@@ -180,7 +180,7 @@ func _ready() -> void:
 	check("menu closed", GameManager.current_menu == null)
 
 	# Bounty: alive
-	check("posters loaded", Bounties.posters.size() == 9)
+	check("posters loaded", Bounties.posters.size() == 10)
 	check("accept card shark", Bounties.accept("card_shark") and Bounties.target != null)
 	await secs(0.3)
 	var t: Node3D = Bounties.target
@@ -241,7 +241,7 @@ func _ready() -> void:
 	await frames(2)
 	check("killed", Bounties.status == "killed")
 	check("dead pays half", Bounties.claim() == 110 and Bounties.honor == 1)  # +1 +1 alive, -1 dead
-	check("finished posters are gone", Bounties.available().size() == 5)
+	check("finished posters are gone", Bounties.available().size() == 6)
 	check("title", Bounties.title() != "")
 
 	# Bribe: the bank robber surrenders and pays you to let him ride
@@ -504,6 +504,24 @@ func _ready() -> void:
 	check("let him go: honour, a clue, no pay", Bounties.completed.get("wrong_man") == "cleared" and Bounties.honor == honour_w + 2 and Story.flag("clue_ring") == 1)
 	Story.set_flag("clue_ring", 0)
 	Bounties.honor = honour_w
+
+	# Gang Leader (GDD §5): hostage miners at the silver mine
+	check("accept the Gang Leader", Bounties.accept("gang_leader") and Bounties.hostages.size() == 2 and Bounties.hostages_tied().size() == 2 and Bounties.gang.size() == 3)
+	var miner0: Node3D = Bounties.hostages[0]
+	check("miners kneel by the mine, tied", miner0.pose == "cower" and miner0.global_position.distance_to((town.get_node("SilverMine") as Node3D).global_position) < 8.0
+		and (miner0.get_node("CutLoose") as CallbackInteractable).enabled)
+	check("cut one loose", Bounties.free_hostage(miner0) and Bounties.hostages_tied().size() == 1)
+	Bounties.gang[0].engage(player)  # spotted
+	var th := Time.get_ticks_msec()
+	while not Bounties.hostages_tied().is_empty() and Time.get_ticks_msec() - th < 9000:
+		await frames(5)
+	check("spotted: the gang shoots a tied miner", Bounties.hostages_tied().is_empty() and Bounties.hostages[1].is_dead())
+	var ike: Node3D = Bounties.target
+	Combat.hit(ike, 9999, {"source": player, "headshot": true})
+	await frames(2)
+	var base_pay: int = roundi(Bounties.active.dead_reward() * (1.0 + HunterCamp.reward_bonus()))
+	check("one saved, one lost: the pay reflects it", Bounties.claim() == base_pay + Bounties.HOSTAGE_BONUS - Bounties.HOSTAGE_LOSS, str(base_pay))
+	Bounties.completed.erase("gang_leader")
 
 	# High Noon (GDD §16): a gunslinger waits on Main Street and calls you out
 	check("accept High Noon", Bounties.accept("high_noon") and Bounties.gang.is_empty())

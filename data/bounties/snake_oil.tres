@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_bounty")
 id = "snake_oil"
-target_name = "Doc Silas Pruitt"
+target_name = "Doc Elijah Pruitt"
 crime = "Sold poisoned tonic up and down the territory."
 reward = 90
 danger = 1

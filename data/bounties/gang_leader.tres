@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BountyData" format=3]
+
+[ext_resource type="Script" path="res://systems/bounty/bounty_data.gd" id="1_bounty"]
+
+[resource]
+script = ExtResource("1_bounty")
+id = "gang_leader"
+target_name = "Ike Garner"
+crime = "Took the old silver mine at gunpoint - and two miners with it. The mine company pays extra for every man brought out alive."
+reward = 800
+danger = 4
+health = 200
+hint = "holding the old silver mine and two miners, north-west. Go in quiet."
+hideout = "SilverMine"
+taunts = PackedStringArray("This mine's mine now!", "Back off or the miners get it!")
+surrender_lines = PackedStringArray("Enough! Enough. Take me.")
+fame = 45
+temper = "steady"
+hostages = 2

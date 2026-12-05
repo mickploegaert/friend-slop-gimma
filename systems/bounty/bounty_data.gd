@@ -25,6 +25,9 @@ extends Resource
 ## "The Wrong Man": once he gives up he swears he was framed - you choose to
 ## bring him in anyway or let him go (and learn something for the story).
 @export var maybe_innocent := false
+## Gang Leader (GDD §5): miners held at the hideout. Cut them loose for a bonus;
+## once the gang spots you they start shooting them.
+@export_range(0, 4) var hostages := 0
 @export_range(0, 5) var story_act := 0  ## the poster only goes up in this act of the story (0 = from the start)
 @export var bribe := 0  ## a corrupt target offers this to be let go once they surrender (0 = never)
 
