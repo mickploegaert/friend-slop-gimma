@@ -100,7 +100,7 @@ func _ready() -> void:
 			store_ids.append(n.shop.id)
 	check("Abe's general store stocks the frontier", "frontier_store" in store_ids and not "general_store" in store_ids, str(store_ids))
 	var abe: ShopData = load("res://data/shops/frontier_store.tres")
-	check("frontier goods: beans, jerky, coffee, whiskey, bandages", abe.entries.size() == 12 and abe.entries.any(func(e: ShopEntry) -> bool: return e.item.id == "bandage") and abe.entries.any(func(e: ShopEntry) -> bool: return e.item.id == "whiskey"))
+	check("frontier goods: beans, jerky, coffee, whiskey, bandages", abe.entries.size() == 13 and abe.entries.any(func(e: ShopEntry) -> bool: return e.item.id == "bandage") and abe.entries.any(func(e: ShopEntry) -> bool: return e.item.id == "whiskey"))
 	# Saloon games (GDD §7): arm wrestling and the shooting contest
 	var earl: ArmWrestle = town.get_node("Saloon/Interior/Tables/ArmWrestle")
 	Economy.earn(100, "test")
@@ -282,7 +282,8 @@ func _ready() -> void:
 	await frames(1)
 	check("the hat is proof", Bounties.status == "killed" and not is_instance_valid(Bounties.proof))
 	check("dead pays half", Bounties.claim() == 110 and Bounties.honor == 1)  # +1 +1 alive, -1 dead
-	check("finished posters are gone", Bounties.available().size() == 8)
+	check("finished posters are gone", not Bounties.available().is_empty()
+		and not Bounties.available().any(func(b: BountyData) -> bool: return Bounties.completed.has(b.id)))
 	check("title", Bounties.title() != "")
 
 	# Bribe: the bank robber surrenders and pays you to let him ride
@@ -367,6 +368,8 @@ func _ready() -> void:
 	check("and the horse bolts at a gallop", horse.global_position.distance_to(bang) > 3.0 + 12.0, "%.1f m" % horse.global_position.distance_to(bang))
 	horse.halt()
 	player.health.heal(100)
+	check("Dustfall Desert is on the map (GDD §6)", MapUi.LANDMARKS.any(func(lm: Array) -> bool: return lm[0] == "Dustfall Desert"))
+	check("horses clop, snort and whinny (GDD §15)", Sfx.has_sound("hoof") and Sfx.has_sound("horse_snort") and Sfx.has_sound("horse_whinny"))
 
 	# Hire a stable horse; steal Clint's from the saloon rail
 	var biscuit: Horse = town.get_node("Horses/Biscuit")
@@ -642,6 +645,7 @@ func _ready() -> void:
 	# Last Train (GDD §16): the target rides the walkable passenger coach
 	if Bounties.active:
 		Bounties.abandon()
+	Progression.add_reputation(maxi(0, 500 - Progression.reputation))  # the high-risk posters need a name (GDD §8)
 	check("accept Last Train", Bounties.accept("last_train"))
 	var vance: Node3D = Bounties.target
 	var coach: AnimatableBody3D = town.train.coach()
@@ -1088,6 +1092,18 @@ func _ready() -> void:
 		and not Bounties.accept("ghost_rider"))
 	var thunder: Horse = town.get_node("Horses/Thunder")
 	check("Thunder won't be hired to a greenhorn", not thunder.take(player) and thunder.rider == null)
+	var gus_shop: ShopData = load("res://data/shops/frontier_gunsmith.tres")
+	var rifle_entry: ShopEntry = gus_shop.entries.filter(func(e: ShopEntry) -> bool: return e.item.id == "rifle")[0]
+	var revolver_entry: ShopEntry = gus_shop.entries.filter(func(e: ShopEntry) -> bool: return e.item.id == "revolver")[0]
+	var on_board := func(id: String) -> bool: return Bounties.available().any(func(b: BountyData) -> bool: return b.id == id)
+	Bounties.completed.erase("gang_leader")
+	Bounties.completed.erase("high_noon")
+	check("a Nobody: the revolver, simple posters; no rifle, no gang leader", not gus_shop.locked(revolver_entry) and gus_shop.locked(rifle_entry)
+		and gus_shop.purchase(rifle_entry, 1, PlayerInventory) == Economy.Result.LOCKED and not Bounties.available().is_empty()
+		and Bounties.available().all(func(b: BountyData) -> bool: return b.min_fame == 0) and not on_board.call("gang_leader"))
+	rel_rep.call(50)
+	check("fame 50: a Bounty Hunter - Gus sells rifles, bigger posters go up", Fame.title() == "Bounty Hunter" and not gus_shop.locked(rifle_entry)
+		and on_board.call("gang_leader") and on_board.call("professor") and not on_board.call("high_noon"))
 	var rifle_d := load("res://data/weapons/revolver.tres") as WeaponData
 	check("normal reload speed", Fame.reload_mult() == 1.0)
 	rel_rep.call(200)
@@ -1097,6 +1113,7 @@ func _ready() -> void:
 	thunder.dismount()
 	await frames(2)
 	rel_rep.call(500)
+	check("fame 500: the high-risk posters go up", on_board.call("high_noon"))
 	var honor0: int = Bounties.honor
 	Bounties.honor = 3
 	var store: ShopData = load("res://data/shops/frontier_store.tres")
@@ -1106,8 +1123,16 @@ func _ready() -> void:
 	Bounties.honor = -3
 	check("fame 500 without: a Notorious Outlaw, fences pay more", Fame.title() == "Notorious Outlaw" and Fame.sell_mult() > 1.0 and store.price_of(entry0) == list_price)
 	Bounties.honor = honor0
+	var legend_entry: ShopEntry = store.entries.filter(func(e: ShopEntry) -> bool: return e.item.id == "legend_hat")[0]
+	check("the Ivory Stetson is a Legend's only", store.locked(legend_entry))
 	rel_rep.call(1000)
 	check("fame 1000: a Legend - the legendary poster goes up", Fame.title() == "Legend of the West" and Bounties.available().any(func(b: BountyData) -> bool: return b.id == "ghost_rider"))
+	Economy.earn(300, "test")
+	check("and Abe sells you the Ivory Stetson", store.purchase(legend_entry, 1, PlayerInventory) == Economy.Result.OK)
+	player._apply_gear()
+	check("you wear it: ivory on your head", player.gear.get("hat") != null and player.gear.hat.id == "legend_hat")
+	PlayerInventory.remove_item(legend_entry.item, 1)
+	player._apply_gear()
 	rel_rep.call(fame0)
 
 	# Lasso tricks (GDD §9: "also traversal/chaos"): yank a rider, rope a loose horse

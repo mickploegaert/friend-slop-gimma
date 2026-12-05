@@ -18,3 +18,4 @@ taunts = PackedStringArray("Noon, hunter. Don't keep me waiting.")
 surrender_lines = PackedStringArray("Faster than me... Never thought I'd see it.")
 fame = 55
 temper = "aggressive"
+min_fame = 500

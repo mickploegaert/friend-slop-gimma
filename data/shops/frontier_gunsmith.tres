@@ -24,12 +24,14 @@ script = ExtResource("2_entry")
 item = ExtResource("i_rifle")
 price = 0
 stock = 2
+min_fame = 50
 
 [sub_resource type="Resource" id="e2"]
 script = ExtResource("2_entry")
 item = ExtResource("i_shotgun")
 price = 0
 stock = 2
+min_fame = 50
 
 [sub_resource type="Resource" id="e3"]
 script = ExtResource("2_entry")

@@ -65,10 +65,13 @@ func _draw() -> void:
 		if not MapUi.is_seen(lm[1]):
 			continue
 		var at := to_map(lm[1])
-		draw_circle(at, 4.0, INK)
+		var region: bool = lm.size() > 2  # a stretch of country: big faded letters, no dot
+		if not region:
+			draw_circle(at, 4.0, INK)
 		var text: String = tr(lm[0])
-		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		draw_string(font, at + Vector2(-w / 2.0, -8), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
+		var fs := 20 if region else 15
+		var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(font, at + Vector2(-w / 2.0, -8), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(INK, 0.55) if region else INK)
 	draw_rect(Rect2(Vector2.ZERO, size), INK, false, 3.0)
 	draw_string(font, Vector2(size.x - 30, 26), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
 	if Bounties.lead != Vector3.INF:  # where you reckon the target is

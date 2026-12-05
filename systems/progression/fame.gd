@@ -3,11 +3,12 @@ extends RefCounted
 ## Fame tiers (GDD §8 / the overview sheet): 0 Nobody, 50 Bounty Hunter,
 ## 200 Gunslinger, 500 Hero *or* Outlaw (your honour decides), 1000+ Legend.
 ## Fame is Progression.reputation. Each tier unlocks something:
-##   Bounty Hunter - Eli at the stables trusts you with Thunder (fast, long-winded)... at Gunslinger
+##   Bounty Hunter - Gus sells you rifles and shotguns (ShopEntry.min_fame), the
+##                   bigger posters go up (BountyData.min_fame 50), cheaper rumours
 ##   Gunslinger    - reloads 20% quicker; Thunder for hire
-##   Hero          - the town's grateful: 10% off in every shop
-##   Outlaw        - fences respect you: shops pay 25% more for what you sell
-##   Legend        - reloads 30% quicker; the legendary posters go up
+##   Hero/Outlaw   - the high-risk posters (High Noon, Last Train: min_fame 500), plus
+##                   Hero: 10% off in every shop / Outlaw: shops pay 25% more when you sell
+##   Legend        - reloads 30% quicker; the legendary posters go up; Abe's Ivory Stetson
 
 const TIERS := [0, 50, 200, 500, 1000]
 const NOBODY := 0
@@ -43,10 +44,10 @@ static func title(fame := -1) -> String:
 ## What reaching tier `t` gives you, in a line.
 static func perk(t: int) -> String:
 	match t:
-		BOUNTY_HUNTER: return TranslationServer.translate("Folks talk to you: the saloon's rumours come cheaper.")
+		BOUNTY_HUNTER: return TranslationServer.translate("Gus sells you rifles and shotguns, bigger posters go up on the board, and the saloon's rumours come cheaper.")
 		GUNSLINGER: return TranslationServer.translate("Reloads 20% quicker. Eli hires you Thunder, the fastest horse in the stables.")
-		NOTORIOUS: return TranslationServer.translate("Hero: 10% off in every shop. Outlaw: shops pay 25% more for what you sell.")
-		LEGEND: return TranslationServer.translate("Reloads 30% quicker. Legendary posters go up on the board.")
+		NOTORIOUS: return TranslationServer.translate("The high-risk posters go up (High Noon, Last Train). Hero: 10% off in every shop. Outlaw: shops pay 25% more for what you sell.")
+		LEGEND: return TranslationServer.translate("Reloads 30% quicker. Legendary posters go up on the board, and Abe orders in the Ivory Stetson.")
 	return TranslationServer.translate("Nobody knows you yet.")
 
 

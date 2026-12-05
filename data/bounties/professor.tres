@@ -17,3 +17,4 @@ taunts = PackedStringArray("Stand back! I've powder enough to level this hill!",
 surrender_lines = PackedStringArray("Careful! Careful with the satchel...")
 fame = 40
 temper = "smart"
+min_fame = 50

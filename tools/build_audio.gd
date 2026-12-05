@@ -18,9 +18,10 @@ func _initialize() -> void:
 		print("Stings baked in %.1f s." % ((Time.get_ticks_msec() - t) / 1000.0))
 		quit()
 		return
-	if "frontier" in OS.get_cmdline_user_args():  # only Red Creek's music and birds
+	if "frontier" in OS.get_cmdline_user_args():  # only Red Creek's music, birds and horses
 		music_frontier()
 		sfx_bird()
+		sfx_horse()
 		print("Frontier audio baked in %.1f s." % ((Time.get_ticks_msec() - t) / 1000.0))
 		quit()
 		return
@@ -33,6 +34,7 @@ func _initialize() -> void:
 	amb_casino()
 	sfx_files()
 	sfx_bird()
+	sfx_horse()
 	stings()
 	print("Audio built in %.1f s." % ((Time.get_ticks_msec() - t) / 1000.0))
 	quit()
@@ -206,6 +208,30 @@ func sfx_bird() -> void:
 			var f := (2600.0 + 1400.0 * t / dur) if c < 3 else (3200.0 + 300.0 * sin(TAU * 38.0 * t))
 			bird[int(s * RATE) + i] += sin(TAU * f * t) * sin(PI * t / dur) * (1.0 if c < 3 else 0.6)
 	save(bird, "res://assets/audio/sfx/bird.res", false, 0.4)
+
+
+## Horses (GDD §15 "horse sounds"): hoof clops, a snort, a whinny.
+func sfx_horse() -> void:
+	rng.seed = 53
+	for v in 3:  # a hard hoof on dirt: a sharp knock and a dull thud
+		save(_step(0.1, 0.09, 1600.0 + v * 150.0, 120.0 + v * 12.0), "res://assets/audio/sfx/hoof_%d.res" % v, false, 0.55)
+	var snort := buffer(0.7)  # air blown through the nose, lips fluttering
+	var lp := 0.0
+	for i in int(0.6 * RATE):
+		var t := float(i) / RATE
+		var env := minf(1.0, t * 30.0) * exp(-t * 4.5)
+		lp += (rng.randf_range(-1.0, 1.0) - lp) * 0.18
+		snort[i] += lp * env * (0.6 + 0.4 * sin(TAU * 34.0 * t))
+	save(snort, "res://assets/audio/sfx/horse_snort.res", false, 0.5)
+	var whinny := buffer(1.4)  # up, a long shaky fall, a few nickers at the end
+	for i in int(1.3 * RATE):
+		var t := float(i) / RATE
+		var f := (700.0 + 900.0 * t / 0.18) if t < 0.18 else (1600.0 - 800.0 * (t - 0.18) / 1.1)
+		f += 70.0 * sin(TAU * 11.0 * t) * minf(1.0, t * 3.0)
+		var env := minf(1.0, t * 20.0) * minf(1.0, (1.3 - t) * 4.0)
+		var ph := TAU * f * t
+		whinny[i] += (sin(ph) + 0.5 * sin(2.0 * ph) + 0.25 * sin(3.0 * ph)) * env * (0.7 + 0.3 * sin(TAU * 23.0 * t))
+	save(whinny, "res://assets/audio/sfx/horse_whinny.res", false, 0.45)
 
 
 ## Lounge loop for the casino: swung electric piano, walking bass, ride cymbal.

@@ -18,3 +18,4 @@ surrender_lines = PackedStringArray("Fine. Take me in, but I'll hang proud.")
 fame = 45
 temper = "steady"
 greedy = true
+min_fame = 50

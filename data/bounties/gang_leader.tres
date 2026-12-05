@@ -17,3 +17,4 @@ surrender_lines = PackedStringArray("Enough! Enough. Take me.")
 fame = 45
 temper = "steady"
 hostages = 2
+min_fame = 50

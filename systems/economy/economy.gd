@@ -7,7 +7,7 @@ extends Node
 signal cash_changed(cash: int, delta: int)
 signal transaction_recorded(transaction: Dictionary)
 
-enum Result { OK, INVALID_AMOUNT, INSUFFICIENT_FUNDS, NO_SPACE, NOT_ENOUGH_ITEMS, NOT_SELLABLE, OUT_OF_STOCK }
+enum Result { OK, INVALID_AMOUNT, INSUFFICIENT_FUNDS, NO_SPACE, NOT_ENOUGH_ITEMS, NOT_SELLABLE, OUT_OF_STOCK, LOCKED }
 
 const MESSAGES := {
 	Result.OK: "Done.",
@@ -17,6 +17,7 @@ const MESSAGES := {
 	Result.NOT_ENOUGH_ITEMS: "You don't have enough of that.",
 	Result.NOT_SELLABLE: "You can't sell that here.",
 	Result.OUT_OF_STOCK: "Sold out.",
+	Result.LOCKED: "Not to a nobody. Make a name for yourself first.",
 }
 const MAX_TRANSACTION := 10_000_000
 const HISTORY_SIZE := 200

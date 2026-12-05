@@ -22,7 +22,7 @@ static func worn(inv: Inventory, slot: String) -> ItemData:
 
 
 static func _score(it: ItemData) -> float:
-	return it.armor + it.head_armor + it.extra_slots * 0.01
+	return it.armor + it.head_armor + it.extra_slots * 0.01 + it.value * 0.000001  # (ties: the finer piece)
 
 
 ## Applies what `inv` holds to `player`: armour on its Health, bag room on `inv`.

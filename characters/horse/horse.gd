@@ -53,6 +53,9 @@ var blown := false
 var _rear := 0.0  ## seconds left rearing (spooked under a rider)
 var _shy := 0.0  ## seconds left shying away (spooked, riderless)
 var _bolting := false  ## the shy is a flat-out gallop (its rider was thrown or shot off)
+var _clop := 0.0  ## hoofbeat timing (sin of the leg phase)
+var _snort := randf_range(6.0, 16.0)
+const HEAR := 30.0  ## hoofbeats and snorts only play this close to the camera
 var _shy_dir := Vector3.ZERO
 var puppet_speed := 0.0
 
@@ -168,9 +171,35 @@ func saddle_position() -> Vector3:
 	return global_position + global_basis.y * 0.8
 
 
+## GDD §15 "horse sounds": a clop for every footfall (with the legs' swing),
+## a snort now and then standing about. Only near the camera.
+func _sounds(delta: float, sp: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.global_position.distance_to(global_position) > HEAR:
+		return
+	var swing := sin(_phase * 2.0)
+	if sp > 0.6 and _clop < 0.0 and swing >= 0.0:  # a stride lands
+		var loud := linear_to_db(clampf(sp / gallop_speed, 0.3, 1.0)) - 4.0
+		if rider and rider == Players.local():  # under you: no need to spend a positional voice
+			Sfx.play("hoof", 0.08, loud - 3.0)
+		else:
+			Sfx.play_at("hoof", global_position, randf_range(0.9, 1.1), loud)
+	_clop = swing
+	_snort -= delta
+	if _snort <= 0.0:
+		_snort = randf_range(9.0, 22.0)
+		if sp < 0.5:
+			Sfx.play_at("horse_snort", global_position + Vector3(0, 1.4, 0), randf_range(0.85, 1.1), -6.0)
+
+
+func whinny() -> void:
+	Sfx.play_at("horse_whinny", global_position + Vector3(0, 1.6, 0), randf_range(0.9, 1.08), -2.0)
+
+
 ## The owner whistled: walk over (unless ridden).
 func call_to(player: Node3D) -> void:
 	if rider == null:
+		whinny()
 		owner_player = player
 		_called_to = player
 		_called_time = 0.0
@@ -309,6 +338,7 @@ func throw_rider(from: Vector3, hurt := true) -> void:
 	if r == null:
 		return
 	_rear = 0.9
+	whinny()
 	dismount()
 	if hurt and r.get("health") and not r.get("dead"):
 		Combat.hit(r, THROWN_HURT, {"source": self})
@@ -341,6 +371,7 @@ func spook(from: Vector3, explosion: bool) -> void:
 			throw_rider(from)
 		elif explosion and away.length() < 12.0 and _rear <= 0.0:
 			_rear = 0.9
+			whinny()
 			if rider.has_method("shake"):
 				rider.shake(0.3)
 		return
@@ -411,6 +442,7 @@ func _build_model() -> void:
 func _animate(delta: float) -> void:
 	var sp := absf(_gait)
 	_phase += delta * (2.0 + sp * 0.9)
+	_sounds(delta, sp)
 	var amp := clampf(sp / trot_speed, 0.0, 1.3) * 0.55
 	for i in _legs.size():
 		var offset: float = [0.0, PI, PI * 0.5, PI * 1.5][i] if sp < trot_speed + 1.0 else [0.0, 0.3, PI, PI + 0.3][i]  # trot vs gallop

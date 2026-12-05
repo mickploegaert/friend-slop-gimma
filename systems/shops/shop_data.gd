@@ -43,9 +43,16 @@ func sell_price(item: ItemData) -> int:
 	return maxi(1, int(floor(item.value * sell_ratio * Fame.sell_mult())))  # fame: outlaws get a fence's respect
 
 
+## Held back until you're famous enough (GDD §8 unlocks).
+func locked(entry: ShopEntry) -> bool:
+	return entry != null and Progression.reputation < entry.min_fame
+
+
 func purchase(entry: ShopEntry, quantity: int, inventory: Inventory) -> Result:
 	if entry == null or not entries.has(entry) or quantity <= 0:
 		return Result.INVALID_AMOUNT
+	if locked(entry):
+		return Result.LOCKED
 	var stock := stock_of(entry)
 	if stock >= 0 and quantity > stock:
 		return Result.OUT_OF_STOCK

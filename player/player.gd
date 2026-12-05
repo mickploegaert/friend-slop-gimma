@@ -469,6 +469,8 @@ func _apply_gear() -> void:
 		extras.append("vest")
 	look["extras"] = extras
 	look["hat_color"] = Color(0.12, 0.1, 0.09) if on.hat else Color(0.36, 0.25, 0.15)
+	if on.hat and (on.hat as ItemData).id == "legend_hat":  # a Legend's ivory Stetson
+		look["hat_color"] = Color(0.9, 0.86, 0.76)
 	var body := avatar.get_node("Body") as Node3D
 	NpcModel.build(body, look, StandardMaterial3D.new())
 	if on.bag:

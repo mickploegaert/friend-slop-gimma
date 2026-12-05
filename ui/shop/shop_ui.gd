@@ -309,7 +309,11 @@ func _refresh() -> void:
 			var price := shop.price_of(e)
 			var card := _card(e.item, price, tr("Stock: %s") % ("∞" if stock < 0 else str(stock)), tr("Buy"), false,
 				func() -> void: request_buy(e))
-			if stock == 0:
+			if shop.locked(e):  # GDD §8: for famous hunters only
+				var lb: Button = card.find_child("Action", true, false)
+				lb.disabled = true
+				lb.text = tr("For a %s") % Fame.title(e.min_fame)
+			elif stock == 0:
 				var b: Button = card.find_child("Action", true, false)
 				b.disabled = true
 				b.text = tr("Sold out")

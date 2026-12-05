@@ -17,3 +17,4 @@ taunts = PackedStringArray("This car's taken, friend!", "Nobody gets off this tr
 surrender_lines = PackedStringArray("Alright! Stop the shooting - I'll come!")
 fame = 50
 temper = "steady"
+min_fame = 500
