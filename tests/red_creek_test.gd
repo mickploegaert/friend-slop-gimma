@@ -466,6 +466,40 @@ func _ready() -> void:
 	player.global_position = Vector3(0, 0.3, 10)
 	player.reset_physics_interpolation()
 
+	# The Golden Caravan (GDD §16): escort the gold coach, then a second run robbing it
+	WorldEvents.reset()
+	var gc: WorldEvent = WorldEvents.start("caravan", 3)
+	check("the gold coach sets out", gc != null and is_instance_valid(gc.coach) and gc.coach.driver != null)
+	if gc:
+		var c0p: Vector3 = gc.coach.global_position
+		await secs(1.0)
+		check("it rolls toward town", gc.coach.global_position.distance_to(c0p) > 2.5 and gc.coach.driver.get_parent() == gc.coach and gc.coach.driver.position.y > 1.5, str(gc.coach.driver.position))
+		gc.coach.global_position = gc.coach.route[0].lerp(c0p, 0.45)  # skip ahead to the ambush stretch
+		player.global_position = gc.coach.global_position + Vector3(0, 0.5, 6)
+		player.reset_physics_interpolation()
+		await secs(0.5)
+		check("road agents stop the coach", gc.bandits.size() == 3 and gc.coach.held)
+		for b in gc.bandits:
+			Combat.hit(b, 9999, {"source": player})
+		await secs(0.5)
+		check("bandits down: the coach drives on", not gc.coach.held and gc.outcome == "")
+		var ce: int = Economy.cash
+		gc.coach.global_position = gc.coach.route[1] + Vector3(0, 0, 3)
+		gc.coach.route_index = 1
+		await secs(1.5)
+		check("escorted to the bank: the bank pays", gc.outcome == "escorted" and Economy.cash == ce + gc.ESCORT_PAY, gc.outcome)
+	WorldEvents.reset()
+	var gc2: WorldEvent = WorldEvents.start("caravan", 4)
+	if gc2:
+		var cr: int = Economy.cash
+		var law_r: int = Factions.standing(Factions.LAW)
+		check("rob the strongbox", gc2.coach.rob(player) and gc2.outcome == "robbed" and Economy.cash == cr + gc2.coach.loot and Factions.standing(Factions.LAW) < law_r)
+		Factions.change(Factions.LAW, law_r - Factions.standing(Factions.LAW))
+		Bounties.honor += 2
+	WorldEvents.reset()
+	player.global_position = Vector3(0, 0.3, 10)
+	player.reset_physics_interpolation()
+
 	# Betting on a street duel (GDD §7 live bets)
 	WorldEvents.reset()
 	player.global_position = Vector3(0, 0.3, 10)

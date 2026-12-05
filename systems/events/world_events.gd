@@ -17,6 +17,7 @@ const KINDS := {
 	"scam": preload("res://systems/events/kinds/scam.gd"),
 	"chase": preload("res://systems/events/kinds/chase.gd"),
 	"duel": preload("res://systems/events/kinds/street_duel.gd"),
+	"caravan": preload("res://systems/events/kinds/golden_caravan.gd"),
 }
 const MAX_ACTIVE := 1
 const MIN_GAP := 120.0
@@ -179,4 +180,5 @@ func _begin(ev: WorldEvent) -> WorldEvent:
 
 func _blocked() -> bool:
 	var p := Players.local()
-	return p == null or p.dead or GameManager.current_menu != null
+	# co-op: only the host rolls events (its NPCs are the ones everybody sees)
+	return p == null or p.dead or GameManager.current_menu != null or Coop.is_client()
