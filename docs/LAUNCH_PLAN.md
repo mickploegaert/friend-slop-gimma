@@ -1,56 +1,107 @@
-# BOUNTY — Phase 11 launch plan (demo, optimisation, new asset pack)
+# BOUNTY — Phase 11 launch plan (demo, optimisation, asset pack)
 
-Status 2026-12-05: every gameplay feature in the GDD is in and covered by the headless
-suites (16 suites + the two-process co-op test). This file plans the work that is left.
-Each item lists what to change, where, and how to check it in the next Godot testing window.
+Status 2026-12-05 (early morning): every gameplay feature in the GDD is in and covered by the
+headless suites (19 suites + the two-process co-op test). This file tracks the launch work:
+what's done, the numbers it was measured with, and what's left.
 
-## 1. New itch.io asset pack (waiting for the folder)
+## 1. The itch.io asset pack
 
-When the folder arrives, unzip it to `assets/models/<pack_name>/` (keep the zip gitignored
-like `Low Poly Wild West.zip`). The swaps, in order of payoff:
+The folder the user added (`Low Poly Wild West/`) turned out to be the same "Low Poly Wild
+West" kit the town is already built from: all 154 FBX files are byte-identical to
+`assets/models/wild_west/`. It's gitignored and has a `.gdignore`, so Godot doesn't import it
+twice. The kit has no characters, horses or trees, so those stay procedural.
 
-| What | Today | Where to swap | Check |
-|---|---|---|---|
-| Horses | procedural torso/head/saddle meshes | `characters/horse/horse.gd` (`MeshInstance3D` body build, ~line 317) | red_creek_test horse checks; rider sits in the saddle (`npc_animator` "ride" pose offset 0.82 m may need retuning) |
-| NPC bodies / hats | `npcs/npc_model.gd` runtime low-poly body | keep the `ArmL/ArmR/LegL/LegR` node names, or the animator and the slung/ride poses break | npc_test, red_creek_test (ride, cower, slung) |
-| Stagecoach team, train cars | box horses, built shells | `world/props/stagecoach.gd`, `world/red_creek/train.gd` (`_car`, `_coach_shell`) | caravan + Last Train tests (the coach interior must stay walkable) |
-| Hideout dressing | Wild West kit pieces via `place()` | `world/red_creek/red_creek_town.gd` (`_ranch`, mine, camp, canyon, Pine Ridge cabin) | the "buildings"/"hideouts" counts in red_creek_test |
-| Nature (pines, rocks, mesas) | cylinders/cones, stacked slabs | `_pine_ridge()`, `_desert()` | walk/ride tests: slopes must stay under ~35° |
+Done with kit pieces that weren't used yet:
+- **Hats:** western NPCs (and the player's avatar) wear the kit's cowboy hat (`hat_a`),
+  gambler's hat (`hat_b`) and top hat (`hat_c`, shopkeepers), tinted per wearer
+  (`NpcModel.KIT_HATS`, `_kit_hat`). Island hats stay hand-built.
 
-Rules: one `place()`-style loader per pack (`kit()` is per-folder), collisions stay simple
-boxes/cylinders, and the map/compass don't need changes (they read positions, not meshes).
+- **Room dressing** (`RedCreekTown._dressing()`): a jail cell (`cell_wall`, `cell_door`) and a
+  desk in the sheriff's office; glasses and three more bottles on the saloon bar (the old
+  bottles stood inside the counter, now on top); a hat table at Abe's (the three kit hats);
+  three horseshoes over the stable door, a hayloft ladder, buckets and a trough inside.
+- **The jail has a prisoner:** the last outlaw brought in alive sits in the cell
+  (`jail_prisoner()`, a posed figure with no AI, so nothing for co-op to sync) and talks
+  through the bars. It's rebuilt from `Bounties.completed` after a load.
 
-## 2. Optimisation targets
+Still unused: the stairs and balcony pieces (the buildings have no upper floors yet).
 
-- **Startup:** `Sfx._pluck` synthesises 5 stings in GDScript at boot. Bake them with
-  `tools/build_audio.gd` into `assets/audio/sfx/*.res` (already loaded by name, overriding the synth).
-- **NPCs:** brains already think every 0.25 s near / 1 s far (`FAR_DISTANCE` 50 m) and skip
-  animation when far. Next: stop `move_and_slide` for far NPCs standing still, and cap event
-  spawns (ambush gang, robbers) at 6 alive NPCs from events at once.
-- **World:** 140 desert props + 55 pines + mesas as separate nodes. Move cacti/pines to
-  `MultiMeshInstance3D` (one per kind) with simple static collision; expect the biggest draw-call win.
-- **Map:** `map_canvas.gd` redraws twice a second while open; fine. Fog uses 26 Progression stats,
-  no save-size concern.
-- **Co-op:** NPC sync already only sends changed poses; measure bandwidth with 4 players during
-  a bank robbery (most NPCs moving at once).
+If a different pack arrives (horses, characters, trees), the swap table still applies:
 
-Check: add a `perf_test` suite that loads Red Creek, spawns an ambush + robbery and logs the
-average frame time over 10 s headless (`Performance.TIME_PROCESS`), with a budget to fail on.
+| What | Today | Where to swap |
+|---|---|---|
+| Horses | procedural `NpcModel.Parts` meshes | `characters/horse/horse.gd` (~line 314); keep the rider "ride" pose offset |
+| NPC bodies | `npcs/npc_model.gd` runtime low-poly body | keep `ArmL/ArmR/LegL/LegR` node names (animator, slung/ride poses) |
+| Stagecoach team, train cars | built shells | `world/props/stagecoach.gd`, `world/red_creek/train.gd` |
+| Pines, rocks, mesas | cylinders/cones, stacked slabs | `_pine_ridge()`, `_desert()` (slopes under ~35°) |
 
-## 3. Steam demo scope (GDD §19 MVP, trimmed)
+## 2. Optimisation — done, with numbers
 
-- Red Creek, the trails, the silver mine and the outlaw camp (map fog keeps the rest blank).
-- Posters: Card Shark, Snake Oil, Horse Thief, Gang Leader (hostages), Runaway.
-- Saloon: blackjack, Liar's Dice, poker, arm wrestling, shooting contest; Lucky Lou's high stakes.
-- Story: Acts I–II (posters → ledger → Pike), ending on a "to be continued" card.
-- Co-op 1–4 on; PvP toggle hidden in the demo.
-- Gate: a `DEMO` flag in `project.godot` (`application/config/demo`) read by `Bounties.available()`,
-  `Story._advance()` and the board. Test with a `demo_test` suite.
+Measured with `perf_test` (headless: scripts + physics) and `perf_test render_only` run in a
+window (draw calls from five spots; needs a GPU).
 
-## 4. Next testing window — checklist
+| | Before | After |
+|---|---|---|
+| Main street draw calls (High) | 2,231 | ~1,450 (Low ~980, Medium ~1,100) |
+| Drawn objects, main street | 4,188 | ~1,500 |
+| Main-pass draw calls, whole map | 2,597 | ~744 |
+| Ambush start (spawning the gang) | 57 ms hitch | 12 ms |
+| Script + physics per frame | 0.3–0.6 ms | same (was never the problem) |
+| Load | 2.5 s | 2.6 s |
 
-1. Run all suites + `coop_test host/client` (baseline: all green at commit `c3a575d`).
-2. If the asset pack is in: import, swap horses first, rerun red_creek_test + coop.
-3. Bake the stings; check `Sfx.has_sound("bounty_sting")` still holds (red_creek_test).
-4. MultiMesh the desert props; rerun palm_bay_walk/red_creek ride checks for collisions.
-5. Add `perf_test` and `demo_test`.
+What did it:
+- **`SceneryInstancer`** (`systems/render/scenery_instancer.gd`): every static, script-free
+  mesh used 3+ times (walls, roofs, posts, cacti, rails, pines) is drawn by a MultiMesh per
+  128 m map cell — 1,197 pieces in 127 batches. Originals are hidden, not freed (collision
+  and node paths unchanged). Merging meshes into one (`SurfaceTool.append_from`) was tried
+  first and dropped: it reads every mesh back from the GPU and took load from 3 s to 12 s.
+- **NPC parts:** `Parts.commit()` paints plain colours as vertex colours on one shared
+  material per finish (matte/satin/metal), so a body part is 1–3 surfaces instead of one per
+  colour. The shirt stays its own material (it flashes when hit). Townsfolk: 477 → 274.
+- **NPC pistol preloaded** (`NpcCombat.GUN`): its first load was the ambush hitch.
+- **Stings baked** to `assets/audio/sfx/*.res` (`build_audio.gd -- stings`); the synth stays
+  as the fallback.
+- **Graphics presets** (pause menu → Settings): High (as designed), Medium (2 cascades to
+  80 m, no SSAO), Low (1 cascade to 45 m, no SSAO/MSAA, FSR at 77%).
+
+Notes for later:
+- Load time is mostly the first compile of the NPC scripts (~1 s, shows up under
+  `_table` in the profiler). Exported builds tokenize scripts, which helps.
+- Headless Godot naps 6.9 ms a frame (it can't draw); `perf_test` turns that off
+  (`OS.low_processor_usage_mode_sleep_usec = 0`) to measure real work.
+- `Performance.TIME_PROCESS` is the *worst* frame of the last second, not the average.
+- Profiling: `godot --headless -d --profiling --path . --script res://tests/run.gd -- perf_test`
+  prints per-function times; `tools/mesh_census.gd` lists draw calls per town group.
+
+## 3. Steam demo — done
+
+`Demo` (`systems/core/demo.gd`) is on with the export preset's custom feature tag `demo`
+(or `application/config/demo=true` while testing in the editor).
+- Posters: Card Shark, Snake Oil, Horse Thief, Gang Leader (hostages), Runaway. No secret
+  names for sale.
+- Story: Acts I–II. Where Act III would start, a "TO BE CONTINUED" card fades in
+  (`DemoEndCard`); "Keep riding" leaves the town open.
+- Board shows `[DEMO]` and, once the five are in, "That's every poster in the demo".
+- Co-op 1–4 on; PvP switch hidden and refused.
+- `demo_test` covers all of it, and that switching back gives the full game.
+
+Before shipping the demo: add the export preset with the `demo` tag, and decide on the
+project name (`config/name` is still "PARADISE LOST"; changing it moves `user://` saves).
+
+## 4. Settings & pause menu — done
+
+`Settings` autoload (`user://settings.cfg`): volume per bus (Master, Music, SFX, Ambience,
+UI), mouse sensitivity, field of view, fullscreen, v-sync, graphics preset, and key bindings
+(`Settings.REBINDABLE`, 20 actions; a rebind replaces the keyboard/mouse events and keeps
+gamepad ones; clashes are reported, not blocked). Esc opens the pause menu: Resume,
+Settings (General / Keys pages), Co-op (F8), Controls (key list read from the input map, so
+it follows rebinds), Quit. `settings_test` covers presets, buses, player, rebinding,
+save/load and both pages of the window.
+
+## 5. Next
+
+1. Export presets: full game and demo (`demo` feature tag); try an export build's load time.
+2. Co-op bandwidth with 4 players during a bank robbery (needs 4 processes).
+3. Upper floors (kit stairs/balconies) for the hotel and saloon, if there's a use for them.
+
+Done since the first draft: kit pieces placed (§1), rebindable keys (§4).

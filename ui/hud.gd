@@ -18,6 +18,11 @@ func _ready() -> void:
 	add_to_group("hud")
 	pause_overlay.visible = GameManager.is_paused
 	GameManager.paused_changed.connect(func(p: bool) -> void: pause_overlay.visible = p)
+	pause_overlay.process_mode = Node.PROCESS_MODE_ALWAYS  # its buttons work while the world is paused
+	pause_overlay.get_node("Label").visible = false  # the old one-line overlay
+	var menu := PauseMenu.new()
+	menu.name = "PauseMenu"
+	pause_overlay.add_child(menu)
 	var player := Players.local()
 	if player and player.has_node("Head/Camera3D/Interactor"):
 		var interactor: Interactor = player.get_node("Head/Camera3D/Interactor")

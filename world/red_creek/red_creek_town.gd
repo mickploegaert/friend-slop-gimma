@@ -53,6 +53,7 @@ func _ready() -> void:
 		_building(b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7])
 	_street_props()
 	_saloon_interior()
+	_dressing()
 	_desert()
 	_outlaw_camp()
 	_silver_mine()
@@ -68,10 +69,18 @@ func _ready() -> void:
 	_high_noon()
 	_shooting_range()
 	_camp()
+	_batch_scenery()
 	_navigation()
 
 
 # ------------------------------------------------------------------ helpers
+## GPU instancing for the scenery (docs/LAUNCH_PLAN.md §2): every kit piece,
+## pine and cactus that appears a few times is drawn with one MultiMesh per
+## piece, instead of a draw call each (and again per shadow cascade).
+func _batch_scenery() -> void:
+	SceneryInstancer.instance_all(self)
+
+
 func kit(path: String) -> PackedScene:
 	if not _scenes.has(path):
 		_scenes[path] = load(KIT + path + ".fbx")
@@ -246,7 +255,7 @@ func _saloon_interior() -> void:
 		place("clutter/table_a", inside, p)
 		for a in 4:
 			place("clutter/chair", inside, p + Vector3(cos(a * PI / 2) * 1.0, 0.18, sin(a * PI / 2) * 1.0), -a * PI / 2 + PI / 2)
-	for b in [Vector3(-5.5, 1.13, -4.0), Vector3(-4.8, 1.13, -4.0), Vector3(-3.9, 1.13, -3.9)]:
+	for b in [Vector3(-5.5, 1.28, -4.0), Vector3(-4.8, 1.28, -4.0), Vector3(-3.9, 1.28, -3.9)]:  # stood on the bar top (1.11)
 		place("clutter/bottle_a", inside, b, 0.0, Vector3.ONE, false)
 	place("clutter/carpet", inside, Vector3(0, 0.18, 0), 0.0, Vector3(4, 1, 3), false)
 	var tables := group("Tables", inside)
@@ -273,6 +282,95 @@ func _saloon_interior() -> void:
 		light.omni_range = 7.0
 		light.position = Vector3(-4.0 + i * 4.0, STOREY - 0.3, 0.0)
 		inside.add_child(light)
+
+
+## Kit pieces that tell you where you are: the sheriff's cell and desk, glasses
+## and bottles along the bar, hats for sale at Abe's, horseshoes at the stables.
+## Interior floors are at y 0.17; the bar top is at 1.11.
+func _dressing() -> void:
+	var jail := group("Jail", get_node("Sheriff"))  # a cell in the back corner, a desk by the far wall
+	place("walls/cell_wall", jail, Vector3(1.5, 0.17, -3.5))
+	place("doors/cell_door", jail, Vector3(1.5, 0.17, -2.0))
+	place("walls/cell_wall", jail, Vector3(2.5, 0.17, -1.5), PI / 2)
+	place("walls/cell_wall", jail, Vector3(4.0, 0.17, -1.5), PI / 2, Vector3(1, 1, 0.5))
+	place("clutter/bucket", jail, Vector3(3.9, 0.17, -3.9), 0.4, Vector3.ONE, false)
+	place("clutter/table_a", jail, Vector3(-2.8, 0.43, -2.6))
+	place("clutter/chair", jail, Vector3(-2.8, 0.61, -1.6), PI)
+	place("clutter/lantern", jail, Vector3(-3.0, 1.1, -2.8), 0.0, Vector3.ONE * 0.8, false)
+	Bounties.claimed.connect(func(b: BountyData, alive: bool, _paid: int) -> void:
+		if alive:
+			jail_prisoner(b.target_name))
+	for id in Bounties.completed:  # after a load: the last one brought in alive
+		if Bounties.completed[id] == "alive" and Bounties.find(id):
+			jail_prisoner(Bounties.find(id).target_name)
+	var bar := get_node("Saloon/Interior") as Node3D
+	for g in [Vector3(-5.8, 1.15, -3.3), Vector3(-4.6, 1.15, -3.25), Vector3(-3.6, 1.15, -3.3), Vector3(-3.0, 1.15, -3.35)]:
+		place("clutter/glass", bar, g, 0.0, Vector3.ONE, false)
+	place("clutter/bottle_b", bar, Vector3(-3.2, 1.2, -4.1), 0.0, Vector3.ONE, false)
+	place("clutter/bottle_c", bar, Vector3(-6.0, 1.2, -4.2), 0.0, Vector3.ONE, false)
+	place("clutter/bottle_d", bar, Vector3(-4.3, 1.2, -4.3), 0.6, Vector3.ONE, false)
+	var store := group("HatDisplay", get_node("GeneralStore"))  # Abe sells the Black Stetson
+	place("clutter/table_b", store, Vector3(2.6, 0.27, -2.6))
+	for h in [["clutter/hat_a", Vector3(2.35, 1.07, -2.85), 0.5], ["clutter/hat_b", Vector3(2.95, 1.07, -2.45), -0.3], ["clutter/hat_c", Vector3(2.5, 1.07, -2.2), 0.0]]:
+		place(h[0], store, h[1], h[2], Vector3.ONE, false)
+	var stables := group("Tack", get_node("Stables"))
+	for x in [-0.45, 0.0, 0.45]:  # over the door, points up so the luck doesn't run out
+		place("clutter/horseshoe", stables, Vector3(x, 2.05, 4.62), PI / 2, Vector3.ONE * 1.4, false).rotation.x = PI
+	place("clutter/ladder", stables, Vector3(-4.38, 1.32, -2.0), 0.0, Vector3.ONE, false)  # up to the hayloft
+	for p in [Vector3(3.6, 0.17, -3.6), Vector3(3.0, 0.17, -3.9)]:
+		place("clutter/bucket", stables, p, _rng.randf() * TAU, Vector3.ONE, false)
+	place("clutter/trough_b", stables, Vector3(0.0, 0.43, -3.6), 0.0)
+
+
+const PRISONER_LINES := ["You got lucky, hunter. Next time I see you, I won't be behind bars.",
+	"The judge'll let me go. Judges always do.", "Bring me some water, will ya? Hollis forgets.",
+	"Ask the Broker who paid for my horse. Go on, ask him."]
+
+
+## The last outlaw you brought in alive sits in the sheriff's cell until the
+## next one replaces them. Just a figure (no AI, nothing for co-op to sync);
+## you can talk to them through the bars.
+func jail_prisoner(who: String) -> Node3D:
+	var jail := get_node_or_null("Sheriff/Jail") as Node3D
+	if jail == null:
+		return null
+	var old := jail.get_node_or_null("Prisoner")
+	if old:
+		jail.remove_child(old)
+		old.queue_free()
+	var fig := Node3D.new()
+	fig.name = "Prisoner"
+	fig.set_meta("who", who)
+	fig.set_meta("dynamic", true)  # replaced by the next capture: never instanced
+	var body := Node3D.new()
+	body.name = "Body"
+	fig.add_child(body)
+	NpcModel.build(body, NpcModel.make_look(WesternBarks.profile("criminal"), hash(who)), StandardMaterial3D.new())
+	body.position = Vector3(3.2, 0.17 - 0.78, -4.05)  # sat on the floor against the back wall, legs out
+	body.rotation.x = -0.12
+	for leg in ["LegL", "LegR"]:
+		(body.get_node(leg) as Node3D).rotation.x = -1.5
+	for arm in ["ArmL", "ArmR"]:
+		(body.get_node(arm) as Node3D).rotation.x = -0.55
+	# the bars on the two open sides take the "talk" ray (it would slip between them)
+	var bars := StaticBody3D.new()
+	bars.name = "Bars"
+	for side in [[Vector3(3.0, 1.2, -1.45), Vector3(3.0, 2.0, 0.06)], [Vector3(1.45, 1.2, -3.0), Vector3(0.06, 2.0, 3.0)]]:
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = side[1]
+		cs.shape = box
+		cs.position = side[0]
+		bars.add_child(cs)
+	var talk := CallbackInteractable.new()
+	talk.name = "Interactable"
+	talk.prompt = tr("Talk to %s (jailed)") % who
+	talk.action = func(i: Interactor) -> void:
+		i.message.emit("%s: \"%s\"" % [who, tr(PRISONER_LINES[randi() % PRISONER_LINES.size()])])
+	bars.add_child(talk)
+	fig.add_child(bars)
+	jail.add_child(fig)
+	return fig
 
 
 ## A casino table from Palm Bay, dressed for the saloon, with its dealer behind it.

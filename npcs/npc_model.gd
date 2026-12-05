@@ -39,7 +39,27 @@ static func mat(c: Color, rough := 0.85, metal := 0.0) -> StandardMaterial3D:
 		m.roughness = rough
 		m.metallic = metal
 		_mats[key] = m
+		_plain[m] = true
 	return _mats[key]
+
+
+## Materials made by mat(): plain colours nobody changes, so Parts.commit()
+## paints them as vertex colours on one shared material per finish (matte,
+## satin, metal) - a body part is 1-3 draw calls instead of one per colour.
+static var _plain := {}
+static var _finishes := {}
+
+
+static func finish(m: StandardMaterial3D) -> StandardMaterial3D:
+	var kind := 2 if m.metallic > 0.3 else (1 if m.roughness < 0.7 else 0)
+	if not _finishes.has(kind):
+		var f := StandardMaterial3D.new()
+		f.vertex_color_use_as_albedo = true
+		f.vertex_color_is_srgb = true
+		f.roughness = [0.9, 0.55, 0.4][kind]
+		f.metallic = [0.0, 0.0, 0.6][kind]
+		_finishes[kind] = f
+	return _finishes[kind]
 
 
 ## The look of one NPC: stable for a seed, styled by the profile's role.
@@ -526,26 +546,42 @@ class Parts:
 
 	func commit(offset := Vector3.ZERO) -> ArrayMesh:
 		var mesh := ArrayMesh.new()
+		var groups := {}  # material drawn -> [[triangles, vertex colour or null], ...]
 		for m in surf:
+			var drawn: Material = m
+			var col: Variant = null
+			if NpcModel._plain.has(m):  # a plain colour: vertex colours on a shared finish
+				drawn = NpcModel.finish(m)
+				col = (m as StandardMaterial3D).albedo_color
+			if not groups.has(drawn):
+				groups[drawn] = []
+			groups[drawn].append([surf[m], col])
+		for drawn in groups:
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			for t in surf[m]:
-				var a: Vector3 = t[0]
-				var b: Vector3 = t[1]
-				var c: Vector3 = t[2]
-				var n := (c - a).cross(b - a)
-				if n.length_squared() < 1e-12:
-					continue
-				n = n.normalized()
-				if n.dot(t[3]) < 0.0:
-					var tmp := b
-					b = c
-					c = tmp
-					n = -n
-				st.set_normal(n)
-				st.add_vertex(a + offset)
-				st.add_vertex(b + offset)
-				st.add_vertex(c + offset)
+			for entry in groups[drawn]:
+				if entry[1] != null:
+					st.set_color(entry[1])
+				_add_tris(st, entry[0], offset)
 			st.commit(mesh)
-			mesh.surface_set_material(mesh.get_surface_count() - 1, m)
+			mesh.surface_set_material(mesh.get_surface_count() - 1, drawn)
 		return mesh
+
+	func _add_tris(st: SurfaceTool, tris: Array, offset: Vector3) -> void:
+		for t in tris:
+			var a: Vector3 = t[0]
+			var b: Vector3 = t[1]
+			var c: Vector3 = t[2]
+			var n := (c - a).cross(b - a)
+			if n.length_squared() < 1e-12:
+				continue
+			n = n.normalized()
+			if n.dot(t[3]) < 0.0:
+				var tmp := b
+				b = c
+				c = tmp
+				n = -n
+			st.set_normal(n)
+			st.add_vertex(a + offset)
+			st.add_vertex(b + offset)
+			st.add_vertex(c + offset)

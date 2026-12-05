@@ -537,6 +537,7 @@ Every phase ends with the game **playable** and the test suite green. Nothing is
 
 ### Phase 11 — Content, demo & launch prep
 - More bounties, events, gear, cosmetics; optimisation; Steam demo. Optional PvP and the co-op features from §5.3 that weren't needed for the prototype (shared saloon tables, reconnect polish).
+- **Status 2026-12-05 (early):** Steam demo switch (`Demo`, feature tag `demo`), settings + pause menu (`Settings`), GPU instancing for scenery (`SceneryInstancer`), vertex-coloured NPC parts, kit hats, baked stings, preloaded NPC pistol. New suites: `demo_test`, `settings_test`, `perf_test`. Details and measurements in `docs/LAUNCH_PLAN.md`.
 
 ---
 

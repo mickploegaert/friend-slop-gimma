@@ -215,6 +215,27 @@ func _ready() -> void:
 	var fame: int = Progression.reputation
 	check("claim pays full", Bounties.claim() == 150 and Economy.cash == before + 150 and Progression.reputation > fame)
 	check("honour up", Bounties.honor == 1 and Bounties.completed.get("card_shark") == "alive")
+	var cell := town.get_node_or_null("Sheriff/Jail/Prisoner")
+	check("the card shark sits in the sheriff's cell", cell != null and cell.get_meta("who") == Bounties.find("card_shark").target_name)
+	if cell:  # and talks through the bars, from the office side
+		var ix: Interactor = player.get_node("Head/Camera3D/Interactor")
+		var said := [""]
+		var on_msg := func(t: String) -> void: said[0] = t
+		ix.message.connect(on_msg)
+		var hold: Vector3 = player.global_position
+		player.global_position = (cell.get_node("Bars") as Node3D).to_global(Vector3(3.0, 0.25, -0.75))
+		player.rotation.y = 0.0
+		player.pitch = -0.35
+		player.reset_physics_interpolation()
+		await frames(4)
+		ix.force_raycast_update()
+		var hit := Interactable.find_on(ix.get_collider()) if ix.is_colliding() else null
+		if hit:
+			hit.interact(ix)
+		check("the prisoner talks through the bars", said[0].begins_with(cell.get_meta("who")), "%s / %s" % [ix.get_collider(), said[0]])
+		ix.message.disconnect(on_msg)
+		player.global_position = hold
+		player.reset_physics_interpolation()
 
 	# Lasso: catch a hurt bounty target alive
 	check("accept snake oil", Bounties.accept("snake_oil"))

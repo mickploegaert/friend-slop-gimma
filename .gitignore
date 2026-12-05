@@ -10,3 +10,6 @@
 # Source download of assets/models/wild_west (itch.io, free use)
 /Low Poly Wild West.zip
 /Low Poly Wild West/
+
+# export output
+/build/

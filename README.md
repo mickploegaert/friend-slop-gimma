@@ -1,8 +1,8 @@
-# PARADISE LOST
+# BOUNTY
 
-First-person low-poly sandbox op het tropische eiland San Cordoba. Godot 4.7, GDScript.
+Third-person low-poly Wild West bounty hunting, alone or with a posse of up to four. Godot 4.7, GDScript.
 
-> **In migratie naar BOUNTY** (third-person western, zie `docs/BOUNTY_MIGRATION_PLAN.md`). De laatste PARADISE LOST-versie staat onder git-tag `paradise-lost-final`.
+> **Voorheen PARADISE LOST** (first-person sandbox op het tropische eiland San Cordoba; zie `docs/BOUNTY_MIGRATION_PLAN.md`). De laatste PARADISE LOST-versie staat onder git-tag `paradise-lost-final`. Sinds de naamswissel staan instellingen en saves in `%APPDATA%/Godot/app_userdata/BOUNTY/`.
 >
 > **Let op:** `materials/`, `world/props|buildings|weapons|palm_bay/`, `npcs/npc.tscn` en `assets/audio/` worden gegenereerd door de builders in `tools/`. Handmatige wijzigingen gaan verloren; zie `docs/GENERATED_CONTENT.md`.
 
@@ -23,6 +23,7 @@ Open `project.godot` in Godot 4.7.2 and press **F5**. The main scene is now `sce
 | H | whistle for your horse |
 | J | journal (missions) |
 | F8 | co-op: host / join / leave |
+| Esc | pause menu: resume, settings, co-op, the full key list, quit |
 
 **What's in Red Creek**
 - **Buildings:** sheriff, bank, saloon (2 storeys), hotel, doctor, general store, gunsmith, bounty office, house and stables. They're built from the Low Poly Wild West kit (`assets/models/wild_west`, itch.io, free use) by `world/red_creek/red_creek_town.gd`. Around town: a station and a steam train, a creek, desert and mesas, and wagon trails out to an outlaw camp (north-east), the old silver mine (north-west), the burned-out Dry Gulch ranch (south), Blackstone Canyon (a narrow rock pass east of the creek) and your own camp (west). Further out: rolling hills, banded mesas and Pine Ridge, a wooded hill far to the west. Each outlaw has a fixed hideout, named on their poster.
@@ -50,7 +51,15 @@ Open `project.godot` in Godot 4.7.2 and press **F5**. The main scene is now `sce
 - **Townsfolk talk Western now:** deputies, drifters, shopkeepers, dealers and visitors from back East each have their own English lines (`systems/npc/western_barks.gd`). Palm Bay keeps its old Dutch lines.
 - **Co-op (2-4 players over LAN or the internet):** press **F8** in game to host or to join by typing an address (port 24873). The host can switch **PvP** on there (off by default: co-op first). You can also start from the command line with `-- --host` or `-- --join=<IP>`. Everyone sees each other walk, ride and look around. The host runs the townsfolk and everyone sees them in the same place with the same wounds. Shots land through the host, friendly fire is off, and Esc no longer freezes the world while others are playing. When the host takes a poster, the outlaws show up for everyone, and every rider gets the reward when it's collected. Partners on horseback show up riding the same horse. Everyone can take, turn in or drop posters at any board; the host's game handles it and all boards stay in step. If a partner goes down, walk up and press E to help them up (in co-op you have 16 seconds before they respawn). **Liar's Dice is shared:** partners standing at the dice table when the host sits down are dealt in (each pays the buy-in; the winner takes the pot). **So is five-card draw:** partners at the poker table are dealt in, each antes and bets their own money, and everyone sees the showdown. **Roulette has one wheel:** whoever spins, the host picks the number and everyone seated with chips down plays that spin. At blackjack each player plays their own hands against the dealer, and the others at the table see how the round went.
 
-Tests for BOUNTY: `third_person_test`, `red_creek_test` (town, bounties, Liar's Dice, horses, duel, lasso, camp, train, story), and `coop_test`, which needs two processes at once: run it with `host`, then with `client` (see the top of `tests/coop_test.gd`). `tests/screenshot.gd` saves pictures of the town from a real window (no `--headless`).
+**Settings (Esc → Settings):** volume for master, music, effects, ambience and interface; mouse sensitivity and field of view; fullscreen and v-sync; graphics **High** (as designed), **Medium** (shorter shadows, no ambient occlusion) or **Low** (for older PCs and handhelds). The **Keys** page rebinds 20 actions to any key or mouse button (it warns when a key is already in use; Esc cancels; "Reset keys" puts the defaults back). Saved in `user://settings.cfg`.
+
+**The sheriff's jail:** the last outlaw you brought in alive sits in the cell at the back of the sheriff's office, and has a word or two for you through the bars.
+
+**Steam demo:** export with the custom feature tag `demo` (or set `application/config/demo=true` to try it in the editor): five posters, the story up to the end of Act II and a "to be continued" card, co-op without PvP. See `docs/LAUNCH_PLAN.md`.
+
+**Performance:** repeated scenery (walls, roofs, posts, cacti, rails, pines) is drawn with GPU instancing (`SceneryInstancer`), townsfolk use vertex colours, so main street went from ~2,200 to ~1,450 draw calls. `perf_test` checks frame cost, event hitches and load time headless; run it in a window with `render_only` for draw calls per spot and per preset.
+
+Tests for BOUNTY: `third_person_test`, `demo_test`, `settings_test`, `perf_test`, `red_creek_test` (town, bounties, Liar's Dice, horses, duel, lasso, camp, train, story), and `coop_test`, which needs two processes at once: run it with `host`, then with `client` (see the top of `tests/coop_test.gd`). `tests/screenshot.gd` saves pictures of the town from a real window (no `--headless`).
 
 ## Starten (Palm Bay)
 Open `project.godot` in Godot 4.7.2. Palm Bay: `scenes/main.tscn`.

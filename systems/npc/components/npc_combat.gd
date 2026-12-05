@@ -6,6 +6,9 @@ extends RefCounted
 ## npc.gd forwards attack/show_weapon/can_see... and its Health signals here.
 
 const GUN_PATH := "res://world/weapons/pistol.tscn"
+## Loaded with the NPC scripts, not the first time an outlaw draws: that load
+## was a ~45 ms hitch when an ambush jumped you (perf_test).
+const GUN := preload(GUN_PATH)
 
 var npc: CharacterBody3D
 
@@ -73,7 +76,7 @@ func show_weapon(on: bool) -> void:
 	if kind() != NpcProfile.Combat.RANGED:
 		return
 	if on and npc._gun == null:
-		var gun: Node3D = (load(GUN_PATH) as PackedScene).instantiate()
+		var gun: Node3D = GUN.instantiate()
 		gun.position = Vector3(0.32, 1.25, 0.3)
 		gun.rotation.y = PI
 		gun.scale = Vector3.ONE * 1.3

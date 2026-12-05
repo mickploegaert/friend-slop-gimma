@@ -100,6 +100,9 @@ func _ready() -> void:
 	# no physics-tick lag; only its position follows the interpolated body.
 	camera.top_level = true
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	if input.is_local:  # the pause menu's settings
+		mouse_sensitivity = Settings.mouse_sensitivity
+		fov = Settings.fov
 	camera.fov = fov
 	_spawn = global_transform
 	_build_avatar()
