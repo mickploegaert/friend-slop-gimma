@@ -207,7 +207,21 @@ snapshot, and send small ids instead of strings once a client knows the NPC.
 ## 6. Next
 
 1. Install export templates and make the real `.exe` builds; Steam app ID / Steamworks.
-2. Optional: the saloon's upper floor the same way, if a scene needs it (the GDD doesn't ask for one).
+2. Remaining GDD gaps (from a section-by-section pass on 2026-12-05; everything else in the
+   GDD's tables is in the game):
+   - §4 core loop, "travel by horse, wagon or train": you can ride the train's roof and the
+     caravan's, but nobody sells passage. A stagecoach at the stables and a ticket window at
+     the station (a few dollars to the trail end nearest your poster) would close it.
+   - §5 Thief, "lure": no way to draw a target out. Idea: leave bait (a bottle, a purse) on the
+     trail named in Kitty's rumour; the thief comes to it.
+   - §5 Wanted Alive, "lasso, stun, ambush": lasso and ambush work. There's no stun: a melee
+     knockout of a bounty target counts as killed. A rifle-butt or fist knockout that leaves
+     them "out cold, alive" would add it.
+   - §23's "one of you falls off the train and his horse runs off": a horse whose rider is
+     thrown (rearing, or shot off) could bolt for a few seconds instead of standing.
+   - §11 "the group decides who keeps the bribe": in co-op the rider who accepts gets it all;
+     a split/keep vote would match the GDD.
+3. Optional: the saloon's upper floor the same way, if a scene needs it (the GDD doesn't ask for one).
 
 Done since the first draft: kit pieces placed (§1), the hotel's upper floor (§1), rebindable
 keys (§4), export presets and the project name (§3), co-op traffic with four players (§5).
