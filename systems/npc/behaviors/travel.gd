@@ -144,6 +144,8 @@ func _settle(npc: Node) -> String:
 	if npc.has_meta("fleeing"):  # ran far enough: hides out here, breathing hard
 		npc.remove_meta("fleeing")
 		npc.speed_mult = 1.0
+	if npc.has_meta("walking_out"):  # with his gang now: himself again
+		npc.remove_meta("walking_out")
 	npc.home = npc.global_position
 	npc.route = PackedVector3Array()
 	npc.route_index = 0

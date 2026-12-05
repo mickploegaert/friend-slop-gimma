@@ -175,6 +175,8 @@ func perceive(event: Dictionary) -> void:
 	var kind: String = event.kind
 	if has_meta("bolting") and has_node("Mount"):  # a horse thief in the saddle: rides on regardless
 		return
+	if has_meta("walking_out") and kind != "attacked":  # the Card Shark walking out on you: only a shot at him stops him
+		return
 	if has_meta("brawling"):  # in a saloon brawl: hit back whoever hit you, mind nothing else
 		var grudge: bool = is_instance_valid(threat) and Players.is_player(threat) and not threat.get("dead")
 		if kind == "attacked" and who and who != self and not grudge:  # (one who's after a rider stays after him)
