@@ -29,7 +29,8 @@ Done with kit pieces that weren't used yet:
   flying planks; blown stays blown through a save, stat `blown_<id>`). The silver mine's
   shaft is now a real 9 m tunnel (pit props, rails, a lantern) boarded at the mouth, with a
   `Strongbox` at the end ($150, 2 dynamite, cartridges, a bandage, and a note pointing at
-  the canyon; once per player, stat `stash_<id>`).
+  the canyon; once per player, stat `stash_<id>`). The note's payoff: a boarded rock
+  outcrop on Blackstone Canyon's west wall (`_canyon_cache`) with Crow's share ($250).
 - **Dynamite in co-op:** partners now see and hear every blast (`Coop.share_blast` →
   `Dynamite.boom`) and lose the same barricades; damage still goes through the host.
 

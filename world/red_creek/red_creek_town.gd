@@ -784,6 +784,40 @@ func _canyon() -> void:
 	place("clutter/barrel_a", canyon, Vector3(2.6, 0.5, -2.6))
 	place("clutter/dynamite_a", canyon, Vector3(2.4, 0.62, -4.0), 0.0, Vector3.ONE, false)
 	place("clutter/gold_bar", canyon, Vector3(-1.2, 0.95, -11.2), 0.4, Vector3.ONE, false)
+	_canyon_cache(canyon)
+
+
+## Where the silver mine's note points: a rock outcrop on the canyon's west
+## wall with a boarded mouth, and Crow's share of the silver behind it.
+func _canyon_cache(canyon: Node3D) -> void:
+	var cave := group("Cache", canyon, Vector3(-4.6, 0, 3.0))  # x runs out of the wall into the canyon
+	var rock := Color(0.36, 0.26, 0.22)
+	for z in [-1.6, 1.6]:
+		_slab("Side", Vector3(3.0, 3.6, 0.8), Vector3(1.5, 1.3, z), rock.lightened(_rng.randf() * 0.1), cave)
+	_slab("Roof", Vector3(3.4, 1.2, 4.0), Vector3(1.6, 3.6, 0), rock.darkened(0.05), cave)
+	place("clutter/lantern", cave, Vector3(0.5, 0.0, 0.85), 0.0, Vector3.ONE, false)
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(1.0, 0.7, 0.35)
+	glow.light_energy = 1.2
+	glow.omni_range = 4.5
+	glow.position = Vector3(0.6, 0.6, 0.8)
+	cave.add_child(glow)
+	var box := Strongbox.new()
+	box.name = "Strongbox"
+	box.id = "canyon_cache"
+	box.cash = 250
+	box.items = {"res://data/items/dynamite.tres": 1, "res://data/items/whiskey.tres": 1}
+	box.note = "Scratched into the lid: \"For S.C. The canyon keeps its mouth shut.\""
+	cave.add_child(box)
+	box.position = Vector3(0.8, 0.0, -0.2)
+	box.rotation.y = PI / 2  # the lock faces the way in
+	var boards := Barricade.new()
+	boards.name = "Barricade"
+	boards.id = "canyon_cache"
+	boards.size = Vector3(2.6, 2.7, 0.3)
+	cave.add_child(boards)
+	boards.position = Vector3(2.85, 0, 0)
+	boards.rotation.y = PI / 2  # planks face the canyon floor
 
 
 ## Pine Ridge, west of town: a long wooded hill. The kit has no trees, so the

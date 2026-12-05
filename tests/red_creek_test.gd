@@ -425,6 +425,8 @@ func _ready() -> void:
 	check("the strongbox pays out", box.open() == 150 and Economy.cash == cash_before + 150
 		and PlayerInventory.count(load(Dynamite.ITEM)) == sticks + 2)
 	check("and only once", box.open() == 0 and Economy.cash == cash_before + 150)
+	var cache: Barricade = town.get_node("BlackstoneCanyon/Cache/Barricade")
+	check("the note's canyon cache is boarded up too", not cache.is_blown and get_tree().get_nodes_in_group("barricades").size() == 2)
 
 	# The train
 	var train: Train = town.train

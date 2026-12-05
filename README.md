@@ -57,7 +57,7 @@ The game opens on a **title screen** (a slow ride over Red Creek): **Continue** 
 
 **The sheriff's jail:** the last outlaw you brought in alive sits in the cell at the back of the sheriff's office, and has a word or two for you through the bars.
 
-**Barricades:** the old silver mine is boarded up. Bullets won't open it; a stick of dynamite (the gunsmith sells them) will, and there's a strongbox at the end of the tunnel. In co-op your partners see the blast too.
+**Barricades:** the old silver mine is boarded up. Bullets won't open it; a stick of dynamite (the gunsmith sells them) will, and there's a strongbox at the end of the tunnel, with a note that sends you on to a second boarded-up cache in Blackstone Canyon. In co-op your partners see the blast too.
 
 **Steam demo:** export with the custom feature tag `demo` (or set `application/config/demo=true` to try it in the editor): five posters, the story up to the end of Act II and a "to be continued" card, co-op without PvP. See `docs/LAUNCH_PLAN.md`.
 
