@@ -34,7 +34,13 @@ Done with kit pieces that weren't used yet:
 - **Dynamite in co-op:** partners now see and hear every blast (`Coop.share_blast` →
   `Dynamite.boom`) and lose the same barricades; damage still goes through the host.
 
-Still unused: the stairs and balcony pieces (the buildings have no upper floors yet).
+The hotel has an upper floor: a staircase up the back-left wall to a landing, a walkable
+floor (invisible collision slabs under the kit's tiles) and a room with a bed. Wilma's $2 buys
+a night (`RedCreekTown.rent_room`: morning, mended, sober, saved). The stairs are built from
+boxes over an invisible ramp so a character body can walk them; the kit's stair models are
+still unused, since their steps don't line up with a 2.2 m storey. The kit's 1.5 m wall pieces
+(`small_window_a`, `small_door_a`) used to leave 0.75 m holes either side of them in a 3 m
+slot (the saloon and hotel backs, the house door); `RedCreekTown.wall()` now boards those up.
 
 If a different pack arrives (horses, characters, trees), the swap table still applies:
 
@@ -168,8 +174,10 @@ snapshot, and send small ids instead of strings once a client knows the NPC.
 
 ## 6. Next
 
-1. Upper floors (kit stairs/balconies) for the hotel and saloon, if there's a use for them.
-2. Install export templates and make the real `.exe` builds; Steam app ID / Steamworks.
+1. Install export templates and make the real `.exe` builds; Steam app ID / Steamworks.
+2. Optional: the saloon's upper floor the same way, if a scene needs it (the GDD doesn't ask for one).
 
-Done since the first draft: kit pieces placed (§1), rebindable keys (§4), export presets
-and the project name (§3), co-op traffic with four players (§5).
+Done since the first draft: kit pieces placed (§1), the hotel's upper floor (§1), rebindable
+keys (§4), export presets and the project name (§3), co-op traffic with four players (§5).
+`travel` (riders, robbers, fleeing targets) now follows the navmesh while it's in town, so
+someone who sets off from behind a building goes round it instead of running into it.

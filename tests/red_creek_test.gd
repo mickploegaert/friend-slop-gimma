@@ -430,6 +430,46 @@ func _ready() -> void:
 	check("the strongbox pays out", box.open() == 150 and Economy.cash == cash_before + 150
 		and PlayerInventory.count(load(Dynamite.ITEM)) == sticks + 2)
 	check("and only once", box.open() == 0 and Economy.cash == cash_before + 150)
+	# The hotel's upper floor: stairs you can walk up, a room for two bits
+	var hotel := town.get_node("Hotel") as Node3D
+	var space := player.get_world_3d().direct_space_state
+	var down := func(local: Vector3) -> float:
+		var q := PhysicsRayQueryParameters3D.create(hotel.to_global(local + Vector3(0, 1.5, 0)), hotel.to_global(local + Vector3(0, -1.5, 0)))
+		var hit := space.intersect_ray(q)
+		return hit.position.y if hit else -99.0
+	check("upstairs is a floor now", absf(down.call(Vector3(2.0, town.UP, 0.0)) - town.UP) < 0.05, "%.2f" % down.call(Vector3(2.0, town.UP, 0.0)))
+	var mid: float = down.call(Vector3(-4.0, 1.2, -1.9))
+	check("the stairs climb halfway at their middle", mid > 1.0 and mid < 1.5, "%.2f" % mid)
+	check("and the stairwell is open above them", down.call(Vector3(-4.0, town.UP + 0.5, -2.0)) < 2.0)
+	# walk it: up the stairs (they rise toward the back wall), then right onto the landing
+	player.global_position = hotel.to_global(Vector3(-4.0, 0.3, 1.0))
+	player.rotation.y = hotel.global_rotation.y
+	player.pitch = 0.0
+	player.reset_physics_interpolation()
+	await frames(4)
+	Input.action_press("move_forward")
+	for i in 300:
+		await get_tree().physics_frame
+		if hotel.to_local(player.global_position).z < -3.9:
+			break
+	var top_of_stairs: Vector3 = hotel.to_local(player.global_position)
+	player.rotation.y = hotel.global_rotation.y - PI / 2  # face the room
+	for i in 60:
+		await get_tree().physics_frame
+	Input.action_release("move_forward")
+	await frames(10)
+	var landing: Vector3 = hotel.to_local(player.global_position)
+	check("walk up the hotel stairs", top_of_stairs.y > town.UP - 0.3, str(top_of_stairs))
+	check("and step off onto the upper floor", landing.x > -3.2 and absf(landing.y - town.UP) < 0.15 and player.is_on_floor(), str(landing))
+	# the kit's 1.5 m wall pieces don't leave holes beside them any more
+	var through := func(a: Vector3, b: Vector3, node: Node3D) -> bool:
+		return not space.intersect_ray(PhysicsRayQueryParameters3D.create(node.to_global(a), node.to_global(b))).is_empty()
+	check("no gap beside the small upstairs window", through.call(Vector3(-4.1, town.UP + 1.0, -3.0), Vector3(-4.1, town.UP + 1.0, -6.0), hotel))
+	check("no gap beside the house door", through.call(Vector3(0.3, 1.2, 1.5), Vector3(0.3, 1.2, 5.0), town.get_node("House")))
+	player.health.take_damage(30, {})
+	var night_cash: int = Economy.cash
+	check("a night at the hotel: $2, morning, mended", town.rent_room() and Economy.cash == night_cash - town.ROOM_PRICE
+		and player.health.health == player.health.max_health and is_equal_approx(get_tree().get_first_node_in_group("day_night").hour, 7.0))
 	var cache: Barricade = town.get_node("BlackstoneCanyon/Cache/Barricade")
 	check("the note's canyon cache is boarded up too", not cache.is_blown and get_tree().get_nodes_in_group("barricades").size() == 2)
 
@@ -730,8 +770,11 @@ func _ready() -> void:
 		var stolen: Horse = ht.horse
 		var stall: Vector3 = ht._stall.origin  # (he is already in the saddle: the horse moved under him)
 		var t0: Vector3 = ht.thief.global_position
-		await secs(1.2)
-		check("at a gallop", ht.thief.global_position.distance_to(t0) > 4.0, "%.1f m" % ht.thief.global_position.distance_to(t0))
+		var ride_t := 0.0
+		while ride_t < 6.0 and ht.thief.global_position.distance_to(t0) < 8.0:  # (from behind the stables he has to go round)
+			await secs(0.2)
+			ride_t += 0.2
+		check("he gets clear at a gallop", ht.thief.global_position.distance_to(t0) >= 8.0, "%.1f m in %.1f s from %s" % [ht.thief.global_position.distance_to(t0), ride_t, t0])
 		var ht_cash: int = Economy.cash
 		ht.thief.set_behavior("scripted")  # what the lasso does to a rider
 		await secs(0.3)

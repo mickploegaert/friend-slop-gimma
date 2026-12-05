@@ -54,6 +54,7 @@ func _ready() -> void:
 	_street_props()
 	_saloon_interior()
 	_dressing()
+	_hotel_upstairs()
 	_desert()
 	_outlaw_camp()
 	_silver_mine()
@@ -97,6 +98,18 @@ func place(path: String, parent: Node3D, pos: Vector3, rot := 0.0, scale := Vect
 	if collide:
 		for m in n.find_children("*", "MeshInstance3D", true, false):
 			(m as MeshInstance3D).create_trimesh_collision()
+	return n
+
+
+## A wall piece in a 3 m module slot. The kit's "small_" pieces are 1.5 m wide:
+## those get a half-width plank wall either side, so there's no gap to see
+## (or walk) through.
+func wall(path: String, parent: Node3D, pos: Vector3, rot := 0.0) -> Node3D:
+	var n := place(path, parent, pos, rot)
+	if path.begins_with("walls/small_"):
+		var along := Vector3.BACK.rotated(Vector3.UP, rot)
+		for s in [-1.0, 1.0]:
+			place("walls/small_wall_a", parent, pos + along * s * 1.125, rot, Vector3(1, 1, 0.5))
 	return n
 
 
@@ -171,8 +184,8 @@ func _building(node_name: String, x: float, side: int, w: int, d: int, storeys: 
 		for i in w:
 			var cx := -hw + MODULE * (i + 0.5)
 			var front := door_path if f == 0 and i == door_i else ("walls/window_a" if f == 0 else "walls/window_c")
-			place(front, root, Vector3(cx, y, hd), PI / 2)
-			place("walls/small_window_a" if f > 0 and i % 2 == 0 else "walls/wall_a", root, Vector3(cx, y, -hd), PI / 2)
+			wall(front, root, Vector3(cx, y, hd), PI / 2)
+			wall("walls/small_window_a" if f > 0 and i % 2 == 0 else "walls/wall_a", root, Vector3(cx, y, -hd), PI / 2)
 		for j in d:
 			var cz := -hd + MODULE * (j + 0.5)
 			for s in [-1.0, 1.0]:
@@ -319,6 +332,138 @@ func _dressing() -> void:
 	for p in [Vector3(3.6, 0.17, -3.6), Vector3(3.0, 0.17, -3.9)]:
 		place("clutter/bucket", stables, p, _rng.randf() * TAU, Vector3.ONE, false)
 	place("clutter/trough_b", stables, Vector3(0.0, 0.43, -3.6), 0.0)
+
+
+## The hotel's upper floor (GDD: a town you can sleep in): a staircase up the
+## back-left wall, a floor you can walk on, and a room with a bed. Two bits
+## ($2, Wilma's price) buys a night: sleep till morning, full health, saved.
+## Hotel-local: x -4.5..4.5, z -4.5 (back)..4.5 (street); upstairs floor top 2.37.
+const ROOM_PRICE := 2
+const UP := STOREY + 0.17
+const RUN := 3.0  ## the hotel stairs' length: z -0.4 down to the landing at -3.4
+
+
+func _hotel_upstairs() -> void:
+	var hotel := get_node("Hotel") as Node3D
+	for n in hotel.get_children():  # the two ceiling tiles over the stairwell go
+		var n3 := n as Node3D
+		if n3 and n3.scene_file_path.ends_with("floor_roof/floor_a.fbx") and absf(n3.position.y - STOREY) < 0.01 				and absf(n3.position.x + 3.0) < 0.1 and n3.position.z < 1.0:
+			hotel.remove_child(n3)
+			n3.queue_free()
+	var up := group("Upstairs", hotel)
+	var boards := NpcModel.mat(Color(0.5, 0.33, 0.2), 0.9)
+	# floor: [x0, x1, z0, z1, visible] (the rest of the tiles are already drawn)
+	for f in [[-1.5, 4.5, -4.5, 4.5], [-4.5, -1.5, 1.5, 4.5], [-3.5, -1.5, -4.5, 1.5], [-4.5, -3.5, -0.4, 1.5], [-4.5, -3.5, -4.5, -3.4]]:
+		var size := Vector3(f[1] - f[0], 0.17, f[3] - f[2])
+		var body := _slab("Floor", size, Vector3((f[0] + f[1]) / 2.0, UP - 0.085, (f[2] + f[3]) / 2.0), Color(0.5, 0.33, 0.2), up)
+		(body.get_child(0) as MeshInstance3D).visible = false  # the kit's tiles are the look
+	for t in [[Vector3(-2.5, STOREY, -3.0), Vector3(0.65, 1, 0.98)], [Vector3(-2.5, STOREY, 0.0), Vector3(0.65, 1, 0.98)],
+			[Vector3(-4.0, STOREY, 0.55), Vector3(0.325, 1, 0.617)], [Vector3(-4.0, STOREY, -3.95), Vector3(0.325, 1, 0.357)]]:  # round the stairwell
+		place("floor_roof/floor_a", up, t[0], 0.0, t[1], false)
+	# the stairs: 12 steps against the left wall, rising toward the back to a
+	# landing level with the floor (step off it to the right, into the room)
+	var steps := NpcModel.Parts.new()
+	var dark := NpcModel.mat(Color(0.3, 0.19, 0.11), 0.9)
+	var run := RUN / 12.0
+	var rise := (UP - 0.17) / 12.0
+	for i in 12:
+		var z := -0.4 - run * (i + 0.5)
+		var top := 0.17 + rise * (i + 1)
+		steps.box(boards, Vector3(-4.0, top - 0.04, z), Vector3(0.96, 0.08, run + 0.02))
+		steps.box(dark, Vector3(-4.0, (top - rise + 0.17) / 2.0 - 0.04, z + run / 2.0 - 0.02), Vector3(0.94, maxf(top - 0.17, 0.05), 0.04))
+	var slope := atan2(UP - 0.17, RUN)
+	var flight := Vector2(RUN, UP - 0.17).length()
+	steps.box(dark, Vector3(-3.5, (UP + 0.17) / 2.0, -0.4 - RUN / 2.0), Vector3(0.06, 0.25, flight + 0.2), Basis(Vector3.RIGHT, slope))  # stringer
+	var stair_mesh := MeshInstance3D.new()
+	stair_mesh.name = "Stairs"
+	stair_mesh.mesh = steps.commit()
+	up.add_child(stair_mesh)
+	var ramp := StaticBody3D.new()  # walked as a ramp: steps would stop a character body
+	ramp.name = "StairRamp"
+	var rs := CollisionShape3D.new()
+	var rb := BoxShape3D.new()
+	rb.size = Vector3(1.0, 0.1, flight + 0.2)
+	rs.shape = rb
+	ramp.add_child(rs)
+	up.add_child(ramp)
+	ramp.position = Vector3(-4.0, (UP + 0.17) / 2.0 - 0.05, -0.4 - RUN / 2.0)
+	ramp.rotation.x = slope
+	# a rail round the stairwell (the top metre left open: step off to the right)
+	var rail := NpcModel.Parts.new()
+	for r in [[Vector3(-3.5, UP, -1.9), Vector3(0.06, 0.06, 3.0)], [Vector3(-4.0, UP, -0.4), Vector3(1.0, 0.06, 0.06)]]:
+		rail.box(dark, r[0] + Vector3(0, 0.9, 0), r[1])
+		rail.box(dark, r[0] + Vector3(0, 0.45, 0), r[1])
+	for pz in [-0.4, -1.9, -3.4]:
+		rail.box(dark, Vector3(-3.5, UP + 0.45, pz), Vector3(0.08, 0.9, 0.08))
+	var rail_mesh := MeshInstance3D.new()
+	rail_mesh.mesh = rail.commit()
+	up.add_child(rail_mesh)
+	for r in [[Vector3(-3.5, UP + 0.5, -1.9), Vector3(0.1, 1.0, 3.0)], [Vector3(-4.0, UP + 0.5, -0.4), Vector3(1.0, 1.0, 0.1)]]:
+		var guard := StaticBody3D.new()
+		var gs := CollisionShape3D.new()
+		var gb := BoxShape3D.new()
+		gb.size = r[1]
+		gs.shape = gb
+		guard.add_child(gs)
+		up.add_child(guard)
+		guard.position = r[0]
+	# the room: bed in the back-right corner, washstand, table and a lamp
+	var bed := NpcModel.Parts.new()
+	var linen := NpcModel.mat(Color(0.88, 0.85, 0.78), 0.95)
+	var quilt := NpcModel.mat(Color(0.55, 0.16, 0.14), 0.95)
+	bed.box(dark, Vector3(0, 0.22, 0), Vector3(1.1, 0.12, 2.1))  # frame
+	for c in [Vector3(-0.5, 0.25, -1.0), Vector3(0.5, 0.25, -1.0), Vector3(-0.5, 0.2, 1.0), Vector3(0.5, 0.2, 1.0)]:
+		bed.box(dark, c, Vector3(0.08, 0.5 if c.z < 0 else 0.4, 0.08))
+	bed.box(dark, Vector3(0, 0.62, -1.02), Vector3(1.1, 0.5, 0.06))  # headboard
+	bed.box(linen, Vector3(0, 0.36, 0), Vector3(1.0, 0.16, 2.0))  # mattress
+	bed.box(linen, Vector3(0, 0.49, -0.78), Vector3(0.7, 0.12, 0.34))  # pillow
+	bed.box(quilt, Vector3(0, 0.45, 0.3), Vector3(1.04, 0.05, 1.4))
+	var bed_body := StaticBody3D.new()
+	bed_body.name = "Bed"
+	var bm := MeshInstance3D.new()
+	bm.mesh = bed.commit()
+	bed_body.add_child(bm)
+	var bcs := CollisionShape3D.new()
+	var bbox := BoxShape3D.new()
+	bbox.size = Vector3(1.1, 0.55, 2.1)
+	bcs.shape = bbox
+	bcs.position.y = 0.275
+	bed_body.add_child(bcs)
+	var sleep := CallbackInteractable.new()
+	sleep.name = "Interactable"
+	sleep.prompt = tr("Rent the room for $%d: sleep till morning") % ROOM_PRICE
+	sleep.action = func(_i: Interactor) -> void: rent_room()
+	bed_body.add_child(sleep)
+	up.add_child(bed_body)
+	bed_body.position = Vector3(3.6, UP, -3.1)
+	place("clutter/table_b", up, Vector3(1.2, UP + 0.1, -3.9))
+	place("clutter/bucket", up, Vector3(1.2, UP + 0.86, -3.9), 0.0, Vector3.ONE * 0.6, false)  # the washbasin
+	place("clutter/table_a", up, Vector3(3.3, UP + 0.26, 2.2))
+	place("clutter/chair", up, Vector3(3.3, UP + 0.44, 3.2), PI)
+	place("clutter/lantern", up, Vector3(3.1, UP + 0.93, 2.0), 0.0, Vector3.ONE * 0.8, false)
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.75, 0.45)
+	lamp.light_energy = 1.4
+	lamp.omni_range = 7.5
+	lamp.position = Vector3(3.1, UP + 1.3, 2.0)
+	up.add_child(lamp)
+
+
+## A night upstairs at the hotel: morning, mended, sober and saved.
+func rent_room() -> bool:
+	if Economy.spend(ROOM_PRICE, tr("A night at the hotel"), "hotel") != Economy.Result.OK:
+		Notify.push(tr("Hotel"), tr("Two bits a night, and you haven't got them."), Notify.BAD)
+		return false
+	var cycle := get_tree().get_first_node_in_group("day_night")
+	if cycle:
+		cycle.hour = 7.0
+	var p := Players.local()
+	if p:
+		p.health.revive()
+		p.drunk = 0.0
+	Notify.push(tr("A night at the hotel"), tr("A real bed. Morning comes too soon, but you feel like a new man."), Notify.INFO)
+	SaveGame.autosave_now(true)
+	return true
 
 
 const PRISONER_LINES := ["You got lucky, hunter. Next time I see you, I won't be behind bars.",
@@ -942,7 +1087,7 @@ const TOWNSFOLK := [
 	["Mabel", "tourist", "", Vector3(-8, 0.1, 5.5), [], ""],
 	["Cyrus", "tourist", "", Vector3(14, 0.1, -5.5), [], ""],
 	["Stable boy Eli", "resident", "Stables", Vector3(0, 0.2, 7), ["Horses ain't for sale till the new stock comes in.", "Dutch Malloy took six of ours. Six!"], ""],
-	["Wilma", "resident", "Hotel", Vector3(-2, 0.2, 7.2), ["Rooms are two bits a night. Bedbugs are free."], ""],
+	["Wilma", "resident", "Hotel", Vector3(-2, 0.2, 7.2), ["Rooms are two bits a night. Bedbugs are free.", "Room's up the stairs at the back. Leave the money on the pillow."], ""],
 	["Drifter", "criminal", "", Vector3(36, 0.1, -6), [], ""],
 ]
 

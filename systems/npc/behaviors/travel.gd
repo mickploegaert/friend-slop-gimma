@@ -120,8 +120,24 @@ static func dismount(npc: Node) -> void:
 
 
 func _go(npc: Node) -> void:
-	if npc.route_index < npc.route.size():
-		npc.steer_to(npc.route[npc.route_index], true)  # at a lope: they're riding out
+	if npc.route_index >= npc.route.size():
+		return
+	var wp: Vector3 = npc.route[npc.route_index]
+	# In town (he and the waypoint both on the navmesh) go round the buildings;
+	# out on the trail, straight there. At a lope either way: they're riding out.
+	if on_navmesh(npc, wp) and on_navmesh(npc, npc.global_position):
+		npc.move_to(wp, true)
+	else:
+		npc.steer_to(wp, true)
+
+
+## True when `p` is on the walkable navmesh (false where there's none baked).
+static func on_navmesh(npc: Node3D, p: Vector3) -> bool:
+	var map := npc.get_world_3d().navigation_map
+	if NavigationServer3D.map_get_regions(map).is_empty():
+		return false
+	var q := NavigationServer3D.map_get_closest_point(map, p)
+	return Vector2(q.x - p.x, q.z - p.z).length() < 1.5 and absf(q.y - p.y) < 2.0
 
 
 func _settle(npc: Node) -> String:
