@@ -18,13 +18,21 @@ func _initialize() -> void:
 		print("Stings baked in %.1f s." % ((Time.get_ticks_msec() - t) / 1000.0))
 		quit()
 		return
+	if "frontier" in OS.get_cmdline_user_args():  # only Red Creek's music and birds
+		music_frontier()
+		sfx_bird()
+		print("Frontier audio baked in %.1f s." % ((Time.get_ticks_msec() - t) / 1000.0))
+		quit()
+		return
 	music_island()
+	music_frontier()
 	music_casino()
 	amb_waves()
 	amb_wind()
 	amb_night()
 	amb_casino()
 	sfx_files()
+	sfx_bird()
 	stings()
 	print("Audio built in %.1f s." % ((Time.get_ticks_msec() - t) / 1000.0))
 	quit()
@@ -153,6 +161,51 @@ func music_island() -> void:
 				if rng.randf() < 0.75:
 					note(buf, t0 + i * beat + (beat / 2.0 if rng.randf() < 0.3 else 0.0), beat * 1.5, midi(scale[rng.randi() % scale.size()]), 0.13, "pluck")
 	save(buf, "res://assets/audio/music/island.res", true, 0.8)
+
+
+## Red Creek outside (GDD §15 "western guitar / percussion"): a fingerpicked
+## guitar over a loping bass and a clip-clop trot on the rim, in A minor.
+func music_frontier() -> void:
+	rng.seed = 31
+	var beat := 60.0 / 92.0
+	var bar := beat * 4.0
+	var buf := buffer(bar * 8.0)
+	# Am  G  F  E | Am  Dm  E  Am
+	var chords := [[45, 57, 60, 64], [43, 55, 59, 62], [41, 57, 60, 65], [40, 56, 59, 64],
+		[45, 57, 60, 64], [38, 57, 62, 65], [40, 56, 59, 64], [45, 57, 60, 64]]
+	var pick := [0, 2, 1, 3, 2, 1, 3, 2]  # travis-style: bass, then the strings in turn
+	var tune := [69, 72, 74, 76, 79, 81]
+	for b in 8:
+		var c: Array = chords[b]
+		var t0 := b * bar
+		for i in 8:
+			var n: int = c[0] if pick[i] == 0 else c[pick[i]]
+			note(buf, t0 + i * beat / 2.0, 0.9, midi(n), 0.2 if pick[i] == 0 else 0.13, "pluck")
+		note(buf, t0, beat * 1.8, midi(c[0] - 12), 0.32, "bass")
+		note(buf, t0 + beat * 2.0, beat * 1.8, midi(c[0] - 5), 0.26, "bass")
+		for i in 4:  # clip-clop: a horse at a trot
+			drum(buf, t0 + i * beat, "rim", 0.16)
+			drum(buf, t0 + i * beat + beat * 0.32, "rim", 0.1)
+		drum(buf, t0, "kick", 0.18)
+		if b % 4 >= 2:  # a lonesome line on top, half the time
+			for i in 3:
+				if rng.randf() < 0.7:
+					note(buf, t0 + i * beat * 1.33, beat * 2.0, midi(tune[rng.randi() % tune.size()]), 0.11, "pluck")
+	save(buf, "res://assets/audio/music/frontier.res", true, 0.75)
+
+
+## A songbird out on the frontier: a few quick rising chirps and a trill.
+func sfx_bird() -> void:
+	rng.seed = 41
+	var bird := buffer(1.1)
+	for c in 4:
+		var s := c * 0.17 + (0.25 if c == 3 else 0.0)
+		var dur := 0.09 if c < 3 else 0.3
+		for i in int(dur * RATE):
+			var t := float(i) / RATE
+			var f := (2600.0 + 1400.0 * t / dur) if c < 3 else (3200.0 + 300.0 * sin(TAU * 38.0 * t))
+			bird[int(s * RATE) + i] += sin(TAU * f * t) * sin(PI * t / dur) * (1.0 if c < 3 else 0.6)
+	save(bird, "res://assets/audio/sfx/bird.res", false, 0.4)
 
 
 ## Lounge loop for the casino: swung electric piano, walking bass, ride cymbal.

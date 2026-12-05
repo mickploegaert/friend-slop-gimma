@@ -234,7 +234,10 @@ snapshot, and send small ids instead of strings once a client knows the NPC.
 ## 6. Next
 
 1. Install export templates and make the real `.exe` builds; Steam app ID / Steamworks.
-2. The GDD gaps from the 2026-12-05 pass are closed (see 4g).
+2. The five gaps from the first GDD pass are closed (see 4g). A full line-by-line pass afterwards
+   (`docs/GDD_COVERAGE.md`) found more. Its "Still open" list is next: fame unlocks at 50, 500
+   and Legend; the saloon Card Shark; player-vs-player duels, and a duel that turns into a brawl;
+   a duel on the train; "Dustfall Desert" on the map, and interrogating a caught thief; horse sounds.
 3. Optional: the saloon's upper floor the same way, if a scene needs it (the GDD doesn't ask for one).
 
 Done since the first draft: kit pieces placed (§1), the hotel's upper floor (§1), rebindable

@@ -27,6 +27,21 @@ func _ready() -> void:
 	check("saloon has blackjack + roulette + dice", town.get_node("Saloon/Interior/Tables").get_child_count() >= 5)
 	check("NPCs dress western", NpcModel.western)
 	check("saloon is a music zone", AudioDirector.in_casino((town.get_node("Saloon") as Node3D).global_position + Vector3(0, 1, 0)))
+	var audio_at: Vector3 = player.global_position
+	player.global_position = Vector3(0, 0.3, 10)  # out on Main Street
+	player.reset_physics_interpolation()
+	await frames(2)
+	AudioDirector._update_targets()  # GDD §15: out here it's the frontier, not the island
+	check("outside: frontier guitar and wind, no sea or island music", AudioDirector._music.frontier.stream != null
+		and AudioDirector._targets[AudioDirector._music.frontier] > 0.0 and AudioDirector._targets[AudioDirector._music.island] == 0.0
+		and AudioDirector._targets[AudioDirector._amb.waves] == 0.0 and AudioDirector._targets[AudioDirector._amb.wind] > 0.0,
+		"cam %s, casino %s, music %s, frontier %.2f island %.2f waves %.2f wind %.2f" % [get_viewport().get_camera_3d() != null,
+		AudioDirector.in_casino(player.global_position), AudioDirector.music_enabled, AudioDirector._targets[AudioDirector._music.frontier],
+		AudioDirector._targets[AudioDirector._music.island], AudioDirector._targets[AudioDirector._amb.waves], AudioDirector._targets[AudioDirector._amb.wind]])
+	check("birds sing out here", Sfx._sounds.has("bird"))
+	player.global_position = audio_at
+	player.reset_physics_interpolation()
+	await frames(2)
 	await secs(2.0)
 	var nav: NavigationRegion3D = town.get_node("Navigation")
 	check("navmesh baked", nav.navigation_mesh.get_polygon_count() > 20, str(nav.navigation_mesh.get_polygon_count()))
