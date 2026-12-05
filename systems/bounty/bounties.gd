@@ -38,6 +38,9 @@ var hideout_pos := Vector3.INF  ## where the target is headed / holed up (clues 
 var hideout := ""  ## the camp the target is at or riding to (smart ones move)
 var duel: Duel  ## an aggressive target's call-out
 var _temper_done := false  ## the target's temper has shown itself this hunt
+const PATIENCE := 480.0  ## GDD §12: leave a target alone this long (seconds, nobody near) and they move on
+var waited := 0.0
+var _moved_on := false
 var _temper_tick := 0.0
 var travel_chance := 0.35
 const HOSTAGE_BONUS := 75  ## per miner brought out alive
@@ -79,6 +82,7 @@ func _process(dt: float) -> void:
 		_ride_the_train(p, d)
 	if not hostages.is_empty():
 		_guard_hostages()
+	_patience(d)
 	if target.get_meta("fleeing", false) and d < 4.0:
 		surrender()  # run down
 		return
@@ -228,6 +232,22 @@ func _escape_direction(away: Vector3) -> Vector3:
 	return best
 
 
+## Nobody's come for them in a long while: the target gets restless and moves
+## to another hideout (once per hunt). Word gets back to town.
+func _patience(d: float) -> void:
+	if _moved_on or d < 120.0 or on_the_move() or target.has_meta("on_train") or not hostages.is_empty() 			or active.hideout in ["HighNoon", "LastTrain"] or target.state == "attack":
+		return
+	waited += 0.3
+	if waited < PATIENCE:
+		return
+	_moved_on = true
+	var was := destination()
+	relocate()
+	if hideout != active.hideout:
+		Notify.push(tr("%s moved on") % active.target_name, tr("Word is they got tired of waiting at %s and rode for %s.") % [was, destination()], Notify.EVENT)
+		changed.emit()
+
+
 ## Smart: slips off to the nearest other hideout while the gang holds you up.
 func relocate() -> void:
 	var best: Node3D = null
@@ -301,13 +321,23 @@ func find(id: String) -> BountyData:
 
 
 func available() -> Array[BountyData]:
-	return posters.filter(func(b: BountyData) -> bool: return not completed.has(b.id) and b != active and b.story_act <= Story.act())
+	return posters.filter(func(b: BountyData) -> bool: return not completed.has(b.id) and b != active and b.story_act <= Story.act() and is_known(b))
+
+
+## Secret posters only count once you've bought the name.
+func is_known(b: BountyData) -> bool:
+	return not b.secret or Story.flag("secret_" + b.id) > 0
+
+
+## Posters nobody's sold you yet (the secret offer event picks from these).
+func secrets_left() -> Array[BountyData]:
+	return posters.filter(func(b: BountyData) -> bool: return b.secret and not is_known(b) and not completed.has(b.id))
 
 
 ## Takes a poster and puts the outlaw at a camp. Returns false if busy.
 func accept(id: String) -> bool:
 	var b := find(id)
-	if b == null or active != null or completed.has(id) or b.story_act > Story.act():
+	if b == null or active != null or completed.has(id) or b.story_act > Story.act() or not is_known(b):
 		return false
 	var camp := _camp(b)
 	if camp == null:
@@ -316,6 +346,8 @@ func accept(id: String) -> bool:
 	status = "hunting"
 	hideout = camp.name
 	_temper_done = false
+	waited = 0.0
+	_moved_on = false
 	target = _spawn_outlaw(camp, b, b.target_name, 0, true)
 	for i in range(1, (mini(b.danger, 4) if b.gang < 0 else b.gang + 1)):
 		gang.append(_spawn_outlaw(camp, b, tr("%s's gang") % b.target_name, i, false))
@@ -731,6 +763,8 @@ func _clear() -> void:
 	hostages.clear()
 	hideout = ""
 	_temper_done = false
+	waited = 0.0
+	_moved_on = false
 	for n in gang:
 		if is_instance_valid(n):
 			n.queue_free()

@@ -173,6 +173,8 @@ func perceive(event: Dictionary) -> void:
 		return
 	var who: Node3D = event.get("instigator") if is_instance_valid(event.get("instigator")) else null
 	var kind: String = event.kind
+	if kind != "attacked" and who and (who == self or (who.is_in_group("outlaws") and is_in_group("outlaws"))):
+		return  # our own side's shooting: no reason to turn on each other
 	if profile.responder:
 		if Players.is_player(who):
 			if kind == "threat" and Time.get_ticks_msec() / 1000.0 - _aim_warned_at > 6.0:

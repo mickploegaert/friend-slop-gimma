@@ -180,7 +180,7 @@ func _ready() -> void:
 	check("menu closed", GameManager.current_menu == null)
 
 	# Bounty: alive
-	check("posters loaded", Bounties.posters.size() == 10)
+	check("posters loaded", Bounties.posters.size() == 12)
 	check("accept card shark", Bounties.accept("card_shark") and Bounties.target != null)
 	await secs(0.3)
 	var t: Node3D = Bounties.target
@@ -632,6 +632,105 @@ func _ready() -> void:
 		check("bet paid at the odds (or lost)", Economy.cash == (cash0 - 25 + paid if sd.outcome == "won" else cash0 - 25), "%s %d" % [sd.outcome, Economy.cash - cash0])
 		check("nobody dies in a street duel", is_instance_valid(sd.a) and is_instance_valid(sd.b) and not sd.a.is_dead() and not sd.b.is_dead())
 	WorldEvents.reset()
+
+	# GDD §12 events: ambush on the trail, bank robbery, rival hunters, a secret offer
+	WorldEvents.reset()
+	player.health.health = player.health.max_health
+	player.global_position = Vector3(20, 0.3, 95)  # out on the south trail
+	player.reset_physics_interpolation()
+	await frames(2)
+	var am: WorldEvent = WorldEvents.start("ambush", 21)
+	check("road agents ambush you on the trail", am != null and am.gang.size() >= 2 and am.gang.all(func(ag: Node3D) -> bool: return ag.state == "attack"))
+	if am:
+		var am0: int = Economy.cash
+		for agent_ in am.gang:
+			Combat.hit(agent_, 9999, {"source": player})
+		await secs(0.4)
+		check("ambush beaten: their pockets are yours", am.outcome == "survived" and Economy.cash == am0 + am.loot and am.loot > 0, am.outcome)
+	WorldEvents.reset()
+	player.global_position = Vector3(-10, 0.3, 6)
+	player.reset_physics_interpolation()
+	await frames(2)
+	var rb: WorldEvent = WorldEvents.start("robbery", 22)
+	check("robbers run from the bank", rb != null and rb.robbers.size() >= 3 and rb.robbers.all(func(r: Node3D) -> bool: return r.state == "travel"), str(rb.robbers.map(func(r: Node3D) -> String: return r.state)) if rb else "")
+	if rb:
+		var rb0: Vector3 = rb.robbers[0].global_position
+		await secs(1.0)
+		check("they head for the west trail", rb.robbers[0].global_position.x < rb0.x - 2.0, str(rb.robbers[0].global_position))
+		var rb_cash: int = Economy.cash
+		for r in rb.robbers.slice(0, rb.robbers.size() - 1):
+			Combat.hit(r, 9999, {"source": player})
+		var last_r: Node3D = rb.robbers[-1]
+		last_r.global_position = rb.BANK + Vector3(-rb.GONE - 5.0, 0, 0)  # the last one makes it out of town
+		await secs(0.5)
+		var stopped_n: int = rb.robbers.size() - 1
+		check("stopped all but one: the bank pays per robber", rb.outcome == "stopped" and Economy.cash == rb_cash + stopped_n * rb.SHARE, "%s %d" % [rb.outcome, Economy.cash - rb_cash])
+	WorldEvents.reset()
+	Bounties.travel_chance = 0.0
+	if Bounties.active:
+		Bounties.abandon()
+	Bounties.completed.erase("card_shark")
+	check("rivals: take a poster", Bounties.accept("card_shark"))
+	var rv: WorldEvent = WorldEvents.start("rivals", 23)
+	check("the Cobb brothers go after your target", rv != null and rv.rivals.size() == 2 and rv.poster.id == "card_shark")
+	if rv:
+		await secs(0.3)
+		check("they saddle up first", not rv._riding and rv.rivals[0].state == "scripted")
+		rv._t = rv.SADDLE_UP
+		await secs(0.5)
+		check("then ride for the hideout", rv._riding and rv.rivals[0].state == "travel" and rv.rivals[0].pose == "ride")
+		rv.rivals[0].global_position = Bounties.target.global_position + Vector3(3, 0.3, 0)
+		await secs(0.5)
+		check("they get there first: the poster's gone", rv.outcome == "lost" and Bounties.active == null and Bounties.completed.get("card_shark", "") == "rivals", rv.outcome)
+	Bounties.completed.erase("card_shark")
+	WorldEvents.reset()
+	player.global_position = Vector3(-40, 0.3, 40)
+	player.reset_physics_interpolation()
+	check("patience: take a poster and leave it", Bounties.accept("card_shark"))
+	var first_hideout: String = Bounties.hideout
+	Bounties.waited = Bounties.PATIENCE
+	await secs(0.6)
+	check("left waiting too long, the target moves on", Bounties.hideout != first_hideout and Bounties.target.state == "travel", "%s -> %s" % [first_hideout, Bounties.hideout])
+	Bounties.abandon()
+	Bounties.completed.erase("card_shark")
+	player.global_position = Vector3(0, 0.3, 10)
+	player.reset_physics_interpolation()
+	await frames(2)
+	check("secret posters stay off the board", not Bounties.available().any(func(b: BountyData) -> bool: return b.secret) and not Bounties.accept("undertaker"))
+	var so: WorldEvent = WorldEvents.start("secret", 24)
+	check("a stranger has a secret offer", so != null and so.poster.secret and is_instance_valid(so.stranger))
+	if so:
+		var tso := Time.get_ticks_msec()
+		while not so._asked and Time.get_ticks_msec() - tso < 8000:
+			await frames(5)
+		var offer_dlg: Node = get_tree().get_first_node_in_group("choice_dialog")
+		check("he walks up and names his price", so._asked and offer_dlg.visible)
+		var secret_cash: int = Economy.cash
+		offer_dlg.choose(0)
+		check("pay: a new poster only you know about", so.outcome == "bought" and Economy.cash == secret_cash - so.PRICE and so.poster in Bounties.available())
+		Story.set_flag("secret_" + so.poster.id, 0)
+	WorldEvents.reset()
+
+	# Map (GDD §13: landmarks, not everything revealed) and pings (§11)
+	var far_corner := Vector3(245, 0, 245)
+	check("the far desert starts blank on the map", not MapUi.is_seen(far_corner) and MapUi.is_seen(Vector3(5, 0, 5)))
+	check("ride out there and it's drawn in", MapUi.reveal(far_corner, MapUi.REVEAL) and MapUi.is_seen(far_corner) and MapUi.explored() > 0.0)
+	var map_ui: Node = get_tree().get_first_node_in_group("map_ui")
+	check("M opens the territory map", map_ui != null and map_ui.open() and map_ui.visible)
+	if map_ui:
+		await frames(2)
+		check("the map is drawn", map_ui.canvas.size.x > 300.0)
+		map_ui.canvas.to_world(map_ui.canvas.to_map(Vector3(40, 0, -60)))
+		check("map <-> world", map_ui.canvas.to_world(map_ui.canvas.to_map(Vector3(40, 0, -60))).distance_to(Vector3(40, 0, -60)) < 0.1)
+		map_ui.close()
+	Pings.ping(Vector3(12, 0, 30))
+	await frames(2)
+	var my_ping: Dictionary = Pings.pings.values()[0] if Pings.pings.size() == 1 else {}
+	check("ping: a beacon for the posse", Pings.pings.size() == 1 and is_instance_valid(my_ping.get("beacon")) and (my_ping.beacon as Node3D).is_inside_tree())
+	Pings.ping(Vector3(-20, 0, 30))
+	check("one ping each: the new one replaces the old", Pings.pings.size() == 1 and (Pings.pings.values()[0].position as Vector3).x == -20.0)
+	for pid in Pings.pings.keys():
+		Pings.clear(pid)
 
 	# Target tempers (GDD §5): scared bolts, smart slips away, aggressive calls you out
 	if Bounties.active:

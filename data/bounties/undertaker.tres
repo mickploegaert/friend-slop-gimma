@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BountyData" format=3]
+
+[ext_resource type="Script" path="res://systems/bounty/bounty_data.gd" id="1_bounty"]
+
+[resource]
+script = ExtResource("1_bounty")
+id = "undertaker"
+target_name = "Hollis \"Undertaker\" Graves"
+crime = "Buries his own work. Seven men gone missing on the Rail Line - the railroad wants it quiet, and pays to keep it that way."
+reward = 950
+danger = 4
+health = 190
+hint = "digs graves at the outlaw camp by night, north-east."
+hideout = "OutlawCamp"
+taunts = PackedStringArray("I've got a hole with your name on it!", "Plenty of room out back!")
+surrender_lines = PackedStringArray("Fine. Somebody'll dig mine soon enough.")
+fame = 50
+temper = "aggressive"
+secret = true

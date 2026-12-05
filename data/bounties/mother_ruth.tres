@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BountyData" format=3]
+
+[ext_resource type="Script" path="res://systems/bounty/bounty_data.gd" id="1_bounty"]
+
+[resource]
+script = ExtResource("1_bounty")
+id = "mother_ruth"
+target_name = "\"Mother\" Ruth Calloway"
+crime = "Runs the rustling ring behind half the stolen horses in the territory. Nobody's put her face on a poster - till now."
+reward = 750
+danger = 3
+health = 150
+hint = "keeps the books at the Dry Gulch ranch, south. Slippery."
+hideout = "DryGulchRanch"
+taunts = PackedStringArray("My boys'll have your hide!", "You've no idea who I know!")
+surrender_lines = PackedStringArray("All right, all right. You'll regret this, dearie.")
+fame = 40
+temper = "smart"
+bribe = 300
+secret = true

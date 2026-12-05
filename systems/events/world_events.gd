@@ -19,6 +19,10 @@ const KINDS := {
 	"duel": preload("res://systems/events/kinds/street_duel.gd"),
 	"caravan": preload("res://systems/events/kinds/golden_caravan.gd"),
 	"race": preload("res://systems/events/kinds/horse_race.gd"),
+	"ambush": preload("res://systems/events/kinds/outlaw_ambush.gd"),
+	"robbery": preload("res://systems/events/kinds/bank_robbery.gd"),
+	"rivals": preload("res://systems/events/kinds/rival_hunters.gd"),
+	"secret": preload("res://systems/events/kinds/secret_offer.gd"),
 }
 const MAX_ACTIVE := 1
 const MIN_GAP := 120.0

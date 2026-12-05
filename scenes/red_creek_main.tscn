@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://ui/business/business_ui.gd" id="12_business"]
 [ext_resource type="Script" path="res://ui/choice_dialog.gd" id="13_choice"]
 [ext_resource type="Script" path="res://ui/compass_hud.gd" id="14_compass"]
+[ext_resource type="Script" path="res://ui/map/map_ui.gd" id="15_map"]
 
 [node name="Main" type="Node3D"]
 
@@ -51,6 +52,9 @@ script = ExtResource("11_journal")
 
 [node name="BusinessUI" type="Control" parent="Menus"]
 script = ExtResource("12_business")
+
+[node name="MapUI" type="Control" parent="Menus"]
+script = ExtResource("15_map")
 
 [node name="ChoiceDialog" type="Control" parent="Menus"]
 script = ExtResource("13_choice")

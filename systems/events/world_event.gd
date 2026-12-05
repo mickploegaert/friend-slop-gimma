@@ -107,6 +107,53 @@ func run_from_player(npc: Node3D) -> void:
 	npc.move_to(npc.closest_walkable(npc.global_position + away * 14.0), true)
 
 
+static var _spawns := 0  ## unique ids for NPCs events bring along
+
+
+## An NPC the event brings along (road agents, bank robbers, rival hunters):
+## stands on the ground at `at`, never respawns, unique id per spawn.
+func spawn_npc(kind: String, display: String, at: Vector3, armed := true) -> Node3D:
+	_spawns += 1
+	var npc := (load("res://npcs/npc.tscn") as PackedScene).instantiate()
+	npc.profile = WesternBarks.profile(kind)
+	npc.npc_name = display
+	npc.npc_id = "event_%s_%d" % [kind, _spawns]
+	npc.stay_home = true
+	npc.respawn_time = 1.0e9
+	var parent: Node = director.get_tree().get_first_node_in_group("world_region")
+	if parent == null:
+		parent = director.get_tree().current_scene
+	parent.add_child(npc)
+	at.y = ground_at(at) + 0.2
+	npc.global_position = at
+	npc.home = at
+	npc.reset_physics_interpolation()
+	if armed:
+		npc.combat_override = NpcProfile.Combat.RANGED
+	return npc
+
+
+## Height of the ground (or a rock) under `p`: one ray down.
+func ground_at(p: Vector3) -> float:
+	var space := director.get_tree().root.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + 40.0, p.z), Vector3(p.x, p.y - 40.0, p.z), 1)
+	var hit := space.intersect_ray(q)
+	return (hit.position as Vector3).y if not hit.is_empty() else p.y
+
+
+## Frees event NPCs after `seconds` (bodies lie a while); events stop picking them now.
+func free_later(nodes: Array, seconds := 20.0) -> void:
+	for n in nodes:
+		if is_instance_valid(n):
+			n.set_meta("leaving", true)
+	if director == null:
+		return
+	director.get_tree().create_timer(seconds).timeout.connect(func() -> void:
+		for n in nodes:
+			if is_instance_valid(n):
+				n.queue_free())
+
+
 ## True in the Western town (Red Creek), false on the old island (Palm Bay).
 func western() -> bool:
 	return NpcModel.western

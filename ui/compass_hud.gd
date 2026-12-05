@@ -22,6 +22,7 @@ func _ready() -> void:
 	size = custom_minimum_size
 	position = Vector2(-W / 2.0, 10)
 	Bounties.lead_changed.connect(queue_redraw)
+	Pings.changed.connect(queue_redraw)
 
 
 func _process(_delta: float) -> void:
@@ -32,7 +33,7 @@ func _process(_delta: float) -> void:
 	var h := rad_to_deg(atan2(fwd.x, -fwd.z))
 	var me := Players.local()
 	var riding: bool = me != null and me.get("mount") != null
-	if absf(wrapf(h - heading, -180.0, 180.0)) > 0.2 or Bounties.lead != Vector3.INF or riding:
+	if absf(wrapf(h - heading, -180.0, 180.0)) > 0.2 or Bounties.lead != Vector3.INF or riding or not Pings.pings.is_empty():
 		heading = h
 		queue_redraw()
 
@@ -74,6 +75,15 @@ func _draw() -> void:
 		var y := H + 22.0
 		draw_rect(Rect2(W / 2.0 - bw / 2.0, y, bw, 5), Color(0, 0, 0, 0.5))
 		draw_rect(Rect2(W / 2.0 - bw / 2.0, y, bw * horse.stamina, 5), Color(0.9, 0.35, 0.25) if horse.blown else Color(0.85, 0.75, 0.5))
+	if me:
+		for id in Pings.pings:  # the posse's pings: a coloured diamond with the distance
+			var pg: Dictionary = Pings.pings[id]
+			var px := x_of(bearing(me.global_position, pg.position))
+			if is_nan(px):
+				continue
+			var c: Color = pg.color
+			draw_colored_polygon(PackedVector2Array([Vector2(px, H - 4), Vector2(px + 6, H + 3), Vector2(px, H + 10), Vector2(px - 6, H + 3)]), c)
+			draw_string(font, Vector2(px + 8, H + 9), "%dm" % roundi(me.global_position.distance_to(pg.position)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, c)
 	if Bounties.lead == Vector3.INF or me == null:
 		return
 	var b := bearing(me.global_position, Bounties.lead)
