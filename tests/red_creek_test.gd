@@ -719,6 +719,26 @@ func _ready() -> void:
 		var stopped_n: int = rb.robbers.size() - 1
 		check("stopped all but one: the bank pays per robber", rb.outcome == "stopped" and Economy.cash == rb_cash + stopped_n * rb.SHARE, "%s %d" % [rb.outcome, Economy.cash - rb_cash])
 	WorldEvents.reset()
+
+	# Horse thief (GDD §12): one of Eli's horses gallops off; lasso him out of the saddle
+	player.global_position = Vector3(26, 0.2, 12)
+	player.reset_physics_interpolation()
+	await frames(2)
+	var ht: WorldEvent = WorldEvents.start("theft", 24)
+	check("a thief rides off on a stable horse", ht != null and is_instance_valid(ht.thief) and ht.thief.has_node("Mount"))
+	if ht:
+		var stolen: Horse = ht.horse
+		var stall: Vector3 = ht._stall.origin  # (he is already in the saddle: the horse moved under him)
+		var t0: Vector3 = ht.thief.global_position
+		await secs(1.2)
+		check("at a gallop", ht.thief.global_position.distance_to(t0) > 4.0, "%.1f m" % ht.thief.global_position.distance_to(t0))
+		var ht_cash: int = Economy.cash
+		ht.thief.set_behavior("scripted")  # what the lasso does to a rider
+		await secs(0.3)
+		check("yanked off: Eli pays", ht.outcome == "stopped" and Economy.cash == ht_cash + ht.REWARD, "%s %d" % [ht.outcome, Economy.cash - ht_cash])
+		check("and the horse is back in its stall", stolen.global_position.distance_to(stall) < 0.5 and stolen.get_parent().name == "Horses" and not stolen.puppet
+			and stolen.name == stolen.horse_name, "%s %s %.1f m" % [stolen.get_parent().name, stolen.name, stolen.global_position.distance_to(stall)])
+	WorldEvents.reset()
 	Bounties.travel_chance = 0.0
 	if Bounties.active:
 		Bounties.abandon()

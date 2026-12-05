@@ -181,6 +181,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		dismount()
 
 
+## Stands still now (an NPC rider got off, or it's been led home).
+func halt() -> void:
+	_gait = 0.0
+	_shy = 0.0
+	_called_to = null
+	velocity = Vector3.ZERO
+
+
 func _physics_process(delta: float) -> void:
 	if puppet:
 		_gait = puppet_speed

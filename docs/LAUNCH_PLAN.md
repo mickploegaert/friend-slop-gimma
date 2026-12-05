@@ -143,6 +143,14 @@ Picking it up (`take_proof()`, through `Coop.bounty_action("proof")` so any part
 makes it `"killed"`, which the board pays as before. No proof, no pay. If the body is gone
 the sheriff takes your word (no soft-lock).
 
+## 4d. Horse thief event — done
+
+GDD §12's last missing event: `systems/events/kinds/horse_theft.gd` (id `theft`). A thief
+mounts the nearest of Eli's free horses and rides the trail to Dry Gulch; stop him (dead,
+roped out of the saddle, or hands up) within 140 m for $40, +law, +fame; either way the
+horse is led back to its stall afterwards. `Horse.halt()` now stops any horse an NPC rider
+leaves (they used to coast on at a gallop).
+
 ## 5. Co-op traffic with a full posse — measured
 
 `coop_load_test` (one host and three clients on one machine, everyone riding circles round

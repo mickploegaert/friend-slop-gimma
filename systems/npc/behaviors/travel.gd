@@ -109,6 +109,7 @@ static func dismount(npc: Node) -> void:
 	horse.rotation = Vector3(0, yaw, 0)
 	horse.puppet = false
 	horse.puppet_speed = 0.0
+	horse.halt()  # it doesn't gallop on without him
 	horse.collision_layer = 2
 	horse.collision_mask = 1
 	(horse.get_node("Interactable") as Interactable).enabled = true
