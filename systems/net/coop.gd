@@ -472,6 +472,32 @@ func _vote_result(target_name: String, result: int, share: int, host: bool) -> v
 		Bounties.bribe_share(target_name, share)
 
 
+## Fool's gold set down here goes down on every machine (the host's copy lures).
+func share_bait(pos: Vector3) -> void:
+	if is_online():
+		_bait.rpc(pos)
+
+
+@rpc("any_peer", "reliable")
+func _bait(pos: Vector3) -> void:
+	var world := _world()
+	if world:
+		Bait.place(world, pos)
+
+
+## Host: a sack's done with (counted, grabbed, or the thief's gone): partners' copies go.
+func bait_gone(pos: Vector3) -> void:
+	if is_online() and multiplayer.is_server():
+		_bait_gone.rpc(pos)
+
+
+@rpc("authority", "reliable")
+func _bait_gone(pos: Vector3) -> void:
+	for b: Node3D in get_tree().get_nodes_in_group("bait"):
+		if b.global_position.distance_to(pos) < 0.5:
+			b.queue_free()
+
+
 ## A saloon lamp came down on the host (every bullet lands there): it comes
 ## down on every partner's screen too.
 func share_lamp(lamp: Node) -> void:

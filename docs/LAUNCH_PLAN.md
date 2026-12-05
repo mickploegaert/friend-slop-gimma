@@ -201,7 +201,9 @@ The section-by-section pass on 2026-12-05 left five things the GDD asks for. All
 - **§5 Thief, "lure":** a sack of fool's gold ($8 at Abe's, on the tool wheel). Greedy posters
   (`BountyData.greedy`: horse thief, bank robber, train robber, snake-oil doctor) walk out to it
   if it's within 70 m of them and no rider is within 12 m of it. They kneel and count it for 8 s.
-  Get within 3.5 m while they're counting and they surrender. `world/props/bait.gd`.
+  Get within 3.5 m while they're counting and they surrender. In co-op, a sack set down on any
+  machine goes down on all of them. Only the host's copy (where the bounty runs) lures, and the
+  partners' copies go when it does. `world/props/bait.gd`.
 - **§5 Wanted Alive, "stun":** an ax handle at Gus's ($15; `WeaponData.stuns`). The blow that
   would kill the bounty target leaves him at 1 health, kneeling, with no bribe on offer. Hogtie
   him for the full alive reward. Co-op hits carry the stun flag to the host.

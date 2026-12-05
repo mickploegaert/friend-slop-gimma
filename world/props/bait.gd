@@ -6,7 +6,9 @@ extends Node3D
 ## counts it. Get close while he's counting (3.5 m) and he's caught
 ## red-handed: he gives up. Spot him on the way out and he still comes, eyes on
 ## the gold. Give him 8 seconds and he pockets it and goes back.
-## (The bounty runs on the host: in co-op the host's bait works.)
+## Co-op: the bounty runs on the host, so a sack set down on any machine goes
+## down on every machine (Coop.share_bait); only the host's copy lures, and
+## when it's gone the partners' copies go too.
 
 const ITEM := "res://data/items/bait.tres"
 const LURE_RANGE := 70.0  ## a target this close to the sack can see it glint
@@ -32,6 +34,7 @@ static func drop_from(player: Node3D) -> Bait:
 	ahead.y = 0.0
 	bait.global_position = player.global_position + ahead.normalized() * 1.5
 	bait.notify_dropped()
+	Coop.share_bait(bait.global_position)
 	return bait
 
 
@@ -39,7 +42,17 @@ func notify_dropped() -> void:
 	Notify.push(tr("Fool's gold"), tr("It glints nicely. Now get out of sight (%d m back) and wait for a thief.") % int(HIDE), Notify.INFO)
 
 
+## A copy of a sack set down on another machine.
+static func place(parent: Node, pos: Vector3) -> Bait:
+	var bait := Bait.new()
+	bait.name = "Bait"
+	parent.add_child(bait)
+	bait.global_position = pos
+	return bait
+
+
 func _ready() -> void:
+	add_to_group("bait")
 	var sack := NpcModel.mat(Color(0.55, 0.43, 0.27), 0.95)
 	var gold := NpcModel.mat(Color(0.95, 0.75, 0.25), 0.25, 0.8)
 	var p := NpcModel.Parts.new()
@@ -58,7 +71,14 @@ func _ready() -> void:
 	add_child(glint)
 
 
+func _exit_tree() -> void:
+	if Coop.is_online() and multiplayer.is_server():
+		Coop.bait_gone(global_position)
+
+
 func _physics_process(dt: float) -> void:
+	if Coop.is_client():  # the host's copy does the luring
+		return
 	_t += dt
 	_look -= dt
 	match state:

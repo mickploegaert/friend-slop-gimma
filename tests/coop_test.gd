@@ -169,6 +169,12 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 	check("split two ways: $150 each", Economy.cash == bribe_cash + 150 and Bounties.completed.get("bank_robber") == "bribed",
 		"%d %s" % [Economy.cash - bribe_cash, Bounties.completed.get("bank_robber")])
 	check("tally: most votes win, a tie is the rope", Coop.tally({1: 1, 2: 1, 3: 0}) == 1 and Coop.tally({1: 1, 2: 2}) == 0 and Coop.tally({}) == 0)
+	await _wait_until(func() -> bool: return not get_tree().get_nodes_in_group("bait").is_empty(), 15.0)
+	var their_bait: Array = get_tree().get_nodes_in_group("bait")
+	check("the partner's fool's gold lies here too (and lures here)", their_bait.size() == 1
+		and (their_bait[0] as Node3D).global_position.distance_to(Vector3(40, 0, 40)) < 0.1 and their_bait[0].is_physics_processing())
+	if not their_bait.is_empty():
+		their_bait[0].queue_free()
 	check("payout: the catcher gets the odd dollars, or the lot", Coop.bribe_payout(1, 301, [1, 2, 3], 2) == {1: 100, 2: 101, 3: 100}
 		and Coop.bribe_payout(2, 300, [1, 2], 2) == {2: 300} and Coop.bribe_payout(0, 300, [1, 2], 2).is_empty())
 	await get_tree().create_timer(1.0).timeout
@@ -298,6 +304,10 @@ func _client(main: Node, me: CharacterBody3D) -> void:
 	Coop.vote(1)
 	await _wait_until(func() -> bool: return not Coop.vote_open, 25.0)
 	check("our half of the bribe", Economy.cash == vote_cash + 150, str(Economy.cash - vote_cash))
+	var sack := Bait.place(main, Vector3(40, 0, 40))  # we set down fool's gold
+	Coop.share_bait(sack.global_position)
+	await _wait_until(func() -> bool: return not is_instance_valid(sack), 10.0)
+	check("the host's copy is done with: ours goes too", not is_instance_valid(sack))
 	await get_tree().create_timer(2.0).timeout
 
 
