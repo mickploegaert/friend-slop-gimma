@@ -616,6 +616,7 @@ func save_data() -> Dictionary:
 func load_data(d: Dictionary) -> void:
 	completed = d.get("completed", {})
 	honor = int(d.get("honor", 0))
+	changed.emit()  # boards, the HUD and the jail catch up with a loaded game
 
 
 ## A lead from a clue, a rumour or a sighting: the compass marks `p`, give or

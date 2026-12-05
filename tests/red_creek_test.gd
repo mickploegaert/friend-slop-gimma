@@ -402,6 +402,30 @@ func _ready() -> void:
 	var vhp: int = victim.health.health
 	check("dynamite blows up nearby folk", stick.explode() >= 1 and victim.health.health < vhp)
 
+	# The boarded-up silver mine: bullets don't open it, dynamite does, and a strongbox waits inside
+	var boards: Barricade = town.get_node("SilverMine/Barricade")
+	var box: Strongbox = town.get_node("SilverMine/Strongbox")
+	check("the mine is boarded up", not boards.is_blown and boards.get_node("Interactable").enabled)
+	Combat.hit(boards, 500, {"source": player})
+	check("bullets don't open it", not boards.is_blown)
+	var far := Dynamite.new()
+	town.add_child(far)
+	far.global_position = boards.to_global(Vector3(0, 0.3, 9.0))  # 9 m out: too far
+	far.explode()
+	check("dynamite too far away leaves it", not boards.is_blown)
+	var near := Dynamite.new()
+	town.add_child(near)
+	near.global_position = boards.to_global(Vector3(0.8, 0.2, 3.0))
+	near.explode()
+	await frames(2)
+	check("dynamite blows it open", boards.is_blown and Progression.stat("blown_silver_mine") == 1
+		and boards.get_node("Planks").visible == false)
+	var cash_before: int = Economy.cash
+	var sticks: int = PlayerInventory.count(load(Dynamite.ITEM))
+	check("the strongbox pays out", box.open() == 150 and Economy.cash == cash_before + 150
+		and PlayerInventory.count(load(Dynamite.ITEM)) == sticks + 2)
+	check("and only once", box.open() == 0 and Economy.cash == cash_before + 150)
+
 	# The train
 	var train: Train = town.train
 	train.x = -60.0

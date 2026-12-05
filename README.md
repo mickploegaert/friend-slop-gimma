@@ -9,6 +9,8 @@ Third-person low-poly Wild West bounty hunting, alone or with a posse of up to f
 ## BOUNTY: playing Red Creek
 Open `project.godot` in Godot 4.7.2 and press **F5**. The main scene is now `scenes/red_creek_main.tscn` (Red Creek, Wild West). Palm Bay is still there in `scenes/main.tscn`; the older tests use it.
 
+The game opens on a **title screen** (a slow ride over Red Creek): **Continue** (shows the act, cash, posters and when it was saved), **New game** (asks first if there's a save, and keeps the old one as `savegame.bak.json`), Settings and Quit. **It saves by itself:** after every bounty you bring in, at every new act, when you sleep at camp, every 5 minutes, and when you quit. Saves live in `user://savegame.json` (`%APPDATA%/Godot/app_userdata/BOUNTY/`). Starting with `-- notitle`, `-- --host` or `-- --join=<IP>` skips the title and carries on from the save.
+
 | Key | Action |
 |---|---|
 | WASD / Shift / Space | walk, sprint, jump. On a horse: trot, gallop, jump |
@@ -55,11 +57,13 @@ Open `project.godot` in Godot 4.7.2 and press **F5**. The main scene is now `sce
 
 **The sheriff's jail:** the last outlaw you brought in alive sits in the cell at the back of the sheriff's office, and has a word or two for you through the bars.
 
+**Barricades:** the old silver mine is boarded up. Bullets won't open it; a stick of dynamite (the gunsmith sells them) will, and there's a strongbox at the end of the tunnel. In co-op your partners see the blast too.
+
 **Steam demo:** export with the custom feature tag `demo` (or set `application/config/demo=true` to try it in the editor): five posters, the story up to the end of Act II and a "to be continued" card, co-op without PvP. See `docs/LAUNCH_PLAN.md`.
 
 **Performance:** repeated scenery (walls, roofs, posts, cacti, rails, pines) is drawn with GPU instancing (`SceneryInstancer`), townsfolk use vertex colours, so main street went from ~2,200 to ~1,450 draw calls. `perf_test` checks frame cost, event hitches and load time headless; run it in a window with `render_only` for draw calls per spot and per preset.
 
-Tests for BOUNTY: `third_person_test`, `demo_test`, `settings_test`, `perf_test`, `red_creek_test` (town, bounties, Liar's Dice, horses, duel, lasso, camp, train, story), and `coop_test`, which needs two processes at once: run it with `host`, then with `client` (see the top of `tests/coop_test.gd`). `coop_load_test` runs a full posse (one `host` and `client 1`, `client 2`, `client 3`) and checks the host's upload in a quiet town and during a bank robbery. `tests/screenshot.gd` saves pictures of the town from a real window (no `--headless`).
+Tests for BOUNTY: `third_person_test`, `demo_test`, `settings_test`, `title_test` (title screen, autosave, continue, starting over), `perf_test`, `red_creek_test` (town, bounties, Liar's Dice, horses, duel, lasso, camp, train, story), and `coop_test`, which needs two processes at once: run it with `host`, then with `client` (see the top of `tests/coop_test.gd`). `coop_load_test` runs a full posse (one `host` and `client 1`, `client 2`, `client 3`) and checks the host's upload in a quiet town and during a bank robbery. `tests/screenshot.gd` saves pictures of the town from a real window (no `--headless`).
 
 ## Starten (Palm Bay)
 Open `project.godot` in Godot 4.7.2. Palm Bay: `scenes/main.tscn`.

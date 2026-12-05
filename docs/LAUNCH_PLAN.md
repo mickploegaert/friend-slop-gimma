@@ -24,6 +24,15 @@ Done with kit pieces that weren't used yet:
   (`jail_prisoner()`, a posed figure with no AI, so nothing for co-op to sync) and talks
   through the bars. It's rebuilt from `Bounties.completed` after a load.
 
+- **Barricades** (GDD §9, "dynamite: buildings, barricades"): `Barricade` (planks, an X and
+  a painted KEEP OUT; bullets do nothing, a stick of dynamite within 6 m blows it into
+  flying planks; blown stays blown through a save, stat `blown_<id>`). The silver mine's
+  shaft is now a real 9 m tunnel (pit props, rails, a lantern) boarded at the mouth, with a
+  `Strongbox` at the end ($150, 2 dynamite, cartridges, a bandage, and a note pointing at
+  the canyon; once per player, stat `stash_<id>`).
+- **Dynamite in co-op:** partners now see and hear every blast (`Coop.share_blast` →
+  `Dynamite.boom`) and lose the same barricades; damage still goes through the host.
+
 Still unused: the stairs and balcony pieces (the buildings have no upper floors yet).
 
 If a different pack arrives (horses, characters, trees), the swap table still applies:
@@ -107,6 +116,23 @@ gamepad ones; clashes are reported, not blocked). Esc opens the pause menu: Resu
 Settings (General / Keys pages), Co-op (F8), Controls (key list read from the input map, so
 it follows rebinds), Quit. `settings_test` covers presets, buses, player, rebinding,
 save/load and both pages of the window.
+
+## 4b. Title screen & saving — done
+
+Until now nothing outside the tests ever called `SaveGame`: a player lost everything on
+quitting. Now:
+- `scenes/red_creek_main.gd` opens `TitleScreen` when the game is launched (Godot's
+  `current_scene`; tests and tools add Red Creek themselves and get no title, no autosave).
+- Title: Continue (with a summary of the save), New game (confirms; the old save becomes
+  `savegame.bak.json`), Settings, Quit. Esc can't skip it. A camera circles the town.
+- `Autosaver` (added once a game is picked): every bounty claimed, every new act, every
+  5 minutes, on window close; sleeping at camp and "Quit to desktop" save too. The pause
+  menu says how long ago it saved.
+- The save now includes the story log; loading a save refills the sheriff's cell
+  (`Bounties.load_data` emits `changed`).
+- What a save doesn't keep (by design, as before): the poster you're on (it goes back on
+  the board), shop stock, NPC state, running events.
+- `title_test` covers all of it with its own save files (`SaveGame.file`).
 
 ## 5. Co-op traffic with a full posse — measured
 

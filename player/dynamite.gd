@@ -75,18 +75,28 @@ func explode() -> int:
 		var amount := roundi(damage * (1.0 - d / radius * 0.8))
 		if Combat.hit(n, amount, {"source": thrower, "position": center, "cause": "dynamite"}) > 0:
 			hurt += 1
+	NpcDirector.report("gunshot", center, thrower, 60.0)
+	boom(get_parent(), center, radius)
+	Coop.share_blast(center, radius)  # partners see it, and their barricades go too
+	queue_free()
+	return hurt
+
+
+## The blast everyone sees and hears: flash, bang, screen shake, and any
+## barricade in reach blown apart. Damage is not in here (the thrower's
+## machine deals it, through the host in co-op).
+static func boom(parent: Node, center: Vector3, radius: float) -> void:
+	var tree := parent.get_tree()
+	Barricade.blast_all(tree, center, radius)
 	var p := Players.local()
 	if p and p.global_position.distance_to(center) < radius * 4.0 and p.has_method("shake"):
 		p.shake(clampf(1.2 - p.global_position.distance_to(center) / (radius * 4.0), 0.2, 1.0))
-	NpcDirector.report("gunshot", center, thrower, 60.0)
 	Sfx.play("shot_shotgun", 0.0, 6.0)
 	var flash := OmniLight3D.new()
 	flash.light_color = Color(1, 0.7, 0.3)
 	flash.light_energy = 12.0
 	flash.omni_range = radius * 2.0
-	get_parent().add_child(flash)
+	parent.add_child(flash)
 	flash.global_position = center + Vector3(0, 0.5, 0)
 	flash.create_tween().tween_property(flash, "light_energy", 0.0, 0.5).finished.connect(flash.queue_free)
-	WeaponFx.float_text(get_tree(), center + Vector3(0, 1.5, 0), tr("BOOM!"), Color(1, 0.6, 0.2))
-	queue_free()
-	return hurt
+	WeaponFx.float_text(tree, center + Vector3(0, 1.5, 0), TranslationServer.translate("BOOM!"), Color(1, 0.6, 0.2))

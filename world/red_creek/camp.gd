@@ -83,6 +83,7 @@ func sleep() -> bool:
 		p.health.revive()
 		p.drunk = 0.0
 	Notify.push(tr("You sleep by the fire"), tr("Morning. Every bone aches, nothing is broken."), Notify.INFO)
+	SaveGame.autosave_now(true)
 	return true
 
 

@@ -319,6 +319,20 @@ func _pvp(on: bool) -> void:
 		Notify.push(tr("PvP"), tr("The host turned PvP on. Watch your back.") if on else tr("The host turned PvP off."), Notify.INFO)
 
 
+## Dynamite: the thrower's machine deals the damage (through the host); the
+## others see and hear the blast, and lose the same barricades.
+func share_blast(center: Vector3, radius: float) -> void:
+	if is_online():
+		_blast.rpc(center, radius)
+
+
+@rpc("any_peer", "reliable")
+func _blast(center: Vector3, radius: float) -> void:
+	var world := _world()
+	if world:
+		Dynamite.boom(world, center, clampf(radius, 0.0, 12.0))
+
+
 ## Kitty's rumours (the saloon informant): what one rider buys, the posse hears.
 func share_tip(text: String) -> void:
 	if is_online():

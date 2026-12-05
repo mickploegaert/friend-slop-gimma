@@ -300,9 +300,8 @@ func _dressing() -> void:
 	Bounties.claimed.connect(func(b: BountyData, alive: bool, _paid: int) -> void:
 		if alive:
 			jail_prisoner(b.target_name))
-	for id in Bounties.completed:  # after a load: the last one brought in alive
-		if Bounties.completed[id] == "alive" and Bounties.find(id):
-			jail_prisoner(Bounties.find(id).target_name)
+	Bounties.changed.connect(_jail_from_record)  # a loaded game
+	_jail_from_record()
 	var bar := get_node("Saloon/Interior") as Node3D
 	for g in [Vector3(-5.8, 1.15, -3.3), Vector3(-4.6, 1.15, -3.25), Vector3(-3.6, 1.15, -3.3), Vector3(-3.0, 1.15, -3.35)]:
 		place("clutter/glass", bar, g, 0.0, Vector3.ONE, false)
@@ -325,6 +324,20 @@ func _dressing() -> void:
 const PRISONER_LINES := ["You got lucky, hunter. Next time I see you, I won't be behind bars.",
 	"The judge'll let me go. Judges always do.", "Bring me some water, will ya? Hollis forgets.",
 	"Ask the Broker who paid for my horse. Go on, ask him."]
+
+
+## Whoever the record says came in alive last (a loaded game); nobody if none did.
+func _jail_from_record() -> void:
+	var who := ""
+	for id in Bounties.completed:
+		if Bounties.completed[id] == "alive" and Bounties.find(id):
+			who = Bounties.find(id).target_name
+	var cell := get_node_or_null("Sheriff/Jail/Prisoner")
+	if who == "" and cell:
+		cell.get_parent().remove_child(cell)
+		cell.queue_free()
+	elif who != "" and (cell == null or cell.get_meta("who") != who):
+		jail_prisoner(who)
 
 
 ## The last outlaw you brought in alive sits in the sheriff's cell until the
@@ -502,10 +515,44 @@ func _hideout(node_name: String, pos: Vector3, rot := 0.0) -> Node3D:
 
 ## Abandoned silver mine north-west of town: a rock hill with a shaft, rails
 ## running out of it, ore carts and the foreman's shack. Bank robbers hide here.
+## The shaft is boarded up; dynamite opens it, and somebody's strongbox waits
+## at the end of the tunnel.
 func _silver_mine() -> void:
 	var mine := _hideout("SilverMine", Vector3(-135, 0, -105), 0.4)
 	var rock := Color(0.58, 0.4, 0.3)
-	_slab("Hill", Vector3(26, 12, 16), Vector3(0, 5.5, -14), rock, mine)
+	# the hill, with a tunnel 3.2 m wide, 3.4 m high and 9 m deep cut into it
+	_slab("HillWest", Vector3(11.4, 12, 16), Vector3(-7.3, 5.5, -14), rock, mine)
+	_slab("HillEast", Vector3(11.4, 12, 16), Vector3(7.3, 5.5, -14), rock, mine)
+	_slab("HillTop", Vector3(3.2, 8.1, 16), Vector3(0, 7.45, -14), rock.darkened(0.05), mine)
+	_slab("HillBack", Vector3(3.2, 3.9, 7), Vector3(0, 1.45, -18.5), rock.darkened(0.12), mine)
+	var timber := Color(0.35, 0.22, 0.12)
+	for z in [-8.5, -12.0]:  # pit props
+		for x in [-1.45, 1.45]:
+			place("balconies/post", mine, Vector3(x, 0.72 * 2.3, z), 0.0, Vector3(1.0, 2.3, 1.0))
+		_slab("Prop", Vector3(3.2, 0.28, 0.32), Vector3(0, 3.26, z), timber, mine)
+	for z in [-7.95, -11.4]:
+		place("miscellaneous/rail", mine, Vector3(0, 0.08, z), 0.0, Vector3.ONE, false)
+	place("clutter/lantern", mine, Vector3(1.15, 0.0, -13.6), 0.3, Vector3.ONE, false)
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(1.0, 0.7, 0.35)
+	glow.light_energy = 1.6
+	glow.omni_range = 7.0
+	glow.position = Vector3(1.15, 0.6, -13.6)
+	mine.add_child(glow)
+	var box := Strongbox.new()
+	box.name = "Strongbox"
+	box.id = "silver_mine"
+	box.cash = 150
+	box.items = {"res://data/items/dynamite.tres": 2, "res://data/items/rifle_cartridges.tres": 1, "res://data/items/bandage.tres": 1}
+	box.note = "A torn page: \"Silver's played out. Moved the rest to the canyon. Tell Crow. - R.\""
+	mine.add_child(box)
+	box.position = Vector3(-0.4, 0.0, -13.9)
+	var boards := Barricade.new()
+	boards.name = "Barricade"
+	boards.id = "silver_mine"
+	boards.size = Vector3(3.3, 3.4, 0.3)
+	mine.add_child(boards)
+	boards.position = Vector3(0, 0, -6.2)
 	_slab("HillLeft", Vector3(12, 8, 12), Vector3(-15, 3.5, -10), rock.darkened(0.1), mine).rotation.y = 0.4
 	_slab("HillRight", Vector3(14, 9, 12), Vector3(14, 4, -11), rock.lightened(0.05), mine).rotation.y = -0.3
 	var shaft := MeshInstance3D.new()  # the dark mouth of the mine
@@ -513,7 +560,7 @@ func _silver_mine() -> void:
 	sm.size = Vector3(3.2, 3.4, 0.2)
 	sm.material = ground_material(Color(0.05, 0.04, 0.04))
 	shaft.mesh = sm
-	shaft.position = Vector3(0, 1.7, -5.9)
+	shaft.position = Vector3(0, 1.7, -14.85)  # the tunnel's dark far end
 	mine.add_child(shaft)
 	for x in [-1.8, 1.8]:  # timber frame
 		place("balconies/post", mine, Vector3(x, 0.72 * 2.5, -5.7), 0.0, Vector3(1.3, 2.5, 1.3))

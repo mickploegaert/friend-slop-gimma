@@ -36,6 +36,7 @@ func _ready() -> void:
 	col.add_child(MenuWindow.button(tr("Co-op (F8)"), func() -> void: Coop.open_menu()))
 	col.add_child(MenuWindow.button(tr("Controls"), func() -> void: _controls.visible = not _controls.visible))
 	col.add_child(MenuWindow.button(tr("Quit to desktop"), func() -> void:
+		SaveGame.autosave_now()
 		if Coop.is_online():
 			Coop.leave()
 		get_tree().quit()))
@@ -51,6 +52,8 @@ func _refresh() -> void:
 	if not is_visible_in_tree():
 		return
 	_hint.text = tr("The world doesn't wait: your posse is still out there.") if Coop.is_online() else tr("Click anywhere or press Esc to ride on.")
+	if SaveGame.last_saved_msec >= 0:
+		_hint.text += "\n" + tr("Saved %d min ago (it saves by itself).") % ((Time.get_ticks_msec() - SaveGame.last_saved_msec) / 60000)
 	if Demo.on():
 		_hint.text += "\n" + tr("BOUNTY demo")
 
