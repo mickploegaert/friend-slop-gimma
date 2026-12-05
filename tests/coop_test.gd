@@ -176,8 +176,19 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 		and (their_bait[0] as Node3D).global_position.distance_to(Vector3(40, 0, 40)) < 0.1 and their_bait[0].is_physics_processing())
 	if not their_bait.is_empty():
 		their_bait[0].queue_free()
+	check("partner duel: a foul loses, the quicker draw wins", Coop.pvp_winner(-1.0, 0.4) == 1 and Coop.pvp_winner(0.3, 0.4) == 0
+		and Coop.pvp_winner(99.0, 0.5) == 1 and Coop.pvp_winner(99.0, 99.0) == -1)
 	check("payout: the catcher gets the odd dollars, or the lot", Coop.bribe_payout(1, 301, [1, 2, 3], 2) == {1: 100, 2: 101, 3: 100}
 		and Coop.bribe_payout(2, 300, [1, 2], 2) == {2: 300} and Coop.bribe_payout(0, 300, [1, 2], 2).is_empty())
+	# GDD §7: call the partner out. They face us and draw faster.
+	var hp_duel: int = me.health.health
+	Coop.call_out(multiplayer.get_peers()[0])
+	await _wait_until(func() -> bool: return Coop.pvp != null and Coop.pvp.phase == Duel.Phase.DRAW, 20.0)
+	check("the partner faces us: steady... DRAW!", Coop.pvp != null and Coop.pvp.phase == Duel.Phase.DRAW)
+	await get_tree().create_timer(0.6).timeout  # slow on the draw
+	Coop.pvp.player_shoots()
+	await _wait_until(func() -> bool: return not Coop.pvp.remote, 10.0)
+	check("they were faster: we take the bullet", not Coop.pvp.last_won and me.health.health < hp_duel, "%d -> %d" % [hp_duel, me.health.health])
 	await get_tree().create_timer(1.0).timeout
 
 
@@ -309,6 +320,13 @@ func _client(main: Node, me: CharacterBody3D) -> void:
 	Coop.share_bait(sack.global_position)
 	await _wait_until(func() -> bool: return not is_instance_valid(sack), 10.0)
 	check("the host's copy is done with: ours goes too", not is_instance_valid(sack))
+	await _wait_until(func() -> bool: return Coop.pvp_asked != 0, 20.0)
+	check("the host calls us out", Coop.pvp_asked == 1)
+	Coop.answer_pvp(Coop.pvp_asked, true)
+	await _wait_until(func() -> bool: return Coop.pvp != null and Coop.pvp.phase == Duel.Phase.DRAW, 10.0)
+	Coop.pvp.player_shoots()  # quick
+	await _wait_until(func() -> bool: return not Coop.pvp.remote, 10.0)
+	check("we outdraw the host", Coop.pvp.last_won)
 	await get_tree().create_timer(2.0).timeout
 
 

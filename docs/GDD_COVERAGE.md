@@ -34,9 +34,9 @@ not features, and aren't listed.
 ## §5 Bounty types and target behaviour
 | GDD | Status | Where / evidence |
 |---|---|---|
-| Thief: chase, interrogate, lure, duel | Partial | Chase (scared or bolting targets), lure (fool's gold, `Bait`), duel (aggressive targets). "Interrogate" is covered only by questioning witnesses: you can't question the thief himself. |
+| Thief: chase, interrogate, lure, duel | In | Chase (scared or bolting targets), interrogate (press a caught thief: he gives up the buried loot, `Bounties.interrogate`; test "he talks"), lure (fool's gold, `Bait`), duel (aggressive targets) |
 | Gang Leader: frontal, stealth, free hostages | In | Ike Garner at the silver mine; hostage cut-loose tests |
-| Train Robber: intercept the train, follow, **duel on the train** | Partial | Intercepting and the fight in the coach work (Last Train). There's no duel on the train. |
+| Train Robber: intercept the train, follow, duel on the train | In | Last Train: board the coach and Ezra Vance calls you out there (`_ride_the_train`; tests "he calls you out: a duel on the train", "outdraw him: winged, alive") |
 | Runaway: find, persuade, bring in alive | In | Lily Harlan; tests "the right words: she comes quietly" |
 | Wanted Alive: lasso, stun, ambush | In | Lasso, ax handle (`WeaponData.stuns`; test "lays him out alive"), ambush |
 | High Value: phases, unique boss | In | Silas Crow phases (`_boss_check`) |
@@ -46,7 +46,7 @@ not features, and aren't listed.
 | GDD | Status | Where / evidence |
 |---|---|---|
 | Red Creek: sheriff, saloon, shop, gunsmith, stable, bank | In | `BUILDINGS` in `red_creek_town.gd` |
-| Dustfall Desert: ambushes, caravans, hideouts | Partial | The open desert with ambushes, the Golden Caravan and hideouts is all there, but the map never names it "Dustfall Desert". |
+| Dustfall Desert: ambushes, caravans, hideouts | In | The open country with the ambushes, the caravan and hideouts, named on the map (`MapUi.LANDMARKS`) |
 | Blackstone Canyon: cliffs, caves, sniper positions | In | Ledge riflemen, lookout deck, cache tunnel (§4f in LAUNCH_PLAN) |
 | Old Mine: gold, outlaws, hidden clues | In | Silver mine, dynamite tunnel, gang leader |
 | Pine Ridge: forest, tracking, camps, rare targets | In | Pine Ridge, trapper's cabin, Lily |
@@ -60,7 +60,7 @@ not features, and aren't listed.
 | Drinking: temporary effect, bad decisions | In | Whiskey and drunkenness (`drunk`) |
 | Arm wrestling, shooting contest | In | `ArmWrestle`, Sharp-Eye Sally; `red_creek_test` |
 | NPC rumours | In | Kitty's rumours |
-| Duels: **players** or NPCs challenge each other | Partial | NPC street duels and player-vs-NPC duels work. Two players can't call each other out. |
+| Duels: players or NPCs challenge each other | In | NPC street duels, player vs NPC, and partner vs partner in co-op (E on a partner: `Coop.call_out`; tested in `coop_test`) |
 | Live bets (a duel, a horse race) | In | Street-duel odds, horse race; test "bet paid at the odds" |
 | Gambling stays optional | In | No bounty needs a game |
 
@@ -68,11 +68,11 @@ not features, and aren't listed.
 | GDD | Status | Where / evidence |
 |---|---|---|
 | Fame titles at 0 / 50 / 200 / 500 / 1000+ | In | `Fame.TIERS`; test "Fame tiers" |
-| Nobody: basic revolver, simple bounties | Partial | Every gun and every poster except the legendary one is open from the start. |
-| Bounty Hunter: **new weapons, better posters** | Open | At 50 you only get cheaper rumours. Gus's rifle and shotgun and the bigger posters aren't held back until then. |
+| Nobody: basic revolver, simple bounties | In | Gus sells the revolver; rifle and shotgun are `min_fame 50`; only the simple posters are up |
+| Bounty Hunter: new weapons, better posters | In | Rifle, shotgun, and the Gang Leader, Professor and Train Robber posters at 50 (test "fame 50: a Bounty Hunter") |
 | Gunslinger: faster reloads, better horses | In | Reload ×0.8, Thunder for hire; tests |
-| Outlaw/Hero: faction perks, **high-risk missions** | Partial | The perks are there (10% off, or fences pay 25% more). No missions open at 500. |
-| Legend: **unique cosmetics**, legendary posters | Partial | Legendary poster (ghost rider) is in. There's no Legend-only clothing. |
+| Outlaw/Hero: faction perks, high-risk missions | In | 10% off, or fences pay 25% more; High Noon and Last Train go up at 500 |
+| Legend: unique cosmetics, legendary posters | In | The ghost rider's poster, and Abe's Ivory Stetson (worn: an ivory hat on your avatar) |
 | Spend money on guns, ammo, horses, saddles, lasso and tracking gear, clothes, camp upgrades, gambling, information | In | Gus, Abe, the stables, the camp upgrades, the saloon, the Broker |
 
 ## §9 Weapons and tools
@@ -99,7 +99,7 @@ not features, and aren't listed.
 | Track, overwatch, saloon info, gamble the money away | In | Shared leads and compass; each rider has their own wallet |
 | A target escapes and everyone mounts up | In | Fleeing and bolting targets |
 | A shot lamp starts a fight | In | `SaloonLamp` → `brawl` |
-| **A duel turns into a full saloon brawl** | Open | Brawls start from a lamp or at random, not from a duel. |
+| A duel turns into a full saloon brawl | In | Foul the Main Street duel and the saloon empties into the street (`saloon_brawl.spill`; test "a fouled duel turns into a brawl") |
 | A bribe: the group decides who keeps it | In | `Coop.bribe_vote`; `coop_test` |
 
 ## §12 Events
@@ -125,7 +125,7 @@ day/night cycle (sunsets, nights) are in. These are judged by eye: screenshots c
 | GDD | Status | Where / evidence |
 |---|---|---|
 | Saloon: piano, glass, cards, chatter | In | Saloon music zone (electric-piano lounge loop and crowd); glass when a lamp breaks |
-| Outside: wind, birds, horse sounds, distant gunshots | Partial | Red Creek plays frontier ambience: wind, birds, a far gunshot now and then (`AudioDirector`; test "outside: frontier guitar and wind"). **Horses make no sound yet** (no snort, whinny or hooves). |
+| Outside: wind, birds, horse sounds, distant gunshots | In | Frontier ambience: wind, birds, a far gunshot now and then (`AudioDirector`). Horses clop with their strides, snort standing about, and whinny when they rear, bolt or answer your whistle. |
 | Punchy weapon sounds | In | `Sfx` shots |
 | Bounty-complete sting; a cue per wanted target | In | `bounty_sting`, `cue_<temper>` |
 | Story moments: western guitar, percussion | In | Guitar stings; the frontier loop (`music/frontier.res`, from `tools/build_audio.gd`) |
@@ -133,7 +133,7 @@ day/night cycle (sunsets, nights) are in. These are judged by eye: screenshots c
 ## §16 Example missions
 | GDD | Status | Where / evidence |
 |---|---|---|
-| **The Card Shark** ($350): in the saloon; catch him cheating, beat him at cards, or follow him to his gang | Partial | He's a $150 aggressive target at the outlaw camp who calls you out to a duel. The saloon version (catch him cheating, beat him at cards, follow him) isn't built. |
+| The Card Shark ($350): in the saloon; catch him cheating, beat him at cards, or follow him to his gang | In | "Gentleman" Lou Marchetti deals at Mara's poker table (`CardShark`, `saloon_shark.tres`): call him when he palms a card, beat him in a $25 hand, or follow him out to his gang. Tests "The Card Shark" ff. |
 | Dead or Alive ($700 / $450): a violent outlaw in a canyon | In | The train robber in Blackstone Canyon: $650 alive, $325 dead (`dead_percent`) |
 | Last Train ($1,200) | In | Ezra Vance |
 | The Wrong Man ($500 + clue) | In | Caleb Shaw |
@@ -151,13 +151,7 @@ Every beat of the example evening works: a big payout, red at the roulette wheel
 the train, rival hunters, a shoot-out, the target escaping, a rider coming off and the horse
 running.
 
-## Still open (next)
-1. Fame unlocks: rifle and shotgun at Gus's and the bigger posters from Bounty Hunter (50), a
-   few high-risk posters from 500, and a Legend-only outfit. Several tests take these posters
-   with no fame, so they need a fame setup first.
-2. The Card Shark as in §16: he deals at the saloon. Catch him cheating, beat him at cards, or
-   follow him out to his gang.
-3. Player-vs-player duels (§7), and a duel in the saloon that turns into a brawl (§11).
-4. A duel on the train roof for the Train Robber (§5).
-5. "Dustfall Desert" named on the map (§6), and interrogating a caught thief for the hideout (§5).
-6. Horse sounds (§15): snorts, whinnies and hooves.
+## Still open
+Nothing from the GDD's feature lists. What remains is outside the game: real `.exe` builds (Godot's
+export templates) and the Steam store page (Steamworks), which both need the user, plus §17's "lobby" as
+its own screen before play: today you host or join from the F8 window at any time.

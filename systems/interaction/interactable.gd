@@ -33,8 +33,12 @@ func _interact(_interactor: Interactor) -> void:
 
 ## Finds the Interactable that belongs to a collider hit by the raycast.
 static func find_on(collider: Object) -> Interactable:
+	var first: Interactable = null
 	if collider is Node:
 		for child in (collider as Node).get_children():
 			if child is Interactable:
-				return child
-	return null
+				if (child as Interactable).enabled:
+					return child  # an enabled one wins (a partner: help up, or call out)
+				if first == null:
+					first = child
+	return first

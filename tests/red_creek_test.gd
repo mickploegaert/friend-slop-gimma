@@ -1121,11 +1121,14 @@ func _ready() -> void:
 		await frames(2)
 		check("call him a cheat with no proof: he walks out, to his gang", not cs3.accuse() and cs3.leaving and lou3.state == "travel"
 			and Bounties.lead.distance_to(cs3.camp_home) < 31.0, "%s %s %s lead %s camp %s" % [cs3.caught_in_the_act(), cs3.leaving, lou3.state, Bounties.lead, cs3.camp_home])
+		player.global_position = Vector3(0, 0.3, 10)  # step back out into the street to watch him go
+		player.reset_physics_interpolation()
 		var walk_t := Time.get_ticks_msec()
 		while lou3.global_position.distance_to(poker_table.global_position) <= 4.0 and Time.get_ticks_msec() - walk_t < 8000:
 			await frames(5)
 		check("follow him: he's on his way out", lou3.global_position.distance_to(poker_table.global_position) > 4.0,
-			"%.1f m" % lou3.global_position.distance_to(poker_table.global_position))
+			"%.1f m, %s, wp %d/%d %s, at %s, v %s, pose %s" % [lou3.global_position.distance_to(poker_table.global_position), lou3.state, lou3.route_index, lou3.route.size(),
+			str(lou3.route), str(lou3.global_position), str(lou3.velocity), str(lou3.get("pose"))])
 		Bounties.abandon()
 	Bounties.completed.erase("saloon_shark")
 

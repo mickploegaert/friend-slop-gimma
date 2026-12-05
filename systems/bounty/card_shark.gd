@@ -152,6 +152,13 @@ func ride_off(message: String) -> void:
 		route = PackedVector3Array([trail[0], trail[1], home])
 	else:
 		route = PackedVector3Array([home])
+	# out of the saloon by the town's walkways first (a straight line hits the wall)
+	var path := NavigationServer3D.map_get_path(shark.get_world_3d().navigation_map, shark.global_position, route[0], true)
+	var lanes := PackedVector3Array()
+	for i in range(1, path.size()):
+		if lanes.is_empty() or path[i].distance_to(lanes[lanes.size() - 1]) > 1.0:
+			lanes.append(path[i])
+	route = lanes + route
 	shark.home = home
 	shark.route = route
 	shark.route_index = 0

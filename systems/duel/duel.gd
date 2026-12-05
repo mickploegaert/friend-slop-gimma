@@ -8,6 +8,7 @@ extends Node
 
 signal finished(won: bool, reason: String)
 signal called_draw
+signal shot_fired(reaction: float)  ## a duel with a partner: seconds after the call (-1 a foul, 99 never drew)
 
 enum Phase { IDLE, STEADY, DRAW, DONE }
 
@@ -16,6 +17,9 @@ var opponent: Node3D
 var wager := 0
 var reaction := 0.45  ## the opponent's draw time in seconds after the call
 var fouled := false  ## the last duel ended with you drawing before the call
+var remote := false  ## against a partner (GDD §7): the host says who was faster
+var last_won := false
+var _drawn_at := 0.0
 var _timer := 0.0
 var _label: Label
 var _layer: CanvasLayer
@@ -39,8 +43,54 @@ func start(npc: Node3D, stake: int, opponent_reaction := -1.0) -> bool:
 	return true
 
 
+## A duel with a partner: the same "Steady..." wait on both screens, then the
+## call; how fast you fire goes to the host (Coop), which sends back the result.
+func start_remote(wait: float) -> bool:
+	if phase in [Phase.STEADY, Phase.DRAW]:
+		return false
+	opponent = null
+	wager = 0
+	fouled = false
+	remote = true
+	phase = Phase.STEADY
+	_timer = wait
+	_show(tr("Steady..."))
+	return true
+
+
+## The host's verdict on a partner duel.
+func remote_result(won: bool, text: String, hurt: bool) -> void:
+	remote = false
+	last_won = won
+	phase = Phase.DONE
+	var player := Players.local()
+	if won:
+		Progression.add_reputation(5, tr("Won a duel"))
+	elif hurt and player and player.get("health"):
+		var hp: int = player.health.health
+		if hp > 1:
+			Combat.hit(player, mini(35, hp - 1), {"cause": "duel"})  # winged, never killed by a partner
+	if player and player.has_method("shake"):
+		player.shake(0.4)
+	_show(text)
+	get_tree().create_timer(2.0).timeout.connect(_hide)
+	finished.emit(won, text)
+
+
 ## The player fired (Duel listens to primary_action itself; tests call it).
 func player_shoots() -> void:
+	if remote:
+		if phase == Phase.STEADY:
+			fouled = true
+			phase = Phase.DONE
+			_show(tr("Foul! You drew before the call."))
+			Sfx.play("shot_revolver", 0.05)
+			shot_fired.emit(-1.0)
+		elif phase == Phase.DRAW:
+			phase = Phase.DONE
+			Sfx.play("shot_revolver", 0.05)
+			shot_fired.emit(Time.get_ticks_msec() / 1000.0 - _drawn_at)
+		return
 	match phase:
 		Phase.STEADY:
 			fouled = true
@@ -59,14 +109,19 @@ func _process(delta: float) -> void:
 		_timer -= delta
 		if _timer <= 0.0:
 			phase = Phase.DRAW
-			_timer = reaction
+			_timer = reaction if not remote else 3.0
+			_drawn_at = Time.get_ticks_msec() / 1000.0
 			_show(tr("DRAW!"))
 			Sfx.play("tick", 0.0)
 			called_draw.emit()
 	elif phase == Phase.DRAW:
 		_timer -= delta
 		if _timer <= 0.0:
-			_end(false, tr("Too slow, partner."))
+			if remote:
+				phase = Phase.DONE
+				shot_fired.emit(99.0)
+			else:
+				_end(false, tr("Too slow, partner."))
 
 
 func _end(won: bool, reason: String) -> void:

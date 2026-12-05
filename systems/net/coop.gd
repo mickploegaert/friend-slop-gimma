@@ -167,6 +167,13 @@ func _on_peer_disconnected(id: int) -> void:
 	_targets.erase(id)
 	left.emit(id)
 	Notify.push(tr("Co-op"), tr("A partner left."))
+	if multiplayer.is_server() and id in _pvp_pair:  # a duel with them is off
+		for peer: int in _pvp_pair:
+			if peer == 1:
+				_pvp_result(false, tr("Your partner's gone. No duel."), false)
+			elif peer != id:
+				_pvp_result.rpc_id(peer, false, tr("Your partner's gone. No duel."), false)
+		_pvp_pair = []
 
 
 ## The node the players live in (the main scene).
@@ -204,6 +211,11 @@ func _spawn_remote(id: int) -> Node3D:
 	it.enabled = false
 	it.action = func(_i: Interactor) -> void: revive(id)
 	p.add_child(it)
+	var out := CallbackInteractable.new()  # GDD §7: or call them out
+	out.name = "CallOut"
+	out.prompt = tr("Call your partner out (quick-draw duel)")
+	out.action = func(_i: Interactor) -> void: call_out(id)
+	p.add_child(out)
 	return p
 
 
@@ -243,6 +255,9 @@ func _process(delta: float) -> void:
 		var it := p.get_node_or_null("Revive") as Interactable
 		if it:
 			it.enabled = t.down
+		var out := p.get_node_or_null("CallOut") as Interactable
+		if out:
+			out.enabled = not t.down
 	if multiplayer.is_server():
 		_npc_timer -= delta
 		if _npc_timer <= 0.0 and peer_count() > 0:
@@ -335,6 +350,129 @@ func _blast(center: Vector3, radius: float) -> void:
 	var world := _world()
 	if world:
 		Dynamite.boom(world, center, clampf(radius, 0.0, 12.0))
+
+
+# ------------------------------------------------------------------ partner duels
+## GDD §7 "players or NPCs can challenge each other": walk up to a partner and
+## call them out (E). If they face you, both screens say "Steady..." for the
+## same wait, then "DRAW!"; each machine times its own shot and the host
+## compares (a foul loses, not firing loses). The loser takes a bullet (35, not
+## to the death), the winner gets the fame.
+var pvp: Duel
+var pvp_asked := 0  ## the partner who's calling us out (waiting on our answer)
+var _pvp_pair: Array = []  ## host: [challenger, challenged]
+var _pvp_shots := {}  ## host: peer -> seconds after the call (-1 foul, 99 none)
+
+
+func _pvp_duel() -> Duel:
+	if pvp == null:
+		pvp = Duel.new()
+		pvp.name = "PartnerDuel"
+		add_child(pvp)
+		pvp.shot_fired.connect(_pvp_local_shot)
+	return pvp
+
+
+## Call partner `peer` out.
+func call_out(peer: int) -> void:
+	if is_online() and peer != multiplayer.get_unique_id():
+		_pvp_ask.rpc_id(peer)
+		Notify.push(tr("Duel"), tr("You call your partner out. Waiting for an answer..."), Notify.INFO)
+
+
+@rpc("any_peer", "reliable")
+func _pvp_ask() -> void:
+	var from := multiplayer.get_remote_sender_id()
+	var dialogs := get_tree().get_nodes_in_group("choice_dialog")
+	if dialogs.is_empty() or _pvp_duel().phase in [Duel.Phase.STEADY, Duel.Phase.DRAW]:
+		_pvp_reply.rpc_id(from, false)
+		return
+	pvp_asked = from
+	dialogs[0].ask(tr("Called out"), tr("Your partner calls you out: a quick-draw, right here. First to fire after the call wins; the loser takes a bullet."),
+		[tr("Face them"), tr("Not now")], func(choice: int) -> void: answer_pvp(from, choice == 0))
+
+
+func answer_pvp(from: int, yes: bool) -> void:
+	pvp_asked = 0
+	_pvp_reply.rpc_id(from, yes)
+
+
+@rpc("any_peer", "reliable")
+func _pvp_reply(yes: bool) -> void:
+	var other := multiplayer.get_remote_sender_id()
+	if not yes:
+		Notify.push(tr("Duel"), tr("Your partner won't face you. Not today."), Notify.INFO)
+		return
+	if is_client():
+		_pvp_begin.rpc_id(1, multiplayer.get_unique_id(), other)
+	else:
+		_pvp_begin(1, other)
+
+
+@rpc("any_peer", "reliable")
+func _pvp_begin(a: int, b: int) -> void:
+	if not multiplayer.is_server() or not _pvp_pair.is_empty():
+		return
+	_pvp_pair = [a, b]
+	_pvp_shots = {}
+	var wait := randf_range(1.5, 3.5)
+	for peer: int in _pvp_pair:
+		if peer == 1:
+			_pvp_go(wait)
+		else:
+			_pvp_go.rpc_id(peer, wait)
+
+
+@rpc("authority", "reliable")
+func _pvp_go(wait: float) -> void:
+	_pvp_duel().start_remote(wait)
+
+
+func _pvp_local_shot(reaction: float) -> void:
+	if is_client():
+		_pvp_shot.rpc_id(1, reaction)
+	else:
+		_pvp_record(1, reaction)
+
+
+@rpc("any_peer", "reliable")
+func _pvp_shot(reaction: float) -> void:
+	if multiplayer.is_server():
+		_pvp_record(multiplayer.get_remote_sender_id(), reaction)
+
+
+func _pvp_record(peer: int, reaction: float) -> void:
+	if not peer in _pvp_pair:
+		return
+	_pvp_shots[peer] = reaction
+	if _pvp_shots.size() < 2:
+		return
+	var pair := _pvp_pair
+	_pvp_pair = []
+	var winner := pvp_winner(float(_pvp_shots[pair[0]]), float(_pvp_shots[pair[1]]))
+	for i in 2:
+		var won := winner == i
+		var text := tr("You were faster.") if won else (tr("Nobody drew. Call it a draw.") if winner < 0 else tr("Your partner was faster."))
+		if pair[i] == 1:
+			_pvp_result(won, text, winner >= 0)
+		else:
+			_pvp_result.rpc_id(pair[i], won, text, winner >= 0)
+
+
+## 0: the first one wins, 1: the second, -1: nobody drew in time.
+static func pvp_winner(a: float, b: float) -> int:
+	var a_ok := a >= 0.0 and a < 90.0
+	var b_ok := b >= 0.0 and b < 90.0
+	if a_ok and (not b_ok or a <= b):
+		return 0
+	if b_ok:
+		return 1
+	return -1
+
+
+@rpc("authority", "reliable")
+func _pvp_result(won: bool, text: String, hurt: bool) -> void:
+	_pvp_duel().remote_result(won, text, hurt)
 
 
 # ------------------------------------------------------------------ bribe vote
