@@ -188,7 +188,9 @@ func _building(node_name: String, x: float, side: int, w: int, d: int, storeys: 
 		for i in w:
 			var cx := -hw + MODULE * (i + 0.5)
 			var front := door_path if f == 0 and i == door_i else ("walls/window_a" if f == 0 else "walls/window_c")
-			wall(front, root, Vector3(cx, y, hd), PI / 2)
+			var piece := wall(front, root, Vector3(cx, y, hd), PI / 2)
+			if front == door_path:
+				_open_doorway(piece)
 			wall("walls/small_window_a" if f > 0 and i % 2 == 0 else "walls/wall_a", root, Vector3(cx, y, -hd), PI / 2)
 		for j in d:
 			var cz := -hd + MODULE * (j + 0.5)
@@ -231,6 +233,38 @@ func _building(node_name: String, x: float, side: int, w: int, d: int, storeys: 
 		zone.kind = "casino"  # saloon music
 	root.add_child(zone)
 	return root
+
+
+## The kit's door frames are ~1.87 m high (the player stands 1.97 m on the floor) with
+## a sill, so their trimesh shuts every doorway. Swap it for two wall boxes either side
+## of the frame ("Brown 3", the frame's material), leaving the doorway open.
+func _open_doorway(piece: Node3D) -> void:
+	var mi := piece.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	for body in mi.find_children("*", "StaticBody3D", false, false):
+		body.free()
+	var wall_box := mi.transform * mi.get_aabb()
+	var frame := AABB()
+	for s in mi.mesh.get_surface_count():
+		var mat := mi.mesh.surface_get_material(s)
+		if mat == null or mat.resource_name != "Brown 3":
+			continue
+		var v: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+		var local := AABB(v[0], Vector3.ZERO)
+		for p in v:
+			local = local.expand(p)
+		frame = mi.transform * local
+	assert(frame.size.z > 0.5, "door frame not found in " + piece.name)
+	var body := StaticBody3D.new()
+	piece.add_child(body)
+	for span: Vector2 in [Vector2(wall_box.position.z, frame.position.z), Vector2(frame.end.z, wall_box.end.z)]:
+		if span.y - span.x < 0.01:
+			continue
+		var cs := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(wall_box.size.x, wall_box.size.y, span.y - span.x)
+		cs.shape = shape
+		cs.position = Vector3(wall_box.get_center().x, wall_box.get_center().y, (span.x + span.y) / 2.0)
+		body.add_child(cs)
 
 
 ## Local→world for a point inside a building (front = local +z).
