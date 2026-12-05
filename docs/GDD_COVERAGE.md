@@ -141,10 +141,13 @@ day/night cycle (sunsets, nights) are in. These are judged by eye: screenshots c
 | The Golden Caravan ($1,500+) | In | Caravan event |
 
 ## §17–19 Scope, roadmap, MVP
-All the must-have and high systems are in. Phase 3's "lobby, reconnect basics" is partial: the
-F8 co-op window hosts and joins at any time, and a partner who drops is cleaned up. Joining again
-after a drop isn't tested, and there's no lobby screen before the game starts. The Steam demo build is in (`demo_test`). Real `.exe` builds need
-the export templates installed, and the store page needs Steamworks. Both need the user.
+All the must-have and high systems are in. Phase 3's "lobby, reconnect basics" is in: the title
+screen's **Ride with friends** is the lobby (rider names, host or join by address, the posse listed
+by name, the host rides out and every rider's game starts), names ride over partners' heads, and the
+last host's address is remembered for a rejoin (`Coop` lobby section; `lobby_test`, two processes:
+join, ride out together, drop and rejoin with one body per rider). The F8 window still hosts and
+joins in game. The Steam demo build is in (`demo_test`). Real `.exe` builds need the export
+templates installed, and the store page needs Steamworks. Both need the user.
 
 ## §23 The ultimate vision
 Every beat of the example evening works: a big payout, red at the roulette wheel, a target on
@@ -153,5 +156,4 @@ running.
 
 ## Still open
 Nothing from the GDD's feature lists. What remains is outside the game: real `.exe` builds (Godot's
-export templates) and the Steam store page (Steamworks), which both need the user, plus §17's "lobby" as
-its own screen before play: today you host or join from the F8 window at any time.
+export templates) and the Steam store page (Steamworks), which both need the user.

@@ -1,8 +1,13 @@
 class_name TitleScreen
 extends CanvasLayer
 ## The title screen, shown when the game is launched (not in tests or tools):
-## a slow circle over Red Creek behind Continue / New game / Settings / Quit.
-## Picking a game turns autosaving on (Autosaver). Esc does nothing here.
+## a slow circle over Red Creek behind Continue / New game / Ride with friends /
+## Settings / Quit. Picking a game turns autosaving on (Autosaver). Esc does
+## nothing here.
+## Ride with friends is the co-op lobby (GDD §17): a rider name, then host a
+## posse or join one by address (the last one is remembered). The host sees
+## who's in and rides out; every rider's game starts then (their own save:
+## Continue if they have one, a new game if not).
 
 const ORBIT_CENTRE := Vector3(0, 2, 0)
 const ORBIT_RADIUS := 34.0
@@ -18,6 +23,15 @@ var new_button: Button
 var _summary: Label
 var _menu: VBoxContainer
 var _confirm: VBoxContainer
+var _lobby: VBoxContainer
+var lobby_button: Button
+var name_edit: LineEdit
+var address_edit: LineEdit
+var host_button: Button
+var join_button: Button
+var ride_button: Button
+var roster_label: Label
+var lobby_status: Label
 var _cam: Camera3D
 var _angle := 0.6
 var _events_were_on := true
@@ -114,6 +128,8 @@ func _build() -> void:
 		else:
 			start(false))
 	_menu.add_child(new_button)
+	lobby_button = _wide(tr("Ride with friends"), open_lobby)
+	_menu.add_child(lobby_button)
 	_menu.add_child(_wide(tr("Settings"), open_settings))
 	_menu.add_child(_wide(tr("Quit"), func() -> void: get_tree().quit()))
 	_confirm = VBoxContainer.new()
@@ -127,12 +143,140 @@ func _build() -> void:
 	_confirm.add_child(_wide(tr("Back"), func() -> void:
 		_confirm.visible = false
 		_menu.visible = true))
-	var foot := MenuWindow.label(tr("Co-op: press F8 in town to host or join a posse of up to four riders."), 14, &"", Color(0.75, 0.72, 0.66))
+	_build_lobby(col)
+	var foot := MenuWindow.label(tr("Co-op: Ride with friends here, or press F8 in town, for a posse of up to four riders."), 14, &"", Color(0.75, 0.72, 0.66))
 	foot.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	foot.offset_left = 64
 	foot.offset_top = -48
 	foot.offset_right = 900
 	panel.add_child(foot)
+
+
+## The lobby: name, host or join, the roster, and Ride out (host).
+func _build_lobby(col: VBoxContainer) -> void:
+	_lobby = VBoxContainer.new()
+	_lobby.add_theme_constant_override("separation", 10)
+	_lobby.visible = false
+	col.add_child(_lobby)
+	_lobby.add_child(MenuWindow.label(tr("RIDE WITH FRIENDS"), 24, &"", GOLD))
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 8)
+	_lobby.add_child(name_row)
+	name_row.add_child(MenuWindow.label(tr("Your name"), 16))
+	name_edit = LineEdit.new()
+	name_edit.max_length = 18
+	name_edit.custom_minimum_size = Vector2(220, 36)
+	name_edit.text = Coop.rider_name
+	name_edit.text_changed.connect(func(t: String) -> void:
+		Coop.set_rider_name(t)
+		Coop.save_lobby_settings())
+	name_row.add_child(name_edit)
+	host_button = _wide(tr("Host a posse"), host_lobby)
+	_lobby.add_child(host_button)
+	var join_row := HBoxContainer.new()
+	join_row.add_theme_constant_override("separation", 8)
+	_lobby.add_child(join_row)
+	address_edit = LineEdit.new()
+	address_edit.placeholder_text = tr("host address, e.g. 192.168.1.20")
+	address_edit.text = Coop.last_address if Coop.last_address != "" else "127.0.0.1"
+	address_edit.custom_minimum_size = Vector2(220, 36)
+	join_row.add_child(address_edit)
+	join_button = MenuWindow.button(tr("Join"), func() -> void: join_lobby(address_edit.text.strip_edges()))
+	join_button.custom_minimum_size = Vector2(80, 36)
+	join_row.add_child(join_button)
+	roster_label = MenuWindow.label("", 17, &"", Color(0.95, 0.9, 0.8))
+	_lobby.add_child(roster_label)
+	lobby_status = MenuWindow.label("", 14, &"", Color(0.8, 0.76, 0.68))
+	lobby_status.autowrap_mode = TextServer.AUTOWRAP_WORD
+	lobby_status.custom_minimum_size = Vector2(380, 0)
+	_lobby.add_child(lobby_status)
+	ride_button = _wide(tr("Ride out"), ride_out)
+	_lobby.add_child(ride_button)
+	_lobby.add_child(_wide(tr("Back"), close_lobby))
+	Coop.roster_changed.connect(_refresh_lobby)
+	Coop.failed.connect(func(reason: String) -> void:
+		if is_instance_valid(lobby_status):
+			_refresh_lobby()
+			lobby_status.text = reason)
+	Coop.ride_out_called.connect(_on_ride_out_called)
+
+
+func open_lobby() -> void:
+	_menu.visible = false
+	_confirm.visible = false
+	_lobby.visible = true
+	lobby_status.text = ""
+	_refresh_lobby()
+	name_edit.grab_focus.call_deferred()
+
+
+func close_lobby() -> void:
+	if Coop.is_online() or multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		Coop.leave()
+	_lobby.visible = false
+	_menu.visible = true
+	refresh()
+
+
+func host_lobby(port := Coop.PORT) -> bool:
+	if Coop.is_online():
+		return false
+	Coop.set_rider_name(name_edit.text)
+	Coop.save_lobby_settings()
+	if Coop.host(port) != OK:
+		return false
+	Coop.lobby_waiting = true
+	_refresh_lobby()
+	return true
+
+
+func join_lobby(address: String, port := Coop.PORT) -> bool:
+	if Coop.is_online() or address == "":
+		return false
+	Coop.set_rider_name(name_edit.text)
+	if Coop.join(address, port) != OK:
+		return false
+	Coop.save_lobby_settings()
+	lobby_status.text = tr("Riding over to %s...") % address
+	host_button.disabled = true
+	join_button.disabled = true
+	return true
+
+
+## Host: everybody's here, into town.
+func ride_out() -> void:
+	if not (Coop.is_online() and multiplayer.is_server()):
+		return
+	Coop.ride_out()
+	start(SaveGame.exists())
+
+
+func _on_ride_out_called() -> void:
+	if is_instance_valid(_lobby) and _lobby.visible:
+		start(SaveGame.exists())
+
+
+func _refresh_lobby() -> void:
+	if not is_instance_valid(roster_label):
+		return
+	var hosting := Coop.is_online() and multiplayer.is_server()
+	var lines := PackedStringArray()
+	var ids: Array = Coop.roster.keys()
+	ids.sort()
+	for id: int in ids:
+		var tag := tr(" (host)") if id == 1 else ""
+		var you := tr(" - you") if Coop.is_online() and id == multiplayer.get_unique_id() else ""
+		lines.append("%s%s%s" % [Coop.roster[id], tag, you])
+	roster_label.text = tr("Posse:") + "\n  " + "\n  ".join(lines) if not lines.is_empty() else ""
+	ride_button.visible = hosting
+	host_button.disabled = Coop.is_online()
+	join_button.disabled = Coop.is_online()
+	if hosting:
+		lobby_status.text = tr("Hosting on port %d. Friends join with your address; ride out when the posse's all here (%d of %d).") % [Coop.PORT, Coop.roster.size(), Coop.MAX_PLAYERS]
+	elif Coop.is_online():
+		lobby_status.text = tr("In the posse. Waiting for %s to ride out...") % Coop.name_of(1)
+	elif not (multiplayer.multiplayer_peer is ENetMultiplayerPeer):
+		lobby_status.text = tr("Pick a name, then host a posse or join a friend's.")
 
 
 func _wide(text: String, on_press: Callable) -> Button:

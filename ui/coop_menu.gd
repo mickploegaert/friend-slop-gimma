@@ -25,11 +25,12 @@ func _ready() -> void:
 	box.add_child(row)
 	_address = LineEdit.new()
 	_address.placeholder_text = tr("host address, e.g. 192.168.1.20")
-	_address.text = "127.0.0.1"
+	_address.text = Coop.last_address if Coop.last_address != "" else "127.0.0.1"  # (rejoin: the last host)
 	_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(_address)
 	_button(row, tr("Join"), func() -> void:
-		Coop.join(_address.text.strip_edges())
+		if Coop.join(_address.text.strip_edges()) == OK:
+			Coop.save_lobby_settings()
 		_status.text = tr("Connecting..."))
 	_pvp = CheckButton.new()
 	_pvp.text = tr("PvP (players can shoot each other) - host decides")

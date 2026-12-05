@@ -24,6 +24,8 @@ extends Node
 signal joined(peer_id: int)
 signal left(peer_id: int)
 signal failed(reason: String)
+signal roster_changed  ## who's in the posse (names) changed
+signal ride_out_called  ## the host rode out of the lobby (GDD §17): start the game
 
 const PORT := 24873
 const MAX_PLAYERS := 4
@@ -47,6 +49,7 @@ func _ready() -> void:
 	Bounties.changed.connect(_on_bounties_changed)
 	Bounties.clues_laid.connect(_on_clues_laid)
 	Bounties.lead_found.connect(_on_lead_found)
+	load_lobby_settings()
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--host":
 			host.call_deferred()
@@ -81,6 +84,8 @@ func host(port := PORT) -> Error:
 	multiplayer.multiplayer_peer = peer
 	_connect_signals()
 	_adopt_local_player(1)
+	roster = {1: rider_name}
+	roster_changed.emit()
 	Notify.push(tr("Co-op"), tr("Hosting on port %d. Friends can join now.") % port)
 	return OK
 
@@ -93,10 +98,17 @@ func join(address: String, port := PORT) -> Error:
 		return err
 	multiplayer.multiplayer_peer = peer
 	_connect_signals()
+	last_address = address
 	return OK
 
 
 func leave() -> void:
+	var old := multiplayer.multiplayer_peer
+	if old and not (old is OfflineMultiplayerPeer):
+		old.close()  # tell the others now, not after a timeout (so a rejoin is clean)
+	roster.clear()
+	lobby_waiting = false
+	roster_changed.emit()
 	for id in _targets.keys():
 		var p := _body(id)
 		if p:
@@ -147,6 +159,7 @@ func _adopt_local_player(id: int) -> void:
 
 func _on_connected() -> void:
 	_adopt_local_player(multiplayer.get_unique_id())
+	_hello.rpc_id(1, rider_name)
 	Notify.push(tr("Co-op"), tr("Joined the game."))
 
 
@@ -165,8 +178,13 @@ func _on_peer_disconnected(id: int) -> void:
 	if p:
 		p.queue_free()
 	_targets.erase(id)
+	var gone: String = roster.get(id, "")
+	roster.erase(id)
+	if multiplayer.is_server():
+		_roster.rpc(roster)
+	roster_changed.emit()
 	left.emit(id)
-	Notify.push(tr("Co-op"), tr("A partner left."))
+	Notify.push(tr("Co-op"), tr("%s left the posse.") % gone if gone != "" else tr("A partner left."))
 	if multiplayer.is_server() and id in _pvp_pair:  # a duel with them is off
 		for peer: int in _pvp_pair:
 			if peer == 1:
@@ -199,10 +217,14 @@ func _spawn_remote(id: int) -> Node3D:
 	p.get_node("PlayerInput").is_local = false
 	p.set("third_person", true)
 	p.set_multiplayer_authority(id)
+	var watching := get_viewport().get_camera_3d()  # (the title's camera, in the lobby)
 	world.add_child(p)
 	(p.get_node("Head/Camera3D") as Camera3D).current = false
-	if me:
+	if is_instance_valid(watching) and watching != p.get_node("Head/Camera3D"):
+		watching.make_current()
+	elif me:
 		(me.get_node("Head/Camera3D") as Camera3D).make_current()
+	if me:
 		p.global_position = me.global_position + Vector3(2.0, 0, 2.0)
 	p.set_physics_process(false)
 	var it := CallbackInteractable.new()  # pick up a downed partner
@@ -216,7 +238,31 @@ func _spawn_remote(id: int) -> Node3D:
 	out.prompt = tr("Call your partner out (quick-draw duel)")
 	out.action = func(_i: Interactor) -> void: call_out(id)
 	p.add_child(out)
+	var plate := Label3D.new()  # their rider name over their head
+	plate.name = "Nameplate"
+	plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	plate.no_depth_test = true
+	plate.fixed_size = true
+	plate.pixel_size = 0.0012
+	plate.font_size = 26
+	plate.outline_size = 6
+	plate.modulate = Color(0.95, 0.85, 0.6)
+	plate.position = Vector3(0, 2.15, 0)
+	plate.text = name_of(id)
+	p.add_child(plate)
 	return p
+
+
+## A partner's rider name (from the lobby), or "Partner".
+func name_of(peer: int) -> String:
+	return roster.get(peer, tr("Partner"))
+
+
+func _name_plates() -> void:
+	for id in roster:
+		var body := _body(id)
+		if body and body.get_node_or_null("Nameplate"):
+			(body.get_node("Nameplate") as Label3D).text = roster[id]
 
 
 func _body(id: int) -> Node3D:
@@ -350,6 +396,88 @@ func _blast(center: Vector3, radius: float) -> void:
 	var world := _world()
 	if world:
 		Dynamite.boom(world, center, clampf(radius, 0.0, 12.0))
+
+
+# ------------------------------------------------------------------ lobby (GDD §17)
+## The title screen's "Ride with friends": everybody picks a rider name, one
+## hosts, the rest type the host's address and join; the host sees the posse
+## gather and rides out, which starts the game on every machine. The last
+## address is remembered, so riding with the same host again (after a drop, or
+## the next evening) is one click. Kept in `lobby_file`, apart from the save.
+var lobby_file := "user://coop.cfg"
+var rider_name := "Rider"
+var last_address := ""
+var roster := {}  ## peer id -> rider name, us included (the host keeps it and sends it round)
+var lobby_waiting := false  ## host: still in the lobby (a newcomer waits with us)
+
+
+func load_lobby_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(lobby_file) == OK:
+		rider_name = clean_name(str(cfg.get_value("rider", "name", rider_name)))
+		last_address = str(cfg.get_value("rider", "last_address", ""))
+
+
+func save_lobby_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("rider", "name", rider_name)
+	cfg.set_value("rider", "last_address", last_address)
+	cfg.save(lobby_file)
+
+
+## A name fit for the roster: printable, 1-18 letters, "Rider" if blank.
+static func clean_name(raw: String) -> String:
+	var out := ""
+	for ch in raw.strip_edges():
+		if ch.unicode_at(0) >= 32:  # (no control characters, no line breaks)
+			out += ch
+	out = out.strip_edges().left(18)
+	return out if out != "" else "Rider"
+
+
+func set_rider_name(new_name: String) -> void:
+	rider_name = clean_name(new_name)
+	if is_online():
+		if multiplayer.is_server():
+			roster[1] = rider_name
+			_roster.rpc(roster)
+			roster_changed.emit()
+		else:
+			_hello.rpc_id(1, rider_name)
+
+
+## Client -> host: "I'm <name>." The host adds them and tells everyone; a
+## rider who joins a game that's already under way rides straight in.
+@rpc("any_peer", "reliable")
+func _hello(their_name: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	roster[id] = clean_name(their_name)
+	_roster.rpc(roster)
+	roster_changed.emit()
+	_name_plates()
+	if not lobby_waiting:
+		_ride_out.rpc_id(id)
+
+
+@rpc("authority", "reliable")
+func _roster(r: Dictionary) -> void:
+	roster = r
+	roster_changed.emit()
+	_name_plates()
+
+
+## Host: out of the lobby and into Red Creek, the whole posse with us.
+func ride_out() -> void:
+	lobby_waiting = false
+	if is_online() and multiplayer.is_server():
+		_ride_out.rpc()
+
+
+@rpc("authority", "reliable")
+func _ride_out() -> void:
+	ride_out_called.emit()
 
 
 # ------------------------------------------------------------------ partner duels
