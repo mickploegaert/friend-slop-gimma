@@ -51,7 +51,7 @@ const LINES := {
 	},
 	"merchant_friendly": {
 		"names": ["Abe"],
-		"talk": ["Flour, beans, coffee, lamp oil. What'll it be?"],
+		"talk": ["Flour, beans, coffee, lamp oil. What'll it be?", "Fool's gold sells better than the real thing. A thief can't leave a sack of it lie: set it down where he'll see it and wait."],
 		"greet": ["Come on in, friend!", "Fresh coffee came in on the train."],
 		"idle": ["*stacks tins*"],
 		"scared": ["Not the shelves!"],
@@ -62,7 +62,7 @@ const LINES := {
 	},
 	"merchant_grumpy": {
 		"names": ["Gus"],
-		"talk": ["Buy or move along.", "No credit. Not for you. Specially not for you.", "Thirty years fixin' guns. Thirty years of regret."],
+		"talk": ["Buy or move along.", "No credit. Not for you. Specially not for you.", "Thirty years fixin' guns. Thirty years of regret.", "Poster says alive? Ax handle. Lays a man out cold and the undertaker don't get a cut."],
 		"greet": ["What.", "Don't touch what you ain't buyin'.", "Hmph."],
 		"idle": ["*oils a rifle*", "Greenhorns..."],
 		"scared": ["MY SHOP!"],

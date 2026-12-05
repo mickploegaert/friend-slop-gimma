@@ -1169,10 +1169,10 @@ const TOWNSFOLK := [
 	["Abe the Storekeep", "merchant_friendly", "GeneralStore", Vector3(0, 0.2, -2), [], "frontier_store"],
 	["Gus the Gunsmith", "merchant_grumpy", "Gunsmith", Vector3(0, 0.2, -2.5), [], "frontier_gunsmith"],
 	["Doc Whitlow", "resident", "Doctor", Vector3(0, 0.2, 0), ["Hold still. This'll only hurt a lot.", "Bring me a live one some day - the dead ones don't pay."], ""],
-	["Old Pete", "resident", "", Vector3(6, 0.1, -6.5), ["Seen a man ride out east last night. Fast. Real fast.", "Red Creek used to be quiet. Then they laid the rails."], ""],
+	["Old Pete", "resident", "", Vector3(6, 0.1, -6.5), ["Seen a man ride out east last night. Fast. Real fast.", "Red Creek used to be quiet. Then they laid the rails.", "Three dollars buys you a seat to the end of the line. Ticket window's on the platform."], ""],
 	["Mabel", "tourist", "", Vector3(-8, 0.1, 5.5), [], ""],
 	["Cyrus", "tourist", "", Vector3(14, 0.1, -5.5), [], ""],
-	["Stable boy Eli", "resident", "Stables", Vector3(0, 0.2, 7), ["Horses ain't for sale till the new stock comes in.", "Dutch Malloy took six of ours. Six!"], ""],
+	["Stable boy Eli", "resident", "Stables", Vector3(0, 0.2, 7), ["Horses ain't for sale till the new stock comes in.", "Dutch Malloy took six of ours. Six!", "Stage leaves from out front, whenever you've got the fare. Ask at the post."], ""],
 	["Wilma", "resident", "Hotel", Vector3(-2, 0.2, 7.2), ["Rooms are two bits a night. Bedbugs are free.", "Room's up the stairs at the back. Leave the money on the pillow."], ""],
 	["Drifter", "criminal", "", Vector3(36, 0.1, -6), [], ""],
 ]
