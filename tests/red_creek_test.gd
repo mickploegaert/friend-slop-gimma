@@ -1128,7 +1128,8 @@ func _ready() -> void:
 			await frames(5)
 		check("follow him: he's on his way out", lou3.global_position.distance_to(poker_table.global_position) > 4.0,
 			"%.1f m, %s, wp %d/%d %s, at %s, v %s, pose %s" % [lou3.global_position.distance_to(poker_table.global_position), lou3.state, lou3.route_index, lou3.route.size(),
-			str(lou3.route), str(lou3.global_position), str(lou3.velocity), str(lou3.get("pose"))])
+			str(lou3.route), str(lou3.global_position), str(lou3.velocity), str(lou3.get("pose"))]
+			+ " threat %s" % (str(lou3.threat.name) + " " + str(lou3.threat.global_position) if is_instance_valid(lou3.threat) else "none"))
 		Bounties.abandon()
 	Bounties.completed.erase("saloon_shark")
 
@@ -1152,6 +1153,52 @@ func _ready() -> void:
 		check("then hogtie him as usual", Bounties.status == "captured", Bounties.status)
 		Bounties.abandon()
 	Bounties.completed.erase("horse_thief")
+
+	# GDD §22 "personalities + modifiers + events", §5 "a possible twist"
+	Bounties.modifier_chance = 1.0
+	Bounties.twist_chance = 1.0
+	if Bounties.accept("horse_thief"):
+		check("a hunt rolls a modifier and a twist (GDD §22, §5)", Bounties.MODIFIERS.has(Bounties.modifier) and Bounties.twist in Bounties.TWISTS,
+			"%s / %s" % [Bounties.modifier, Bounties.twist])
+		Bounties.abandon()
+	Bounties.modifier_chance = 0.0
+	Bounties.twist_chance = 0.0
+	if Bounties.accept("horse_thief"):
+		check("no roll: a plain hunt", Bounties.modifier == "" and Bounties.twist == "" and Bounties.reward_bonus == 0)
+		var thief: Node3D = Bounties.target
+		var hp_full: int = thief.health.max_health
+		var gang_n: int = Bounties.gang.size()
+		Bounties.apply_modifier("wounded")
+		check("wounded: less health, slower", thief.health.max_health < hp_full and thief.speed_mult < 1.0)
+		Bounties.apply_modifier("hired_guns")
+		check("hired guns: one more gun at his side", Bounties.gang.size() == gang_n + 1)
+		var dmg0: int = WesternBarks.profile("criminal").damage
+		Bounties.apply_modifier("armed")
+		check("armed to the teeth: he hits harder, the poster pays more", thief.profile.damage > dmg0 and Bounties.reward_bonus == roundi(Bounties.active.reward * 0.2)
+			and WesternBarks.profile("criminal").damage == dmg0, "%d vs %d" % [thief.profile.damage, dmg0])
+		var bonus0: int = Bounties.reward_bonus
+		Bounties.twist = "raise"
+		Bounties.fire_twist()
+		check("twist: the poster goes up mid-hunt", Bounties.reward_bonus == bonus0 + roundi(Bounties.active.reward * 0.25) and Bounties.twist == "")
+		var expect := roundi((Bounties.active.reward + Bounties.reward_bonus) * (1.0 + HunterCamp.reward_bonus()))
+		Bounties.surrender()
+		Bounties.hogtie()
+		var paid_mod := Bounties.claim()
+		check("the bonus is paid at the sheriff's", paid_mod >= expect - 1 or Progression.stat("debt_bounty_cut") > 0, "%d vs %d" % [paid_mod, expect])
+	Bounties.completed.erase("horse_thief")
+	# GDD §7 drinking: the body sways and hiccups (third person; partners see it too, coop_test)
+	player.third_person = true
+	player.drink(0.9, 0)
+	player._hic = 0.0
+	var sway := 0.0
+	var hiccuped := false
+	var sway_t := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - sway_t < 1200:
+		await get_tree().process_frame
+		sway = maxf(sway, absf(player.stagger))
+		hiccuped = hiccuped or player.avatar.get_children().any(func(n: Node) -> bool: return n is Label3D and n.text == tr("*hic*"))
+	check("drunk: he sways and hiccups (GDD §7)", sway > 0.03 and hiccuped, "%.2f, %s" % [sway, hiccuped])
+	player.drunk = 0.0
 
 	# GDD §5 Thief: "lure". Fool's gold within sight of the hideout draws a greedy target out
 	check("Abe sells fool's gold; the horse thief is greedy", Bounties.find("horse_thief").greedy and not Bounties.find("card_shark").greedy

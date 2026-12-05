@@ -84,6 +84,8 @@ var avatar: Node3D
 var _avatar_gun: Node3D
 var _avatar_yaw := 0.0
 var _walk_phase := 0.0
+var _hic := 4.0  ## seconds to the next hiccup (drunk)
+var stagger := 0.0  ## the body's sideways lean right now (drunk; GDD §7 "hilarious animations")
 var _boom := 0.0
 
 @export_group("Combat")
@@ -175,6 +177,25 @@ func use_bandage() -> bool:
 	var healed: int = health.heal(BANDAGE_HEAL)
 	Notify.push(tr("Patched up"), tr("+%d health. %d bandages left.") % [healed, PlayerInventory.count(item)], Notify.GOOD)
 	return true
+
+
+## "*hic*" over your head, seen by everyone near.
+func _hiccup() -> void:
+	if avatar == null:
+		return
+	var hic := Label3D.new()
+	hic.text = tr("*hic*")
+	hic.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	hic.font_size = 40
+	hic.pixel_size = 0.006
+	hic.outline_size = 8
+	hic.modulate = Color(1, 0.92, 0.7)
+	hic.position = Vector3(0.2, 2.0, 0)
+	avatar.add_child(hic)
+	var t := hic.create_tween()
+	t.tween_property(hic, "position:y", 2.6, 1.0)
+	t.parallel().tween_property(hic, "modulate:a", 0.0, 1.0)
+	t.tween_callback(hic.queue_free)
 
 
 ## A shot of whiskey: a little health back, a little less steady.
@@ -521,6 +542,16 @@ func _update_avatar(delta: float) -> void:
 		target = rotation.y + atan2(move.x, move.y)
 	_avatar_yaw = lerp_angle(_avatar_yaw, target, 1.0 - exp(-avatar_turn_speed * delta))
 	var basis := Basis(Vector3.UP, _avatar_yaw) * Basis(Vector3.RIGHT, -_death_roll * 1.3)
+	if drunk > 0.05 and mount == null and not dead:  # GDD §7: the whiskey shows - sway, lurch, hiccup
+		var now := Time.get_ticks_msec() / 1000.0
+		stagger = (sin(now * 1.7) * 0.6 + sin(now * 4.3) * 0.25) * 0.22 * drunk
+		basis = basis * Basis(Vector3.FORWARD, stagger) * Basis(Vector3.RIGHT, absf(sin(now * 0.8)) * 0.12 * drunk)
+		_hic -= delta
+		if _hic <= 0.0 and drunk > 0.3:
+			_hic = randf_range(3.0, 7.0) / drunk
+			_hiccup()
+	else:
+		stagger = 0.0
 	avatar.global_transform = Transform3D(basis, get_global_transform_interpolated().origin)
 	var body := avatar.get_node("Body") as Node3D
 	if mount:  # in the saddle: legs astride, no walking

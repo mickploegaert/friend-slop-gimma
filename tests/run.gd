@@ -18,6 +18,8 @@ func _initialize() -> void:
 		quit(3)
 		return
 	root.get_node("WorldEvents").enabled = false  # random events would disturb exact checks; event_test turns them on
+	root.get_node("Bounties").modifier_chance = 0.0  # so would a random modifier or twist on a poster (red_creek_test sets them)
+	root.get_node("Bounties").twist_chance = 0.0
 	root.add_child.call_deferred(script.new())
 	create_timer(TIMEOUT_SECONDS).timeout.connect(func() -> void:
 		print("TEST %s: TIMEOUT (script error or hang)" % args[0])

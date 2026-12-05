@@ -189,6 +189,15 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 	Coop.pvp.player_shoots()
 	await _wait_until(func() -> bool: return not Coop.pvp.remote, 10.0)
 	check("they were faster: we take the bullet", not Coop.pvp.last_won and me.health.health < hp_duel, "%d -> %d" % [hp_duel, me.health.health])
+	# GDD §7: the partner's had a few - we see them sway
+	var tipsy := main.get_node_or_null("Player_%d" % id) as Node3D
+	await _wait_until(func() -> bool: return tipsy != null and float(tipsy.get("drunk")) > 0.4, 10.0)
+	var lean := 0.0
+	var lean_t := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - lean_t < 1200:
+		await get_tree().process_frame
+		lean = maxf(lean, absf(float(tipsy.get("stagger"))) if tipsy else 0.0)
+	check("a drunk partner staggers on our screen too (GDD §7)", tipsy != null and float(tipsy.get("drunk")) > 0.4 and lean > 0.03, "%.2f" % lean)
 	await get_tree().create_timer(1.0).timeout
 
 
@@ -327,7 +336,8 @@ func _client(main: Node, me: CharacterBody3D) -> void:
 	Coop.pvp.player_shoots()  # quick
 	await _wait_until(func() -> bool: return not Coop.pvp.remote, 10.0)
 	check("we outdraw the host", Coop.pvp.last_won)
-	await get_tree().create_timer(2.0).timeout
+	me.drink(0.9, 0)  # a few whiskeys: the host should see us sway
+	await get_tree().create_timer(4.0).timeout
 
 
 func _wait_until(cond: Callable, timeout: float) -> void:

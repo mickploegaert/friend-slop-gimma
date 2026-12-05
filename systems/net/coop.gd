@@ -284,7 +284,7 @@ func _process(delta: float) -> void:
 		var horse: Node3D = me.get("mount")
 		_state.rpc(me.global_position, me.rotation.y, float(me.get("pitch")),
 			horse.horse_name if horse else "", horse.rotation.y if horse else 0.0, horse.speed() if horse else 0.0,
-			bool(me.get("dead")))
+			bool(me.get("dead")), float(me.get("drunk")))
 	var k := 1.0 - exp(-15.0 * delta)
 	for id in _targets:
 		var p := _body(id)
@@ -298,6 +298,7 @@ func _process(delta: float) -> void:
 		p.set("pitch", t.pitch)
 		_ride(p, t, k)
 		p.set("_death_roll", 1.2 if t.down else 0.0)  # lying down on our screen too
+		p.set("drunk", t.get("drunk", 0.0))  # and staggering, after the whiskey
 		var it := p.get_node_or_null("Revive") as Interactable
 		if it:
 			it.enabled = t.down
@@ -910,9 +911,9 @@ func _npc_states(ids: PackedStringArray, data: PackedFloat32Array) -> void:
 
 
 @rpc("any_peer", "unreliable_ordered")
-func _state(pos: Vector3, yaw: float, pitch: float, horse: String, horse_yaw: float, horse_speed: float, down: bool) -> void:
+func _state(pos: Vector3, yaw: float, pitch: float, horse: String, horse_yaw: float, horse_speed: float, down: bool, drunk: float) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	_targets[id] = {"pos": pos, "yaw": yaw, "pitch": pitch, "horse": horse, "horse_yaw": horse_yaw, "horse_speed": horse_speed, "down": down}
+	_targets[id] = {"pos": pos, "yaw": yaw, "pitch": pitch, "horse": horse, "horse_yaw": horse_yaw, "horse_speed": horse_speed, "down": down, "drunk": drunk}
 
 
 ## E on a downed partner: ask their machine to stand them up.

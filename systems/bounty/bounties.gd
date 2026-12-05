@@ -44,6 +44,25 @@ var _train_answered := false  ## ...and you've answered (faced him, or not)
 var _interrogated := false  ## a caught thief has been pressed about the loot this hunt
 var stash: Node3D  ## where he says he hid it (GDD §5 Thief: "interrogate")
 const LOOT_SHARE := 0.25  ## digging up the loot pays this share of the poster, on the spot
+
+## GDD §22 "target personalities + modifiers + events" and §5 "a possible
+## twist": an ordinary poster rolls a modifier for this hunt, and maybe a twist
+## that shows itself a minute or two in. Bosses, story and secret posters, and
+## the set pieces (train, card table, High Noon) play as written.
+const MODIFIERS := {
+	"wounded": "Wounded: he took a bullet in his last scrape. Slower, and he'll drop sooner.",
+	"hired_guns": "Hired guns: he's paid for another gun at his side.",
+	"skittish": "Skittish: he won't sit still for long. Don't dawdle.",
+	"armed": "Armed to the teeth: he hits harder. The poster pays $%d more.",
+}
+const TWISTS := ["raise", "rivals"]
+var modifier := ""  ## this hunt's modifier ("" none)
+var twist := ""  ## this hunt's twist, until it happens
+var reward_bonus := 0  ## dollars on top of the poster this hunt
+var modifier_chance := 0.5
+var twist_chance := 0.3
+var _twist_in := 0.0
+var _camp_node: Node3D  ## this hunt's hideout (a hired gun joins him there)
 const PATIENCE := 480.0  ## GDD §12: leave a target alone this long (seconds, nobody near) and they move on
 var waited := 0.0
 var _moved_on := false
@@ -94,6 +113,10 @@ func _process(dt: float) -> void:
 	if not hostages.is_empty():
 		_guard_hostages()
 	_patience(d)
+	if twist != "":
+		_twist_in -= 0.3
+		if _twist_in <= 0.0:
+			fire_twist()
 	if target.get_meta("fleeing", false) and d < 4.0:
 		surrender()  # run down
 		return
@@ -273,7 +296,7 @@ func _patience(d: float) -> void:
 	if _moved_on or d < 120.0 or on_the_move() or target.has_meta("on_train") or target.has_meta("dealing") or not hostages.is_empty() 			or active.hideout in ["HighNoon", "LastTrain"] or target.state == "attack":
 		return
 	waited += 0.3
-	if waited < PATIENCE:
+	if waited < PATIENCE * (0.35 if modifier == "skittish" else 1.0):
 		return
 	_moved_on = true
 	var was := destination()
@@ -389,6 +412,10 @@ func accept(id: String) -> bool:
 	_train_called = false
 	_train_answered = false
 	_interrogated = false
+	modifier = ""
+	twist = ""
+	reward_bonus = 0
+	_camp_node = camp
 	target = _spawn_outlaw(camp, b, b.target_name, 0, true)
 	_boss_phase = 0
 	if b.unarmed:  # a runaway: no gun, no fight in them - and no running to the law either
@@ -431,6 +458,7 @@ func accept(id: String) -> bool:
 		Notify.push(tr("Bounty accepted"), tr("%s - %s") % [b.target_name, b.hint], Notify.INFO)
 		changed.emit()
 		return true
+	_roll_modifier(b, camp)
 	_lay_clues(target.home)
 	if Story.flag("pike") == 1:  # your partner Jonah Pike already knows where they hole up
 		set_lead(target.home, 12.0)
@@ -449,6 +477,7 @@ func claim() -> int:
 		return 0
 	var alive := status == "captured"
 	var paid := active.alive_reward() if alive else active.dead_reward()
+	paid += reward_bonus if alive else reward_bonus * active.dead_percent / 100  # the hunt's modifier or twist
 	paid = roundi(paid * (1.0 + HunterCamp.reward_bonus()))  # camp trophy wall
 	if not hostages.is_empty():  # Gang Leader: the mine company pays for its men
 		var saved := hostages.filter(func(h: Node3D) -> bool: return is_instance_valid(h) and not h.is_dead() and not h.get_meta("hostage", false)).size()
@@ -547,6 +576,59 @@ func _capture_pressed() -> void:
 				hogtie()
 			elif choice == 1:
 				take_bribe())
+
+
+func _roll_modifier(b: BountyData, camp: Node3D) -> void:
+	if b.boss or b.secret or b.story_act > 0:
+		return
+	if randf() < modifier_chance:
+		apply_modifier(MODIFIERS.keys().pick_random(), camp)
+	if randf() < twist_chance:
+		twist = TWISTS.pick_random()
+		_twist_in = randf_range(60.0, 150.0)
+
+
+## Puts modifier `kind` on this hunt's target (see MODIFIERS).
+func apply_modifier(kind: String, camp: Node3D = null) -> void:
+	if active == null or not is_instance_valid(target) or not MODIFIERS.has(kind):
+		return
+	modifier = kind
+	var extra := ""
+	match kind:
+		"wounded":
+			target.health.max_health = roundi(target.health.max_health * 0.6)
+			target.health.revive()
+			target.speed_mult = 0.75
+		"hired_guns":
+			var at: Node3D = camp if camp else _camp_node
+			if is_instance_valid(at):
+				gang.append(_spawn_outlaw(at, active, tr("A hired gun"), gang.size() + 1, false))
+		"armed":
+			target.profile = target.profile.duplicate()
+			target.profile.damage = roundi(target.profile.damage * 1.5)
+			var more := roundi(active.reward * 0.2)
+			reward_bonus += more
+			extra = str(more)
+	var text := tr(MODIFIERS[kind])
+	Notify.push(tr("On the poster: %s") % active.target_name, text % int(extra) if extra != "" else text, Notify.INFO)
+	changed.emit()
+
+
+## The twist, a minute or two into the hunt.
+func fire_twist() -> void:
+	if active == null or twist == "":
+		return
+	match twist:
+		"raise":
+			var more := roundi(active.reward * 0.25)
+			reward_bonus += more
+			Notify.push(tr("The poster just went up"), tr("Somebody wants %s bad: $%d more if you bring him in.") % [active.target_name, more], Notify.GOLD)
+		"rivals":
+			if WorldEvents.start("rivals") == null:  # not now (you're too close already): a little later
+				_twist_in = 20.0
+				return
+	twist = ""
+	changed.emit()
 
 
 ## GDD §5 Thief, "interrogate": a caught thief gives up where he stashed the
