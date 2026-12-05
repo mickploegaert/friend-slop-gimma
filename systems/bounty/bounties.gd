@@ -50,10 +50,10 @@ const LOOT_SHARE := 0.25  ## digging up the loot pays this share of the poster, 
 ## that shows itself a minute or two in. Bosses, story and secret posters, and
 ## the set pieces (train, card table, High Noon) play as written.
 const MODIFIERS := {
-	"wounded": "Wounded: he took a bullet in his last scrape. Slower, and he'll drop sooner.",
-	"hired_guns": "Hired guns: he's paid for another gun at his side.",
-	"skittish": "Skittish: he won't sit still for long. Don't dawdle.",
-	"armed": "Armed to the teeth: he hits harder. The poster pays $%d more.",
+	"wounded": "Wounded: took a bullet in the last scrape. Slower, and drops sooner.",
+	"hired_guns": "Hired guns: paid for another gun at the hideout.",
+	"skittish": "Skittish: won't sit still for long. Don't dawdle.",
+	"armed": "Armed to the teeth: hits harder. The poster pays $%d more.",
 }
 const TWISTS := ["raise", "rivals"]
 var modifier := ""  ## this hunt's modifier ("" none)
@@ -579,7 +579,7 @@ func _capture_pressed() -> void:
 
 
 func _roll_modifier(b: BountyData, camp: Node3D) -> void:
-	if b.boss or b.secret or b.story_act > 0:
+	if b.boss or b.secret or b.story_act > 0 or b.unarmed:  # (a runaway with no gun stays a runaway with no gun)
 		return
 	if randf() < modifier_chance:
 		apply_modifier(MODIFIERS.keys().pick_random(), camp)
@@ -593,7 +593,6 @@ func apply_modifier(kind: String, camp: Node3D = null) -> void:
 	if active == null or not is_instance_valid(target) or not MODIFIERS.has(kind):
 		return
 	modifier = kind
-	var extra := ""
 	match kind:
 		"wounded":
 			target.health.max_health = roundi(target.health.max_health * 0.6)
@@ -606,12 +605,17 @@ func apply_modifier(kind: String, camp: Node3D = null) -> void:
 		"armed":
 			target.profile = target.profile.duplicate()
 			target.profile.damage = roundi(target.profile.damage * 1.5)
-			var more := roundi(active.reward * 0.2)
-			reward_bonus += more
-			extra = str(more)
-	var text := tr(MODIFIERS[kind])
-	Notify.push(tr("On the poster: %s") % active.target_name, text % int(extra) if extra != "" else text, Notify.INFO)
+			reward_bonus += roundi(active.reward * 0.2)
+	Notify.push(tr("On the poster: %s") % active.target_name, modifier_note(), Notify.INFO)
 	changed.emit()
+
+
+## What the poster says about this hunt's modifier ("" none).
+func modifier_note() -> String:
+	if active == null or not MODIFIERS.has(modifier):
+		return ""
+	var text := tr(MODIFIERS[modifier])
+	return text % roundi(active.reward * 0.2) if modifier == "armed" else text
 
 
 ## The twist, a minute or two into the hunt.
@@ -622,7 +626,7 @@ func fire_twist() -> void:
 		"raise":
 			var more := roundi(active.reward * 0.25)
 			reward_bonus += more
-			Notify.push(tr("The poster just went up"), tr("Somebody wants %s bad: $%d more if you bring him in.") % [active.target_name, more], Notify.GOLD)
+			Notify.push(tr("The poster just went up"), tr("Somebody wants %s bad: $%d more on the poster.") % [active.target_name, more], Notify.GOLD)
 		"rivals":
 			if WorldEvents.start("rivals") == null:  # not now (you're too close already): a little later
 				_twist_in = 20.0
@@ -1134,6 +1138,9 @@ func _clear_clues() -> void:
 
 func _clear() -> void:
 	_clear_clues()
+	modifier = ""
+	twist = ""
+	reward_bonus = 0
 	for h in hostages:
 		if is_instance_valid(h):
 			h.queue_free()

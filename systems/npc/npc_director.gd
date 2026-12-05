@@ -25,6 +25,9 @@ func report(kind: String, position: Vector3, instigator: Node3D, radius: float) 
 		for h in get_tree().get_nodes_in_group("horses"):
 			if h.has_method("spook") and h.global_position.distance_to(position) <= (25.0 if blast else 15.0):
 				h.spook(position, blast)
+		for d in get_tree().get_nodes_in_group("wildlife"):  # and deer bolt from a shot a long way off
+			if d.has_method("spook") and d.global_position.distance_to(position) <= radius * 2.0:
+				d.spook(position, blast)
 
 
 ## Sends the nearest available responders to `position`. Returns how many came.

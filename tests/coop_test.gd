@@ -72,6 +72,8 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 	# A bounty: the gang spawns here and on the client; the reward reaches the client.
 	Bounties.travel_chance = 0.0
 	check("host takes the card shark poster", Bounties.accept("card_shark"))
+	Bounties.apply_modifier("armed")  # (the client should read it on its poster too)
+	Combat.hit(Deer.herd(get_tree())[0], 999, {"source": me})  # (and see this deer drop)
 	await get_tree().create_timer(2.0).timeout
 	Combat.hit(Bounties.target, 9999, {"source": me})
 	await get_tree().create_timer(0.5).timeout
@@ -234,6 +236,11 @@ func _client(main: Node, me: CharacterBody3D) -> void:
 	await _wait_until(func() -> bool: return NpcDirector.find_npc("bounty_card_shark_0", true) != null, 10.0)
 	var shark := NpcDirector.find_npc("bounty_card_shark_0", true)
 	check("the host's bounty target shows up here", shark != null)
+	await _wait_until(func() -> bool: return Bounties.modifier == "armed", 10.0)
+	check("and the hunt's modifier is on our poster too (GDD §22)", Bounties.modifier == "armed" and Bounties.reward_bonus > 0, Bounties.modifier)
+	var c_deer: Deer = Deer.herd(get_tree())[0]
+	await _wait_until(func() -> bool: return c_deer.is_dead(), 10.0)
+	check("a deer the host shoots drops here too (the host runs the herd)", c_deer.puppet and c_deer.is_dead())
 	if shark:
 		await _wait_until(func() -> bool: return shark.is_dead(), 10.0)
 		check("and falls here when the host shoots him", shark.is_dead())

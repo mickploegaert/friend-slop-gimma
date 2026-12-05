@@ -120,12 +120,63 @@ func on_talk(npc: Node) -> bool:
 	return true
 
 
-## Opens the beat's conversation (tests answer with answer()).
+## Opens the beat's conversation (tests answer with answer()). Once you've
+## chosen, the other side answers back (REPLIES).
 func play(beat: String, npc: Node = null) -> void:
 	var b := _script(beat)
 	if npc and npc.has_method("say"):
 		npc.say(tr(b.greet), Color(1, 0.9, 0.7), true)
-	WorldEvents.ask(tr(b.who), tr(b.text), b.options.map(func(o: String) -> String: return tr(o)), func(i: int) -> void: answer(beat, i))
+	WorldEvents.ask(tr(b.who), tr(b.text), b.options.map(func(o: String) -> String: return tr(o)), func(i: int) -> void:
+		if answer(beat, i):
+			_reply.call_deferred(beat, i))
+
+
+## What they say back to each choice: beat -> per option [who ("" = whoever
+## you were talking to), line]. An empty entry: no reply (walking away).
+const REPLIES := {
+	"posters": [
+		["", "Somebody with a printing press and a reason. The Broker at the hotel sells what people would rather keep. Start there - and you didn't hear it from me."],
+		["", "Then count it twice, hunter. The day your own face turns up on that board with a crow in the corner, it'll be somebody else's money."],
+	],
+	"ledger": [
+		["", "A pleasure. Read the dates; the dates are the interesting part. And you didn't get it from me - I've a reputation for discretion to keep."],
+		["", "All right, all right! Take it. That's a heavy hand for someone who works for the law. People in this town remember a heavy hand."],
+		[],
+	],
+	"pike": [
+		["", "Smart. I find 'em, you bring 'em in, the county pays us both. Cross me and I'll find you just as easy."],
+		["", "Suit yourself. I was tracking men through these hills before you could sit a horse. See you at the board - I'll be the one getting paid."],
+	],
+	"ward": [
+		["", "Good. Crow's gang holds the canyon and half the posters in this county. Bring me his men. When the time comes, bring me him."],
+		["", "My books are the county's business. ...Fine. Ask my sister about the railroad's money. She keeps better accounts than I do."],
+		["", "Then I'll pay. For now. Anyone who works for whoever pays had best hope the other side never pays more."],
+	],
+	"crow_letter": [
+		["", "Into the stove it goes. Whoever wrote that knows where you sleep, hunter. Keep your gun close tonight."],
+		["", "The canyon. Alone. ...Then go before sundown, and be back before the Marshal notices you're gone."],
+		["", "Playing both sides in Red Creek. I've watched folks try it. I've poured most of them their last drink."],
+	],
+	"job": [
+		["", "Then it's settled. Friday's train, the bend past the canyon. The railroad pays on delivery - don't be late."],
+		["A rider in a black duster", "Crow says thank you. Friday, at the bend. Be somewhere else when it happens."],
+		["", "Friday, then. My brother trusts you. I'd hate to find out he was wrong."],
+	],
+}
+
+
+## The reply to `choice` at `beat`: [who, line], or [] for none.
+func reply_for(beat: String, choice: int) -> Array:
+	var r: Array = REPLIES.get(beat, [])
+	return r[choice] if choice >= 0 and choice < r.size() else []
+
+
+func _reply(beat: String, choice: int) -> void:
+	var r := reply_for(beat, choice)
+	if r.is_empty():
+		return
+	var who: String = r[0] if r[0] != "" else _script(beat).who
+	WorldEvents.ask(tr(who), tr(r[1]), [tr("Ride on")], func(_i: int) -> void: pass)
 
 
 func _script(beat: String) -> Dictionary:

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://systems/items/item_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/deer_hide.svg" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = "deer_hide"
+display_name = "Deer Hide"
+description = "A mule deer's hide from Pine Ridge, scraped and rolled. Abe pays fair for them: the tannery back east pays him better."
+category = 0
+value = 22
+max_stack = 6
+icon = ExtResource("2_icon")
+sellable = true

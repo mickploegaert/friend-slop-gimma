@@ -17,7 +17,7 @@ func _ready() -> void:
 
 	# Town
 	var town: Node = main.get_node("World")
-	check("ten town buildings + mine shack, ranch house, barn, trapper's cabin", get_tree().get_nodes_in_group("buildings").size() == 14)
+	check("ten town buildings + mine shack, ranch house, barn, trapper's cabin, station depot", get_tree().get_nodes_in_group("buildings").size() == 15)
 	check("five hideouts (camp, mine, ranch, canyon, Pine Ridge cabin)", get_tree().get_nodes_in_group("bounty_camps").size() == 5)
 	check("hills, canyon walls and Pine Ridge pines", town.has_node("Terrain") and town.get_node("BlackstoneCanyon").get_child_count() > 10
 		and town.get_node("PineRidge").get_child_count() > 40)
@@ -620,6 +620,16 @@ func _ready() -> void:
 	check("talking to her opens the scene", Story.on_talk(mara) and sdlg.visible)
 	sdlg.choose(0)
 	check("act II: The Trail", Story.act() == 2 and Story.flag("clue_posters") == 1)
+	await get_tree().process_frame
+	check("and she answers what you said", sdlg.visible and sdlg._text.text == tr(Story.reply_for("posters", 0)[1]), sdlg._text.text.left(40))
+	sdlg.choose(0)
+	var all_replied := true
+	for beat: String in Story.REPLIES:
+		var opts: Array = Story._script(beat).options
+		for i in opts.size():
+			if Story.reply_for(beat, i).is_empty() != (beat == "ledger" and i == 2):
+				all_replied = false
+	check("every story choice gets a reply (but walking away)", all_replied and not sdlg.visible)
 	Economy.earn(100, "test")
 	var sc0: int = Economy.cash
 	check("walking away from the Broker changes nothing", not Story.answer("ledger", 2) and not Story.done("ledger"))
@@ -698,6 +708,41 @@ func _ready() -> void:
 	player.health.health = player.health.max_health
 	player.global_position = Vector3(0, 0.3, 10)
 	player.reset_physics_interpolation()
+
+	# Red Creek talks back (GDD §3, §17): the act, your choices, your fame, your poster
+	if Bounties.active:
+		Bounties.abandon()
+	var talk_mara: Node = NpcDirector.find_npc("mara_bell")
+	var talk_pete: Node = NpcDirector.find_npc("old_pete", true)  # (lines only: an earlier test may have left him lying down)
+	var act_was: int = Story.flag("act")
+	var rep_was: int = Progression.reputation
+	Story.set_flag("act", 4)
+	talk_mara.set_behavior("routine")  # (calm: not still ducking from an earlier test's gunfire)
+	var mara_said: String = talk_mara.dialogue_line()
+	check("Mara talks about where the story is (act IV: the train job)", mara_said in TownTalk.BY_ACT["mara_bell"][4], mara_said)
+	Story.set_flag("act", 1)
+	check("...and it changes with the act", TownTalk.lines_for(talk_mara).has(TownTalk.BY_ACT["mara_bell"][1][0]) and not TownTalk.lines_for(talk_mara).has(TownTalk.BY_ACT["mara_bell"][4][0]))
+	var pike_was: int = Story.flag("pike")
+	Story.set_flag("pike", 2)
+	check("Pike remembers you turned him down", TownTalk.lines_for(NpcDirector.find_npc("jonah_pike")).has(TownTalk.BY_FLAG["jonah_pike"][1][2]))
+	Story.set_flag("pike", pike_was)
+	Progression.add_reputation(1000 - Progression.reputation)
+	check("a Legend gets asked for an autograph", TownTalk.lines_for(talk_pete).has(TownTalk.FAME[4][0]),
+		"rep %d tier %d id %s: %s" % [Progression.reputation, Fame.tier(), str(talk_pete.get("npc_id")), str(TownTalk.lines_for(talk_pete))])
+	Progression.add_reputation(rep_was - Progression.reputation)
+	check("the story's people don't fuss about your fame", not TownTalk.lines_for(talk_mara).has(TownTalk.FAME[0][0]))
+	Bounties.modifier_chance = 0.0
+	Bounties.completed.erase("horse_thief")
+	var gossip_on := Bounties.accept("horse_thief")
+	check("(a poster for the gossip)", gossip_on, "%s %s" % [Bounties.active.id if Bounties.active else "none", Bounties.status])
+	if gossip_on:
+		Bounties.apply_modifier("wounded")
+		var gossip := TownTalk.lines_for(talk_pete)
+		check("Old Pete has gossip about your man and his wound", gossip.size() >= 2 and gossip[0].contains(Bounties.active.target_name)
+			and gossip[0] == TownTalk.BY_MODIFIER["wounded"] % Bounties.active.target_name, str(gossip))
+		Bounties.abandon()
+	Bounties.completed.erase("horse_thief")
+	Story.set_flag("act", act_was)
 
 	# The Wrong Man (GDD §16): bring him in, or believe him
 	if Bounties.active:
@@ -1538,6 +1583,47 @@ func _ready() -> void:
 	check("cover: flushed out when you walk round", gunman.pose != "cower")
 	gunman.queue_free()
 	deck.queue_free()
+
+	# Hunting on Pine Ridge (GDD §6 "forest / hunting"): deer graze, bolt, drop, get skinned and sold
+	var herd := Deer.herd(get_tree())
+	check("deer graze on Pine Ridge", herd.size() >= 8 and herd.all(func(d: Deer) -> bool:
+		return Vector2(d.global_position.x - RedCreekTown.PINE_RIDGE.x, d.global_position.z - RedCreekTown.PINE_RIDGE.z).length() < 75.0), str(herd.size()))
+	var buck: Deer = herd[0]
+	check("the first of each herd is a buck", buck.buck and not herd[1].buck)
+	if player.get("mount") != null and player.has_method("dismount"):
+		player.dismount()
+	player.global_position = buck.global_position + Vector3(12, 2, 0)
+	player.reset_physics_interpolation()
+	await secs(0.5)
+	check("walk up on a deer and it bolts", buck.state == Deer.FLEE, "state %d" % buck.state)
+	var gap := buck.global_position.distance_to(player.global_position)
+	await secs(1.2)
+	check("off at a run, away from you", buck.global_position.distance_to(player.global_position) > gap + 5.0,
+		"%.1f -> %.1f" % [gap, buck.global_position.distance_to(player.global_position)])
+	Combat.hit(buck, 999, {"source": player})
+	await frames(2)
+	check("shot: it drops, ready to skin", buck.is_dead() and buck.skin.enabled and Interactable.find_on(buck) == buck.skin)
+	var hide_item: ItemData = load(Deer.HIDE)
+	var meat_item: ItemData = load(Deer.VENISON)
+	var hides: int = PlayerInventory.count(hide_item)
+	var meat: int = PlayerInventory.count(meat_item)
+	check("skin it: a hide and venison", buck.skin_it() and PlayerInventory.count(hide_item) == hides + 1 and PlayerInventory.count(meat_item) == meat + 2)
+	check("one hide per deer", not buck.skin_it() and not buck.skin.enabled)
+	var store_shop: ShopData = load("res://data/shops/frontier_store.tres")
+	var cash_hunt: int = Economy.cash
+	check("Abe buys the hide and the meat", store_shop.sell(hide_item, 1, PlayerInventory) == Economy.Result.OK
+		and store_shop.sell(meat_item, 2, PlayerInventory) == Economy.Result.OK and Economy.cash > cash_hunt + 10, str(Economy.cash - cash_hunt))
+	var doe: Deer = herd[herd.size() - 1]
+	player.global_position = doe.global_position + Vector3(0, 2, 80)
+	player.reset_physics_interpolation()
+	await frames(3)
+	var calm := doe.state == Deer.GRAZE
+	NpcDirector.report("gunshot", doe.global_position + Vector3(0, 0, 45), player, 35.0)
+	check("a shot 45 m off sends the herd running", calm and doe.state == Deer.FLEE, "calm %s, state %d" % [calm, doe.state])
+	buck._dead_for = Deer.RESPAWN
+	await frames(3)
+	check("in time the herd fills up again", not buck.is_dead() and not buck.skinned and buck.model.visible)
+	check("buzzards over Dustfall and the canyon", town.get_node_or_null("Wildlife/VulturesDustfall") is Vultures and town.get_node_or_null("Wildlife/VulturesCanyon") is Vultures)
 
 	print("RED CREEK TEST: %s" % ("ALL OK" if failures == 0 else "%d FAILED" % failures))
 	get_tree().quit(failures)

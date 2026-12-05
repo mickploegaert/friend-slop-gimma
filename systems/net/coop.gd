@@ -119,6 +119,8 @@ func leave() -> void:
 		if npc:
 			npc.puppet = false
 	_npc_targets.clear()
+	for deer in Deer.herd(get_tree()):  # and the deer on Pine Ridge
+		deer.puppet = false
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 
 
@@ -337,6 +339,28 @@ func _send_npcs() -> void:
 		data.append_array([p.x, p.y, p.z, npc.rotation.y, npc.velocity.x, npc.velocity.z, npc.health.health,
 			float(NPC_POSES.find("slung" if npc.get("_slung_on") else npc.pose)), 1.0 if npc.weapon_shown() else 0.0])
 	_npc_states.rpc(ids, data)
+	var herd := Deer.states(get_tree())
+	if not herd.is_empty():
+		_herd.rpc(herd)
+
+
+## Client: the host's deer (Pine Ridge), where they are and which are down.
+@rpc("authority", "unreliable_ordered")
+func _herd(data: PackedFloat32Array) -> void:
+	Deer.apply_states(get_tree(), data)
+
+
+## Someone skinned a deer: it's skinned on every machine (one hide per deer).
+func wildlife_skinned(deer: Deer) -> void:
+	if is_online():
+		_skinned.rpc(String(deer.name))
+
+
+@rpc("any_peer", "reliable")
+func _skinned(deer_name: String) -> void:
+	for d in Deer.herd(get_tree()):
+		if String(d.name) == deer_name and not d.skinned:
+			d.mark_skinned()
 
 
 ## Client: build an NPC the host has and we don't (a bounty gang, robbers).
@@ -815,11 +839,12 @@ func _bounty_request(action: String, id: String) -> void:
 ## Host: tell everyone which poster is out and what's done.
 func _on_bounties_changed() -> void:
 	if is_online() and multiplayer.is_server():
-		_bounty_state.rpc(Bounties.active.id if Bounties.active else "", Bounties.status, Bounties.completed)
+		_bounty_state.rpc(Bounties.active.id if Bounties.active else "", Bounties.status, Bounties.completed,
+			Bounties.modifier, Bounties.reward_bonus)
 
 
 @rpc("authority", "reliable")
-func _bounty_state(active_id: String, status: String, completed: Dictionary) -> void:
+func _bounty_state(active_id: String, status: String, completed: Dictionary, modifier: String, bonus: int) -> void:
 	if active_id == "" and Bounties.active != null:
 		Bounties._clear_clues()  # the hunt is over: the clues and the lead go too
 	var was: BountyData = Bounties.active
@@ -830,6 +855,14 @@ func _bounty_state(active_id: String, status: String, completed: Dictionary) -> 
 		Sfx.play("bounty_sting")
 	Bounties.status = status
 	Bounties.completed = completed
+	var same_hunt: bool = Bounties.active != null and Bounties.active == was
+	if modifier != Bounties.modifier or (not same_hunt and modifier != ""):  # this hunt's modifier (GDD §22): the posse reads the same poster
+		Bounties.modifier = modifier
+		if Bounties.modifier_note() != "":
+			Notify.push(tr("On the poster: %s") % Bounties.active.target_name, Bounties.modifier_note(), Notify.INFO)
+	elif same_hunt and bonus > Bounties.reward_bonus:  # the twist: the poster went up
+		Notify.push(tr("The poster just went up"), tr("Somebody wants %s bad: $%d more on the poster.") % [Bounties.active.target_name, bonus - Bounties.reward_bonus], Notify.GOLD)
+	Bounties.reward_bonus = bonus
 	Bounties.changed.emit()
 
 

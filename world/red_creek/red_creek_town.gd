@@ -48,6 +48,7 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	_rng.seed = 1873
+	_rock_rng.seed = 1887  # (its own sequence: the rocks don't shift anything else about)
 	_build_ground()
 	for b in BUILDINGS:
 		_building(b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7])
@@ -56,6 +57,7 @@ func _ready() -> void:
 	_dressing()
 	_hotel_upstairs()
 	_desert()
+	_dustfall()
 	_outlaw_camp()
 	_silver_mine()
 	_ranch()
@@ -70,6 +72,7 @@ func _ready() -> void:
 	_high_noon()
 	_shooting_range()
 	_camp()
+	_wildlife()
 	_batch_scenery()
 	_navigation()
 
@@ -593,21 +596,153 @@ func _desert() -> void:
 		var size := Vector3(_rng.randf_range(10, 26), _rng.randf_range(5, 16), _rng.randf_range(10, 26))
 		if not _clear_of_places(Vector3(cos(a) * r, 0, sin(a) * r), maxf(size.x, size.z) * 0.85):
 			continue  # would land on a hideout, the camp, a hill or the canyon
-		var mesa := group("Mesa%d" % i, nature, Vector3(cos(a) * r, 0, sin(a) * r), _rng.randf() * TAU)
-		var tiers := 2 + _rng.randi() % 2  # stepped, banded rock: wide base, narrower cap
-		var y := -0.5
-		for k in tiers:
-			var shrink := 1.0 - k * 0.28
-			var h := size.y / tiers * (1.15 if k == 0 else 0.9)
-			var band := Color(0.66, 0.36, 0.22).lerp(Color(0.84, 0.6, 0.4), float(k) / tiers + _rng.randf() * 0.2)
-			var tier := _slab("Tier%d" % k, Vector3(size.x * shrink, h, size.z * shrink), Vector3(_rng.randf_range(-1, 1), y + h / 2.0, _rng.randf_range(-1, 1)), band, mesa)
-			tier.rotation.y = _rng.randf_range(-0.2, 0.2)
-			y += h
-		_slab("Scree", Vector3(size.x * 1.2, 1.2, size.z * 1.2), Vector3(0, 0.0, 0), Color(0.72, 0.5, 0.33), mesa).rotation.y = 0.4
+		# banded sandstone (Rock): a flat-topped mesa, or a taller, narrower butte
+		var mesa := Rock.build("butte" if size.y > 11.0 else "mesa", size, _rock_rng, Color(0.68, 0.38, 0.23).lerp(Color(0.8, 0.52, 0.34), _rock_rng.randf()))
+		mesa.name = "Mesa%d" % i
+		nature.add_child(mesa)
+		mesa.position = Vector3(cos(a) * r, -0.4, sin(a) * r)
+		mesa.rotation.y = _rock_rng.randf() * TAU
+		for k in 3:  # scree: boulders tumbled off the sides
+			var off := Vector2(size.x * 0.55, 0).rotated(_rock_rng.randf() * TAU)
+			var stone := Rock.build("boulder", Vector3.ONE * _rock_rng.randf_range(1.5, 3.2), _rock_rng)
+			nature.add_child(stone)
+			stone.position = mesa.position + Vector3(off.x, 0, off.y)
 	# The rail line north of town (Phase 9 runs the train on it).
 	var rail := group("Railway")
 	for i in 70:
 		place("miscellaneous/rail", rail, Vector3(-120.0 + i * 3.45, 0.08, -48.0), PI / 2, Vector3.ONE, false)
+
+
+## Dustfall Desert (GDD §6 "open area: ambushes, caravans, hideouts"; §14 "a
+## dusty desert with stylized rock formations"): the open country south-east of
+## town gets hoodoo clusters, a sandstone arch, boulders, dead trees and
+## bleached bones. All of it off the trails, the hideouts and the creek.
+const DUSTFALL := Vector3(70, 0, 95)
+var _rock_rng := RandomNumberGenerator.new()
+
+
+func _dustfall() -> void:
+	var land := group("Dustfall")
+	var rng := _rock_rng
+	var spot := func(centre: Vector3, spread: float, room: float) -> Vector3:
+		for attempt in 12:
+			var p: Vector3 = centre + Vector3(rng.randf_range(-spread, spread), 0, rng.randf_range(-spread, spread))
+			if _clear_of_places(p, room) and _off_creek(p, room + 5.0) and p.length() > 70.0:
+				return p
+		return Vector3.INF
+	var arch_at: Vector3 = spot.call(DUSTFALL + Vector3(-14, 0, 6), 8.0, 9.0)
+	if arch_at != Vector3.INF:
+		var arch := Rock.arch(rng.randf_range(11.0, 14.0), rng.randf_range(9.0, 11.0), rng)
+		land.add_child(arch)
+		arch.position = arch_at
+		arch.rotation.y = rng.randf() * PI
+	for c in 7:  # hoodoo clusters: stone chimneys with caps, and a needle or two
+		var centre: Vector3 = spot.call(DUSTFALL, 60.0, 8.0)
+		if centre == Vector3.INF:
+			continue
+		for k in rng.randi_range(3, 5):
+			var p := centre + Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6))
+			if not _clear_of_places(p, 2.5) or not _off_creek(p, 6.0):
+				continue
+			var tall := rng.randf_range(4.0, 11.0)
+			var kind := "spire" if rng.randf() < 0.3 else "hoodoo"
+			var h := Rock.build(kind, Vector3(tall * 0.42, tall, tall * 0.42), rng, Color(0.74, 0.44, 0.27).lerp(Color(0.86, 0.62, 0.42), rng.randf() * 0.6))
+			land.add_child(h)
+			h.position = p - Vector3(0, 0.2, 0)
+			h.rotation.y = rng.randf() * TAU
+	for i in 22:  # boulders
+		var p: Vector3 = spot.call(DUSTFALL, 75.0, 3.0)
+		if p == Vector3.INF:
+			continue
+		var b := Rock.build("boulder", Vector3(rng.randf_range(1.6, 4.5), rng.randf_range(1.0, 3.0), rng.randf_range(1.6, 4.5)), rng)
+		land.add_child(b)
+		b.position = p - Vector3(0, 0.3, 0)
+		b.rotation.y = rng.randf() * TAU
+	for i in 3:  # big buttes at the far edge, on the skyline
+		var a := rng.randf_range(0.1, 1.2)
+		var p := DUSTFALL + Vector3(cos(a), 0, sin(a)) * rng.randf_range(95.0, 120.0)
+		if not _clear_of_places(p, 14.0) or not _off_creek(p, 20.0):
+			continue
+		var butte := Rock.build("butte", Vector3(rng.randf_range(18, 28), rng.randf_range(14, 22), rng.randf_range(16, 24)), rng)
+		land.add_child(butte)
+		butte.position = p - Vector3(0, 0.5, 0)
+		butte.rotation.y = rng.randf() * TAU
+	for i in 12:  # dead trees, bleached grey
+		var p: Vector3 = spot.call(DUSTFALL, 70.0, 1.5)
+		if p == Vector3.INF:
+			continue
+		var tree := Rock.dead_tree(rng.randf_range(3.0, 5.5), rng)
+		land.add_child(tree)
+		tree.position = p
+		tree.rotation.y = rng.randf() * TAU
+	for i in 7:  # cattle skulls and scattered bones
+		var p: Vector3 = spot.call(DUSTFALL, 65.0, 1.0)
+		if p == Vector3.INF:
+			continue
+		var bones := _bones(rng)
+		land.add_child(bones)
+		bones.position = p
+		bones.rotation.y = rng.randf() * TAU
+	for i in 16:  # more tumbleweed and cactus out here
+		var p: Vector3 = spot.call(DUSTFALL, 75.0, 1.0)
+		if p == Vector3.INF:
+			continue
+		var kind: String = ["nature/tumbleweed", "nature/cactus_a", "nature/cactus_c", "nature/tumbleweed"][i % 4]
+		place(kind, land, p, rng.randf() * TAU, Vector3.ONE * rng.randf_range(1.0, 1.6), kind != "nature/tumbleweed")
+
+
+## True if `p` is at least `room` from the creek's centre line.
+func _off_creek(p: Vector3, room: float) -> bool:
+	var dir := Vector3(sin(0.35), 0, cos(0.35))  # the creek: 160 m long through (62, 30), turned 0.35
+	var rel := p - Vector3(62, 0, 30)
+	var t := clampf(rel.dot(dir), -80.0, 80.0)
+	return Vector2(rel.x - dir.x * t, rel.z - dir.z * t).length() > room
+
+
+## A bleached cattle skull with a few bones about it (one mesh, no collider).
+func _bones(rng: RandomNumberGenerator) -> MeshInstance3D:
+	var bone := NpcModel.mat(Color(0.93, 0.9, 0.82), 0.9)
+	var p := NpcModel.Parts.new()
+	p.box(bone, Vector3(0, 0.13, 0), Vector3(0.32, 0.24, 0.4))  # the skull
+	p.box(bone, Vector3(0, 0.08, 0.32), Vector3(0.2, 0.14, 0.3))  # the long snout
+	for s in [-1.0, 1.0]:  # horns, out and up
+		p.box(bone, Vector3(s * 0.3, 0.22, -0.08), Vector3(0.32, 0.07, 0.07))
+		p.box(bone, Vector3(s * 0.47, 0.32, -0.08), Vector3(0.07, 0.2, 0.07), Basis(Vector3.FORWARD, -s * 0.3))
+	for i in rng.randi_range(3, 6):  # ribs and a leg bone lying about
+		var at := Vector3(rng.randf_range(-0.9, 0.9), 0.04, rng.randf_range(-1.4, -0.4))
+		p.box(bone, at, Vector3(0.06, 0.06, rng.randf_range(0.35, 0.7)), Basis(Vector3.UP, rng.randf() * TAU))
+	var mi := MeshInstance3D.new()
+	mi.name = "Bones"
+	mi.mesh = p.commit()
+	return mi
+
+
+## GDD §6 "Pine Ridge: forest / hunting": three herds of mule deer on the
+## ridge (Deer: they graze, watch you and bolt; shoot one and skin it for Abe),
+## and buzzards wheeling over the open country.
+const HERDS := [[Vector3(16, 0, -32), 3], [Vector3(-14, 0, 22), 4], [Vector3(20, 0, 42), 3]]  ## ridge-local spot, how many
+
+
+func _wildlife() -> void:
+	var wild := group("Wildlife")
+	var n := 0
+	for h in HERDS:
+		for k in int(h[1]):
+			var deer := Deer.new()
+			deer.name = "Deer%02d" % n  # same path on every co-op machine
+			deer.buck = k == 0
+			var at: Vector3 = h[0] + Vector3(_rock_rng.randf_range(-5, 5), 0, _rock_rng.randf_range(-5, 5))
+			var ground := mound_height(at.x / 34.0, at.z / 60.0, 14.0)  # (the ridge: 34 x 60 m, 14 high; see _pine_ridge)
+			deer.home = PINE_RIDGE + Vector3(at.x, ground, at.z)
+			wild.add_child(deer)
+			deer.global_position = deer.home + Vector3(0, 0.6, 0)
+			deer.rotation.y = _rock_rng.randf() * TAU
+			n += 1
+	for spot in [["VulturesDustfall", DUSTFALL + Vector3(10, 0, 10)], ["VulturesCanyon", CANYON]]:
+		var birds := Vultures.new()
+		birds.name = spot[0]
+		wild.add_child(birds)
+		birds.position = spot[1]
 
 
 ## Where bounty targets hole up (Bounties spawns them at the Camp markers).
@@ -621,6 +756,7 @@ func _outlaw_camp() -> void:
 	for p in [Vector3(3, 0.5, 3), Vector3(-5, 0.5, 4)]:
 		place("clutter/barrel_a", camp, p)
 	place("clutter/dynamite_b", camp, Vector3(1.6, 0.4, 4.0), 0.0, Vector3.ONE, false)
+	_camp_dressing(camp)
 	var fire := OmniLight3D.new()
 	fire.light_color = Color(1.0, 0.55, 0.2)
 	fire.light_energy = 2.5
@@ -632,6 +768,125 @@ func _outlaw_camp() -> void:
 		m.name = "Spawn%d" % i
 		m.position = Vector3(cos(i * 1.6) * 3.5, 0.1, sin(i * 1.6) * 3.5)
 		camp.add_child(m)
+
+
+## GDD §6 "Outlaw Camp: high-risk area": tents round a ring of stones, a
+## lookout tower, a fence with a gap toward the trail, a table where they
+## play cards, a hitching rail and trough, and rock behind it all.
+func _camp_dressing(camp: Node3D) -> void:
+	var rng := _rock_rng
+	var canvas := [Color(0.78, 0.72, 0.58), Color(0.66, 0.6, 0.48), Color(0.58, 0.5, 0.4)]
+	for i in 3:  # tents, out beyond where the gang stands (3.5 m)
+		var a := 2.2 + i * 1.05
+		_tent(camp, Vector3(cos(a), 0, sin(a)) * 9.5, a + PI / 2, canvas[i])
+	# the fire: a ring of stones and crossed logs
+	var wood := NpcModel.mat(Color(0.32, 0.2, 0.12), 0.95)
+	var ash := NpcModel.mat(Color(0.12, 0.1, 0.09), 1.0)
+	var parts := NpcModel.Parts.new()
+	parts.box(ash, Vector3(0, 0.02, 0), Vector3(1.4, 0.04, 1.4))
+	for k in 3:
+		parts.box(wood, Vector3(0, 0.12, 0), Vector3(0.16, 0.16, 1.2), Basis(Vector3.UP, k * PI / 3) * Basis(Vector3.RIGHT, 0.25))
+	var logs := MeshInstance3D.new()
+	logs.name = "Campfire"
+	logs.mesh = parts.commit()
+	camp.add_child(logs)
+	for k in 9:
+		var ring := Vector3(cos(k * TAU / 9), 0, sin(k * TAU / 9)) * 1.1
+		var stone := MeshInstance3D.new()  # (no collider: nobody trips on the fire)
+		stone.mesh = Rock.mesh("boulder", Vector3.ONE * rng.randf_range(0.35, 0.5), rng)
+		stone.material_override = Rock.material(Color(0.5, 0.46, 0.42))
+		camp.add_child(stone)
+		stone.position = ring
+	_lookout(camp, Vector3(-11, 0, -7))
+	# a fence round the back half, the front open toward the trail into town (a
+	# bolting outlaw has somewhere to run)
+	var gap := atan2(0.0 - camp.position.z, 50.0 - camp.position.x)  # toward where the trail leaves town
+	for k in 18:
+		var a := gap + PI * 0.45 + k * (PI * 1.1) / 17.0
+		var at := Vector3(cos(a), 0, sin(a)) * 17.0
+		place("clutter/fence_a", camp, at, -a, Vector3.ONE * 1.1)  # (the kit fence runs along its z: along the ring)
+	# cards and whiskey on a table, chairs round it
+	place("clutter/table_a", camp, Vector3(7, 0, 6), 0.3)
+	for c in [Vector3(7, 0, 7.2), Vector3(5.9, 0, 5.6), Vector3(8.1, 0, 5.4)]:
+		place("clutter/chair", camp, c, rng.randf() * TAU)
+	place("clutter/bottle_b", camp, Vector3(7.1, 0.82, 6), 0.0, Vector3.ONE, false)
+	place("clutter/hitching_post", camp, Vector3(-11.5, 0, 3.5), 1.4)
+	place("clutter/trough_a", camp, Vector3(-12.6, 0, 5.6), 1.4)
+	place("clutter/pickaxe", camp, Vector3(4.2, 0.1, -6.8), 1.2, Vector3.ONE, false)
+	for k in 2:  # rock at their backs
+		var a := gap + PI + (k - 0.5) * 0.9
+		var butte := Rock.build("butte" if k == 0 else "mesa", Vector3(rng.randf_range(14, 20), rng.randf_range(9, 14), rng.randf_range(12, 18)), rng)
+		camp.add_child(butte)
+		butte.position = Vector3(cos(a), 0, sin(a)) * 27.0 - Vector3(0, 0.4, 0)
+		butte.rotation.y = rng.randf() * TAU
+
+
+## An A-frame canvas tent: two slanted panels over a ridge pole.
+func _tent(parent: Node3D, pos: Vector3, rot: float, color: Color) -> StaticBody3D:
+	var tent := StaticBody3D.new()
+	tent.name = "Tent"
+	parent.add_child(tent)
+	tent.position = pos
+	tent.rotation.y = rot
+	var cloth := NpcModel.mat(color, 0.95)
+	var pole := NpcModel.mat(Color(0.35, 0.24, 0.15), 0.9)
+	var p := NpcModel.Parts.new()
+	var w := 1.25  # half the width at the ground
+	var h := 1.9
+	var slope := atan2(h, w)
+	var panel := sqrt(w * w + h * h)
+	for s in [-1.0, 1.0]:
+		p.box(cloth, Vector3(s * w * 0.5, h * 0.5, 0), Vector3(0.05, panel, 3.0), Basis(Vector3.BACK, s * (PI / 2 - slope)))  # leaning in to the ridge
+	p.box(pole, Vector3(0, h + 0.02, 0), Vector3(0.08, 0.08, 3.3))
+	for z in [-1.55, 1.55]:
+		p.box(pole, Vector3(0, h * 0.5, z), Vector3(0.07, h + 0.1, 0.07))
+	p.box(NpcModel.mat(color.darkened(0.25), 0.95), Vector3(0, 0.6, -1.48), Vector3(1.3, 1.2, 0.04))  # the back flap, shut
+	var mi := MeshInstance3D.new()
+	mi.mesh = p.commit()
+	tent.add_child(mi)
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.8, 1.4, 3.0)
+	cs.shape = box
+	cs.position.y = 0.7
+	tent.add_child(cs)
+	return tent
+
+
+## A lookout tower: four posts, a platform with a rail, a ladder up the side.
+func _lookout(parent: Node3D, pos: Vector3) -> void:
+	var tower := StaticBody3D.new()
+	tower.name = "Lookout"
+	parent.add_child(tower)
+	tower.position = pos
+	var timber := NpcModel.mat(Color(0.42, 0.29, 0.18), 0.9)
+	var p := NpcModel.Parts.new()
+	var deck := 4.2
+	for x in [-1.2, 1.2]:
+		for z in [-1.2, 1.2]:
+			p.box(timber, Vector3(x, (deck + 1.1) / 2.0, z), Vector3(0.22, deck + 1.1, 0.22))
+			var cs := CollisionShape3D.new()
+			var post := BoxShape3D.new()
+			post.size = Vector3(0.22, deck + 1.1, 0.22)
+			cs.shape = post
+			cs.position = Vector3(x, (deck + 1.1) / 2.0, z)
+			tower.add_child(cs)
+	p.box(timber, Vector3(0, deck, 0), Vector3(2.8, 0.18, 2.8))  # the deck
+	for side in 4:  # the rail round it
+		var b := Basis(Vector3.UP, side * PI / 2)
+		p.box(timber, b * Vector3(0, deck + 0.9, 1.3), Vector3(2.6, 0.1, 0.1), b)
+	for k in 2:  # cross-bracing
+		p.box(timber, Vector3(0, deck * 0.45, -1.2 + k * 2.4), Vector3(0.12, 3.6, 0.12), Basis(Vector3.FORWARD, 0.65))
+	var mi := MeshInstance3D.new()
+	mi.mesh = p.commit()
+	tower.add_child(mi)
+	var floor_shape := CollisionShape3D.new()
+	var floor_box := BoxShape3D.new()
+	floor_box.size = Vector3(2.8, 0.18, 2.8)
+	floor_shape.shape = floor_box
+	floor_shape.position.y = deck
+	tower.add_child(floor_shape)
+	place("clutter/ladder", tower, Vector3(0, 0, 1.45), 0.0, Vector3(1, deck / 3.0, 1), false)
 
 
 ## A bounty hideout: camp node in group bounty_camps, a fire, Spawn0-3 markers.
@@ -730,8 +985,21 @@ func _silver_mine() -> void:
 	boards.size = Vector3(3.3, 3.4, 0.3)
 	mine.add_child(boards)
 	boards.position = Vector3(0, 0, -6.2)
-	_slab("HillLeft", Vector3(12, 8, 12), Vector3(-15, 3.5, -10), rock.darkened(0.1), mine).rotation.y = 0.4
-	_slab("HillRight", Vector3(14, 9, 12), Vector3(14, 4, -11), rock.lightened(0.05), mine).rotation.y = -0.3
+	for side in [["HillLeft", Vector3(-15, -0.4, -10), Vector3(13, 9, 12)], ["HillRight", Vector3(15, -0.4, -11), Vector3(15, 10, 13)]]:
+		var flank := Rock.build("butte", side[2], _rock_rng, rock.lightened(0.04))
+		flank.name = side[0]
+		mine.add_child(flank)
+		flank.position = side[1]
+		flank.rotation.y = _rock_rng.randf() * TAU
+	var ridge := Rock.build("mesa", Vector3(34, 14, 14), _rock_rng, rock.darkened(0.04))  # the hill's bulk, behind the tunnel
+	ridge.name = "Ridge"
+	mine.add_child(ridge)
+	ridge.position = Vector3(0, -0.4, -27)
+	for body in mine.get_children():  # the tunnel's cut faces: the same banded rock
+		if body is StaticBody3D and String(body.name).begins_with("Hill"):
+			var mi := body.get_child(0) as MeshInstance3D
+			if mi and mi.mesh is BoxMesh:
+				mi.material_override = Rock.material(rock)
 	var shaft := MeshInstance3D.new()  # the dark mouth of the mine
 	var sm := BoxMesh.new()
 	sm.size = Vector3(3.2, 3.4, 0.2)
@@ -770,16 +1038,70 @@ func _ranch() -> void:
 	barn.reparent(ranch, false)
 	barn.position = Vector3(12, 0, -10)
 	barn.rotation.y = 0.0
-	for i in 7:  # the corral
-		var a := i * TAU / 7.0
-		place("clutter/fence_a", ranch, Vector3(cos(a) * 7.0, 0, 9 + sin(a) * 7.0), -a + PI / 2)
-	place("miscellaneous/windmill", ranch, Vector3(-4, 0, 16), 1.2)
-	place("clutter/trough_b", ranch, Vector3(2, 0.26, 9), 0.3)
+	# the corral off to the side, its gate toward the yard: clear of the trail in
+	# (local +z) and of where the gang stands (Spawn0-3), so nobody's penned in
+	const CORRAL := Vector3(15, 0, 8)
+	for i in 14:
+		if i == 8:  # (the gate)
+			continue
+		var a := i * TAU / 14.0
+		place("clutter/fence_a", ranch, CORRAL + Vector3(cos(a), 0, sin(a)) * 6.0, -a, Vector3.ONE * 1.1)  # (along the ring)
+	place("miscellaneous/windmill", ranch, Vector3(8, 0, 17), 1.2)
+	# "The Dry Gulch fire wasn't lightning": what's left of the bunkhouse
+	_burned_shell(ranch, Vector3(-14, 0, 10), 0.3)
+	var rng := _rock_rng
+	for p in [Vector3(-20, 0, -12), Vector3(18, 0, -21), Vector3(-22, 0, 3), Vector3(21, 0, 4), Vector3(4, 0, -22)]:
+		if rng.randf() < 0.5:
+			var tree := Rock.dead_tree(rng.randf_range(3.5, 5.0), rng)
+			ranch.add_child(tree)
+			tree.position = p
+		else:
+			var stone := Rock.build("boulder", Vector3(rng.randf_range(1.5, 3.0), rng.randf_range(1.0, 2.0), rng.randf_range(1.5, 3.0)), rng)
+			ranch.add_child(stone)
+			stone.position = p - Vector3(0, 0.3, 0)
+		ranch.get_child(ranch.get_child_count() - 1).rotation.y = rng.randf() * TAU
+	place("clutter/trough_b", ranch, CORRAL + Vector3(1, 0.26, 1), 0.3)
 	place("clutter/hitching_post", ranch, Vector3(-4, 0.55, 2), 0.0)
 	place("transportation/cart_a", ranch, Vector3(5, 0.53, 1), -0.6)
 	place("clutter/wheel_a", ranch, Vector3(-7, 0.0, 3), 0.5)
 	for p in [Vector3(2, 0.5, -2), Vector3(-1, 0.5, -3)]:
 		place("clutter/barrel_a", ranch, p)
+
+
+## A burned-out frame house: a sooty floor, charred posts at odd heights,
+## fallen beams, a scrap of wall and the stone chimney still standing.
+func _burned_shell(parent: Node3D, pos: Vector3, rot: float) -> void:
+	var shell := StaticBody3D.new()
+	shell.name = "BurnedBunkhouse"
+	parent.add_child(shell)
+	shell.position = pos
+	shell.rotation.y = rot
+	var char_wood := NpcModel.mat(Color(0.13, 0.1, 0.09), 1.0)
+	var soot := NpcModel.mat(Color(0.2, 0.18, 0.17), 1.0)
+	var stone := Rock.material(Color(0.4, 0.37, 0.34))  # fieldstone, blackened
+	var p := NpcModel.Parts.new()
+	p.box(soot, Vector3(0, 0.04, 0), Vector3(6.2, 0.08, 5.2))
+	var posts := [[Vector3(-3, 0, -2.5), 2.4], [Vector3(3, 0, -2.5), 1.1], [Vector3(-3, 0, 2.5), 1.6], [Vector3(3, 0, 2.5), 0.7], [Vector3(0, 0, -2.5), 1.9]]
+	for post in posts:
+		p.box(char_wood, post[0] + Vector3(0, post[1] / 2.0, 0), Vector3(0.24, post[1], 0.24))
+	for k in 4:  # what's left of the back wall: a few planks, burned off ragged
+		p.box(char_wood, Vector3(-2.4 + k * 0.5, 0.5 + (k % 2) * 0.25, -2.5), Vector3(0.45, 1.0 + (k % 2) * 0.5, 0.06))
+	p.box(char_wood, Vector3(0.6, 0.35, 0.4), Vector3(0.2, 0.2, 4.8), Basis(Vector3.UP, 0.6) * Basis(Vector3.RIGHT, 0.12))  # fallen beams
+	p.box(char_wood, Vector3(-1.0, 0.2, 1.2), Vector3(3.6, 0.18, 0.18), Basis(Vector3.UP, -0.3))
+	p.box(char_wood, Vector3(1.8, 0.6, -1.6), Vector3(0.18, 0.18, 2.6), Basis(Vector3.RIGHT, 0.5))
+	p.box(stone, Vector3(3.2, 2.1, 0.6), Vector3(1.0, 4.2, 1.0))  # the chimney
+	p.box(stone, Vector3(3.2, 0.5, 0.6), Vector3(1.4, 1.0, 1.6))
+	p.box(stone, Vector3(3.2, 4.3, 0.6), Vector3(0.8, 0.3, 0.8))
+	var mi := MeshInstance3D.new()
+	mi.mesh = p.commit()
+	shell.add_child(mi)
+	for c in [[Vector3(3.2, 2.1, 0.6), Vector3(1.4, 4.2, 1.6)], [Vector3(-3, 1.2, -2.5), Vector3(0.24, 2.4, 0.24)], [Vector3(0, 0.95, -2.5), Vector3(0.24, 1.9, 0.24)]]:
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = c[1]
+		cs.shape = box
+		cs.position = c[0]
+		shell.add_child(cs)
 
 
 ## Wagon trails from town out to each place, so you can find your way.
@@ -844,6 +1166,8 @@ func _clear_of_places(p: Vector3, radius: float) -> bool:
 	for h in HILLS:
 		if p.distance_to(h[0]) < radius + maxf(h[1], h[2]):
 			return false
+	if absf(p.z + 48.0) < radius + 5.0 and absf(p.x) < 125.0 + radius:  # the rail line, where the train runs
+		return false
 	for e: Vector3 in TRAIL_ENDS:  # and off the trails, so riders (and travelling outlaws) get through
 		var a := trail_from(e)
 		var t := clampf((p - a).dot(e - a) / (e - a).length_squared(), 0.0, 1.0)
@@ -959,21 +1283,32 @@ func _canyon() -> void:
 				var h: float = tall / 3.0
 				var inset: float = k * 1.1  # each band steps back from the canyon floor
 				var band := Color(0.3, 0.22, 0.2).lerp(Color(0.5, 0.33, 0.25), float(k) / 3.0 + _rng.randf() * 0.15)
-				_slab("Band%d" % k, Vector3(10.0 - inset, h, 11.6), Vector3(side * inset / 2.0, y + h / 2.0, 0), band, wall)
+				var slab := _slab("Band%d" % k, Vector3(10.0 - inset, h, 11.6), Vector3(side * inset / 2.0, y + h / 2.0, 0), band, wall)
+				(slab.get_child(0) as MeshInstance3D).material_override = Rock.material(band)  # the same strata as the desert rock
 				y += h
 				if k == 0:
 					ledge[[side, i]] = y
 	# GDD §6, vertical combat: two of the gang stand on the first ledge either side
 	# of the camp with rifles, looking down-canyon at the way in (Bounties: "perch").
-	for perch in [[-1.0, 4, "Spawn2"], [1.0, 3, "Spawn3"]]:
+	for perch in [[-1.0, 5, "Spawn2"], [1.0, 3, "Spawn3"]]:  # (Spawn2 a chunk up from the cache outcrop, so its roof is not in his way)
 		var m := canyon.get_node(perch[2]) as Marker3D
 		m.position = Vector3(perch[0] * 5.15, ledge[[perch[0], perch[1]]] + 0.15, -38.0 + perch[1] * 10.8)
 		m.rotation.y = PI  # facing the mouth (local -z)
 		m.set_meta("perch", true)
 	_canyon_lookout(canyon)
 	for p in [Vector3(-2.5, 0.0, -14.0), Vector3(2.8, 0.0, 9.0), Vector3(-2.0, 0.0, 22.0)]:  # fallen boulders
-		var rock := _slab("Boulder", Vector3(1.6, 1.2, 1.8), p + Vector3(0, 0.5, 0), Color(0.33, 0.25, 0.22), canyon)
-		rock.rotation = Vector3(0.2, _rng.randf() * TAU, 0.15)
+		var rock := Rock.build("boulder", Vector3(1.9, 1.5, 2.1), _rock_rng, Color(0.36, 0.27, 0.23))
+		canyon.add_child(rock)
+		rock.position = p - Vector3(0, 0.2, 0)
+		rock.rotation.y = _rock_rng.randf() * TAU
+	for side in [-1.0, 1.0]:  # the rim: broken rock above and behind the walls, so the skyline isn't a ruler
+		for i in 5:
+			var z: float = -34.0 + i * 17.0 + _rock_rng.randf_range(-3, 3)
+			var size := Vector3(_rock_rng.randf_range(9, 13), _rock_rng.randf_range(10, 17), _rock_rng.randf_range(9, 13))  # (at most ~8 m from the centre: stays behind the ledges)
+			var crag := Rock.build("mesa" if i % 2 else "butte", size, _rock_rng, Color(0.38, 0.27, 0.22).lerp(Color(0.5, 0.34, 0.26), _rock_rng.randf()))
+			canyon.add_child(crag)
+			crag.position = Vector3(side * _rock_rng.randf_range(17.0, 20.0), -0.5, z)
+			crag.rotation.y = _rock_rng.randf() * TAU
 	place("transportation/cart_c", canyon, Vector3(-1.5, 0.91, -11.0), 0.2)
 	place("clutter/crate", canyon, Vector3(2.4, 0.0, -4.0), 0.6)
 	place("clutter/barrel_a", canyon, Vector3(2.6, 0.5, -2.6))
@@ -1023,9 +1358,12 @@ func _canyon_lookout(canyon: Node3D) -> void:
 func _canyon_cache(canyon: Node3D) -> void:
 	var cave := group("Cache", canyon, Vector3(-4.6, 0, 3.0))  # x runs out of the wall into the canyon
 	var rock := Color(0.36, 0.26, 0.22)
+	var faces: Array[StaticBody3D] = []
 	for z in [-1.6, 1.6]:
-		_slab("Side", Vector3(3.0, 3.6, 0.8), Vector3(1.5, 1.3, z), rock.lightened(_rng.randf() * 0.1), cave)
-	_slab("Roof", Vector3(3.4, 1.2, 4.0), Vector3(1.6, 3.6, 0), rock.darkened(0.05), cave)
+		faces.append(_slab("Side", Vector3(3.0, 3.6, 0.8), Vector3(1.5, 1.3, z), rock.lightened(_rng.randf() * 0.1), cave))
+	faces.append(_slab("Roof", Vector3(3.4, 1.2, 4.0), Vector3(1.6, 3.6, 0), rock.darkened(0.05), cave))
+	for f in faces:
+		(f.get_child(0) as MeshInstance3D).material_override = Rock.material(rock)
 	place("clutter/lantern", cave, Vector3(0.5, 0.0, 0.85), 0.0, Vector3.ONE, false)
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.7, 0.35)
@@ -1166,7 +1504,7 @@ const TOWNSFOLK := [
 	["Sheriff Hollis", "police", "Sheriff", Vector3(1.5, 0.2, 2.0), ["Bring 'em in breathing and the county pays full.", "Posters are on the board outside. Pick one."], ""],
 	["Deputy Ruth", "police", "", Vector3(-24, 0.1, 3), ["Keep your iron holstered on Main Street.", "Sheriff's been short of hands since the train job."], ""],
 	["Miss Kitty", "casino_staff", "Saloon", Vector3(-5.0, 0.2, -2.4), ["Whiskey's a dollar, trouble's extra.", "Hank cheats at dice. Everybody knows. Nobody can prove it."], ""],
-	["Abe the Storekeep", "merchant_friendly", "GeneralStore", Vector3(0, 0.2, -2), [], "frontier_store"],
+	["Abe the Storekeep", "merchant_friendly", "GeneralStore", Vector3(0, 0.2, -2), ["Deer hides off Pine Ridge? I'll buy every one you bring. Venison too.", "Bandages, beans and bullets. What else does a body need?"], "frontier_store"],
 	["Gus the Gunsmith", "merchant_grumpy", "Gunsmith", Vector3(0, 0.2, -2.5), [], "frontier_gunsmith"],
 	["Doc Whitlow", "resident", "Doctor", Vector3(0, 0.2, 0), ["Hold still. This'll only hurt a lot.", "Bring me a live one some day - the dead ones don't pay."], ""],
 	["Old Pete", "resident", "", Vector3(6, 0.1, -6.5), ["Seen a man ride out east last night. Fast. Real fast.", "Red Creek used to be quiet. Then they laid the rails.", "Three dollars buys you a seat to the end of the line. Ticket window's on the platform."], ""],
@@ -1458,6 +1796,17 @@ func _station() -> void:
 	place("clutter/barrel_b", st, Vector3(-6.5, 0.67, 0.4))
 	var bench := place("clutter/chair", st, Vector3(-2.0, 0.78, 0.8), PI)
 	bench.scale = Vector3(2.4, 1, 1)
+	# the depot (ticket office and freight room) behind the platform, its door to the track
+	var depot := _building("Depot", 0.0, 1, 2, 2, 1, "signs/sign_d", "walls/wall_door_b")
+	depot.reparent(st, false)
+	depot.position = Vector3(13.5, 0, 6.5)
+	place("miscellaneous/water_tank", st, Vector3(-13.0, 0, 2.5))  # for the engine
+	for c in [[Vector3(7.6, 0.17, -0.7), 0.1], [Vector3(8.5, 0.17, -0.5), -0.2], [Vector3(8.0, 0.77, -0.6), 0.5]]:  # freight waiting
+		place("clutter/crate", st, c[0], c[1])
+	place("clutter/barrel_a", st, Vector3(-11.0, 0.5, 4.2))
+	place("clutter/barrel_b", st, Vector3(-10.2, 0.67, 4.8))
+	for lx in [-4.5, 4.5]:  # lamps under the roof
+		place("clutter/lantern", st, Vector3(lx, STOREY - 0.45, 1.3), 0.0, Vector3.ONE, false)
 	var tickets := Passage.new()  # GDD §4: the train to the halts at either end of the line
 	tickets.name = "Tickets"
 	tickets.line_name = "Red Creek railroad"

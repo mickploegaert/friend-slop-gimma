@@ -18,6 +18,7 @@ not features, and aren't listed.
 | GDD | Status | Where / evidence |
 |---|---|---|
 | Cast: Marshal Elias Ward, Mara Bell, Silas Crow, Jonah Pike, Evelyn Ward, The Broker | In | `Story.CAST`, `data/bounties/silas_crow.tres` |
+| Story via gameplay, NPCs and short dialogues (§22) | In | The beats (`Story._script`), each choice answered in character (`Story.REPLIES`; tests "and she answers what you said", "every story choice gets a reply"), and between them every named townsperson talks about the act, your choices, your fame and your poster (`TownTalk`; tests "Mara talks about where the story is" ff.) |
 | Acts I–V (Nobody, The Trail, No Clean Hands, The Red Creek Job, Wanted) with their beats | In | `Story.ACTS`, beats in `systems/story/story.gd`; story checks in `red_creek_test` |
 | Endings: Law, Outlaw, Free Agents, Double-Cross | In | `Story.ENDINGS`, `Story.final_choice`, `Factions.ENDINGS` |
 
@@ -52,6 +53,7 @@ not features, and aren't listed.
 | Blackstone Canyon: cliffs, caves, sniper positions | In | Ledge riflemen, lookout deck, cache tunnel (§4f in LAUNCH_PLAN) |
 | Old Mine: gold, outlaws, hidden clues | In | Silver mine, dynamite tunnel, gang leader |
 | Pine Ridge: forest, tracking, camps, rare targets | In | Pine Ridge, trapper's cabin, Lily |
+| Pine Ridge "Bos / jacht" (forest / hunting): game to hunt | In | `Deer`: three herds graze, look up and bolt (from riders sooner, and from gunfire); shoot, skin (E) for a hide and venison, Abe buys both; the herd fills up again. Host runs it in co-op (`Coop._herd`). Buzzards over Dustfall and the canyon (`Vultures`). Tests "walk up on a deer and it bolts" ff. |
 | Rail Line: trains, robberies, chases | In | `Train`, train robbery event, Last Train |
 | Outlaw Camp: elite enemies, story missions | In | `OutlawCamp`; Silas Crow's last act |
 
@@ -120,8 +122,11 @@ when you wait too long (`WorldEvents.KINDS`; `event_test`, `red_creek_test`).
 
 ## §14 Art
 Low-poly kit buildings, NPCs in different hats (`NpcModel.KIT_HATS`), simple weapon models, and a
-day/night cycle (sunsets, nights) are in. These are judged by eye: screenshots come from
-`tools/red_creek_shots.gd`.
+day/night cycle (sunsets, nights) are in. "A dusty desert with stylized rock formations": banded,
+flat-shaded sandstone built by `Rock` (mesas, buttes, hoodoos, spires, boulders, an arch), since the
+kit has no rocks. Dustfall Desert has hoodoo clusters, the arch, dead trees and bleached skulls; the
+Outlaw Camp has tents, a fire ring, a lookout tower and a fence; the silver mine sits in a ridge.
+These are judged by eye: screenshots come from `tools/red_creek_shots.gd`.
 
 ## §15 Audio
 | GDD | Status | Where / evidence |

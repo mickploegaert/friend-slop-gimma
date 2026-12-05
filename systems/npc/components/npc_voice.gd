@@ -51,7 +51,7 @@ func dialogue_line() -> String:
 			if state == "routine":
 				npc.set_behavior("talk")
 			return seen
-	var own: PackedStringArray = npc.lines
+	var own: PackedStringArray = TownTalk.lines_for(npc) + npc.lines  # Red Creek: the story, your fame, your poster first
 	var pool: PackedStringArray = own if not own.is_empty() else profile.lines_talk
 	if pool.is_empty():
 		return "..."
