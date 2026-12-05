@@ -20,6 +20,13 @@ const WHITE := Color(0.95, 0.94, 0.9)
 const GOLD := Color(1.0, 0.78, 0.3)
 
 static var _mats := {}
+## Out West the hats come from the Low Poly Wild West kit (clutter/hat_*): look
+## name -> kit model. Surface 0 is the felt (takes the wearer's hat colour),
+## surface 1 the band. Island hats (straw, cap, police...) stay hand-built.
+const KIT_HATS := {"cowboy": "hat_a", "fedora": "hat_b", "top": "hat_c"}
+const KIT_HAT_Y := 1.79  ## brim on the brow
+const KIT_HAT_SCALE := 1.1
+static var _hat_scenes := {}
 ## Red Creek sets this: everybody dresses for the frontier (see _westernize).
 static var western := false
 
@@ -156,8 +163,10 @@ static func _westernize(lk: Dictionary, role: int, r: RandomNumberGenerator, out
 			lk.hat_color = Color(0.1, 0.09, 0.08)
 			lk.extras.append_array(["bandana", "holster"])
 			lk.facial = ["stubble", "beard", "mustache"][r.randi() % 3]
-		NpcProfile.Role.MERCHANT:
-			lk.hat = "none" if r.randf() < 0.5 else "fedora"
+		NpcProfile.Role.MERCHANT:  # shopkeepers: bareheaded, a gambler's hat or a top hat
+			lk.hat = ["none", "fedora", "top"][r.randi() % 3]
+			if lk.hat == "top":
+				lk.hat_color = Color(0.11, 0.1, 0.1)
 			if not "apron" in lk.extras:
 				lk.extras.append("apron")
 
@@ -336,6 +345,10 @@ static func build(body: Node3D, lk: Dictionary, shirt: StandardMaterial3D) -> vo
 	hm.scale = Vector3.ONE * 1.08
 	hm.mesh = h.commit(Vector3(0, -1.62, 0))
 	# ----- hat
+	if western and KIT_HATS.has(lk.hat):
+		_kit_hat(body, lk)
+		lk = lk.duplicate()
+		lk.hat = "none"  # skip the hand-built one below
 	var hc := mat(lk.hat_color, 0.9)
 	var ht := Parts.new()
 	match lk.hat:
@@ -412,6 +425,26 @@ static func build(body: Node3D, lk: Dictionary, shirt: StandardMaterial3D) -> vo
 				l.box(mat(Color(0.12, 0.1, 0.09)), Vector3(0, -0.895, 0.035), Vector3(0.104, 0.012, 0.254))
 		_part(pivot, "Leg", l)
 	body.set_meta("size", lk.height)
+
+
+## A kit hat on the head, in the wearer's colour (the top hat keeps its red band).
+static func _kit_hat(body: Node3D, lk: Dictionary) -> Node3D:
+	var key: String = KIT_HATS[lk.hat]
+	if not _hat_scenes.has(key):
+		_hat_scenes[key] = load("res://assets/models/wild_west/clutter/%s.fbx" % key)
+	var hat := (_hat_scenes[key] as PackedScene).instantiate() as Node3D
+	hat.name = "Hat"
+	hat.position = Vector3(0, KIT_HAT_Y, 0)
+	hat.scale = Vector3.ONE * KIT_HAT_SCALE
+	body.add_child(hat)
+	var felt := mat(lk.hat_color, 0.9)
+	var band := mat((lk.hat_color as Color).darkened(0.6), 0.8)
+	for m in hat.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		mi.set_surface_override_material(0, felt)
+		if lk.hat != "top" and mi.mesh.get_surface_count() > 1:
+			mi.set_surface_override_material(1, band)
+	return hat
 
 
 static func _part(parent: Node3D, name: String, p: Parts) -> MeshInstance3D:

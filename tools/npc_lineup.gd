@@ -1,7 +1,8 @@
 extends SceneTree
 ## Photographs a line-up of NPCs (one per role, plus variants) for art review:
-##   Godot_console.exe --path . --script res://tools/npc_lineup.gd -- <out dir>
+##   Godot_console.exe --path . --script res://tools/npc_lineup.gd -- <out dir> [western]
 
+const WEST := ["resident", "resident", "merchant_friendly", "merchant_shady", "police", "criminal", "criminal", "resident", "merchant_friendly", "resident", "police", "criminal", "merchant_shady"]
 const PROFILES := ["resident", "resident", "resident", "tourist", "tourist", "merchant_friendly", "merchant_shady",
 	"casino_staff", "casino_staff", "guard", "police", "criminal", "islander_strange"]
 
@@ -12,6 +13,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var out: String = OS.get_cmdline_user_args()[0]
+	var west := OS.get_cmdline_user_args().size() > 1 and OS.get_cmdline_user_args()[1] == "western"
+	NpcModel.western = west
 	get_root().size = Vector2i(1600, 900)
 	var world := Node3D.new()
 	get_root().add_child(world)
@@ -36,7 +39,7 @@ func _run() -> void:
 	var scene: PackedScene = load("res://npcs/npc.tscn")
 	for i in PROFILES.size():
 		var n: Node3D = scene.instantiate()
-		n.set("profile", load("res://data/npcs/%s.tres" % PROFILES[i]))
+		n.set("profile", WesternBarks.profile(WEST[i % WEST.size()]) if west else load("res://data/npcs/%s.tres" % PROFILES[i]))
 		n.set("npc_name", "Lineup%d" % i)
 		if i == 8:
 			n.set("outfit", "dealer")
@@ -54,6 +57,6 @@ func _run() -> void:
 		cam.fov = shot[3]
 		for k in 8:
 			await process_frame
-		get_root().get_texture().get_image().save_png("%s/%s.png" % [out, shot[0]])
+		get_root().get_texture().get_image().save_png("%s/%s%s.png" % [out, shot[0], "_west" if west else ""])
 		print("shot ", shot[0])
 	quit()

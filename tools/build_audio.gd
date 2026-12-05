@@ -3,6 +3,8 @@ extends SceneTree
 ## as AudioStreamWAV resources (assets/audio/**.res). Pure synthesis: no
 ## samples, no licences. Re-run after changing a recipe:
 ##   Godot_console.exe --headless --path . --script res://tools/build_audio.gd
+## Only the guitar stings (Sfx.STINGS), quick:
+##   Godot_console.exe --headless --path . --script res://tools/build_audio.gd -- stings
 
 const RATE := 22050
 
@@ -11,6 +13,11 @@ var rng := RandomNumberGenerator.new()
 
 func _initialize() -> void:
 	var t := Time.get_ticks_msec()
+	if "stings" in OS.get_cmdline_user_args():
+		stings()
+		print("Stings baked in %.1f s." % ((Time.get_ticks_msec() - t) / 1000.0))
+		quit()
+		return
 	music_island()
 	music_casino()
 	amb_waves()
@@ -18,8 +25,16 @@ func _initialize() -> void:
 	amb_night()
 	amb_casino()
 	sfx_files()
+	stings()
 	print("Audio built in %.1f s." % ((Time.get_ticks_msec() - t) / 1000.0))
 	quit()
+
+
+## Bakes Sfx's plucked-guitar stings so the game doesn't synthesise them at boot.
+func stings() -> void:
+	var sfx: Node = root.get_node("Sfx")
+	for id in sfx.STINGS:
+		ResourceSaver.save(sfx.sting(id), "res://assets/audio/sfx/%s.res" % id)
 
 
 # ---------------------------------------------------------------- output

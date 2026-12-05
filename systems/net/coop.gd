@@ -304,7 +304,7 @@ func _spawn_npc(npc_id: String, display: String, kind: String, max_health: int, 
 
 ## Optional PvP (GDD: co-op first, PvP optional): the host decides for everyone.
 func set_pvp(on: bool) -> void:
-	if is_client():
+	if is_client() or (on and Demo.on()):
 		return
 	Combat.pvp_enabled = on
 	if is_online():

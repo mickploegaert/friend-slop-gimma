@@ -12,6 +12,7 @@ extends Node
 signal act_changed(act: int)
 signal beat_done(id: String)
 signal ending_chosen(ending: String)
+signal demo_ended  ## the Steam demo stops before Act III (Demo.LAST_ACT)
 
 const ACTS := ["", "Nobody", "The Trail", "No Clean Hands", "The Red Creek Job", "Wanted"]
 const ENDINGS := ["", "law", "outlaw", "free", "double_cross"]
@@ -243,6 +244,9 @@ func _finish(beat: String) -> void:
 func _advance(to: int) -> void:
 	if act() >= to:
 		return
+	if Demo.on() and to > Demo.LAST_ACT:
+		_demo_end()
+		return
 	set_flag("act", to)
 	Notify.push(tr("ACT %s - %s") % [["", "I", "II", "III", "IV", "V"][to], act_name(to)], _act_hint(to), Notify.GOLD)
 	act_changed.emit(to)
@@ -261,8 +265,21 @@ func _act_hint(to: int) -> String:
 	return ""
 
 
+## The demo's last page: Act II is done, the rest waits in the full game.
+func _demo_end() -> void:
+	if flag("demo_end") > 0:
+		return
+	set_flag("demo_end", 1)
+	Notify.push(tr("TO BE CONTINUED"), tr("Marshal Ward, the Red Creek Job and Silas Crow are waiting in the full game."), Notify.GOLD)
+	demo_ended.emit()
+	if get_tree().root.has_node("Main"):  # not in bare tests
+		get_tree().root.add_child(DemoEndCard.new())
+
+
 ## What to do next, for the journal.
 func objective() -> String:
+	if flag("demo_end") > 0:
+		return tr("That's the end of the demo - thanks for riding with us. Red Creek is still yours to roam.")
 	if ending() != "":
 		return tr("It's over. %s") % tr(Factions.ENDINGS[ending()][0])
 	match act():

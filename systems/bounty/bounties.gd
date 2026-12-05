@@ -323,7 +323,7 @@ func find(id: String) -> BountyData:
 
 
 func available() -> Array[BountyData]:
-	return posters.filter(func(b: BountyData) -> bool: return not completed.has(b.id) and b != active and b.story_act <= Story.act() and is_known(b) 		and Progression.reputation >= b.min_fame)
+	return posters.filter(func(b: BountyData) -> bool: return not completed.has(b.id) and b != active and b.story_act <= Story.act() and is_known(b) and Progression.reputation >= b.min_fame and Demo.allows(b))
 
 
 ## Secret posters only count once you've bought the name.
@@ -333,13 +333,13 @@ func is_known(b: BountyData) -> bool:
 
 ## Posters nobody's sold you yet (the secret offer event picks from these).
 func secrets_left() -> Array[BountyData]:
-	return posters.filter(func(b: BountyData) -> bool: return b.secret and not is_known(b) and not completed.has(b.id))
+	return posters.filter(func(b: BountyData) -> bool: return b.secret and not is_known(b) and not completed.has(b.id) and Demo.allows(b))
 
 
 ## Takes a poster and puts the outlaw at a camp. Returns false if busy.
 func accept(id: String) -> bool:
 	var b := find(id)
-	if b == null or active != null or completed.has(id) or b.story_act > Story.act() or not is_known(b) or Progression.reputation < b.min_fame:
+	if b == null or active != null or completed.has(id) or b.story_act > Story.act() or not is_known(b) or Progression.reputation < b.min_fame 			or not Demo.allows(b):
 		return false
 	var camp := _camp(b)
 	if camp == null:

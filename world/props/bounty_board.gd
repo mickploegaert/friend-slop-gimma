@@ -59,6 +59,8 @@ func open() -> void:
 	ui.add_child(box)
 	var title := Label.new()
 	title.text = tr("WANTED - Red Creek Territory      You: %s (fame %d, honour %+d)") % [Bounties.title(), Progression.reputation, Bounties.honor]
+	if Demo.on():
+		title.text += "   " + tr("[DEMO]")
 	box.add_child(title)
 	if Bounties.active:
 		var b := Bounties.active
@@ -96,7 +98,7 @@ func open() -> void:
 				close())
 		elif Bounties.available().is_empty():
 			var none := Label.new()
-			none.text = tr("No posters left. The territory is quiet - for now.")
+			none.text = tr("That's every poster in the demo. The rest of the territory opens up in the full game.") if Demo.posters_done() 				else tr("No posters left. The territory is quiet - for now.")
 			box.add_child(none)
 	_button(box, tr("Close"), close)
 	GameManager.open_menu(ui)

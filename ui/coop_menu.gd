@@ -38,6 +38,7 @@ func _ready() -> void:
 			Coop.set_pvp(on)
 		_refresh())
 	box.add_child(_pvp)
+	_pvp.visible = not Demo.on()  # the Steam demo is co-op only
 	_button(box, tr("Leave co-op"), func() -> void:
 		Coop.leave()
 		_refresh())
