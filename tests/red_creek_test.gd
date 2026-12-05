@@ -670,8 +670,31 @@ func _ready() -> void:
 	await secs(0.8)
 	var inside: Vector3 = coach.global_transform.affine_inverse() * player.global_position
 	check("you can stand in the coach as it rolls", inside.y > 0.5 and inside.y < 1.6 and absf(inside.x) < 1.2 and absf(inside.z) < 4.3, str(inside))
-	check("the passengers go for their guns", vance.state == "attack", vance.state)
+	var train_dlg: Node = get_tree().get_first_node_in_group("choice_dialog")
+	check("he calls you out: a duel on the train (GDD §5)", Bounties._train_called and train_dlg.visible)
+	train_dlg.choose(1)  # no: shoot it out with the lot of them
+	await secs(0.6)
+	check("turn him down: the passengers go for their guns", vance.state == "attack", vance.state)
 	Bounties.abandon()
+	await frames(2)
+	Bounties.completed.erase("last_train")
+	if Bounties.accept("last_train"):
+		var vance2: Node3D = Bounties.target
+		var coach2: AnimatableBody3D = town.train.coach()
+		player.global_position = coach2.global_transform * Vector3(0, 0.8, -3.4)
+		player.reset_physics_interpolation()
+		await secs(0.8)
+		var dlg2: Node = get_tree().get_first_node_in_group("choice_dialog")
+		if dlg2.visible:
+			dlg2.choose(0)  # face him
+		var dt0 := Time.get_ticks_msec()
+		while Bounties.duel.phase != Duel.Phase.DRAW and Time.get_ticks_msec() - dt0 < 6000:
+			await get_tree().process_frame
+		Bounties.duel.player_shoots()
+		await frames(2)
+		check("face him on the train and outdraw him: winged, alive, yours", vance2.get_meta("surrendered", false) and not vance2.is_dead(),
+			"phase %d, state %s" % [Bounties.duel.phase, vance2.state])
+		Bounties.abandon()
 	player.health.health = player.health.max_health
 	player.global_position = Vector3(0, 0.3, 10)
 	player.reset_physics_interpolation()

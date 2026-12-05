@@ -39,6 +39,8 @@ var hideout_pos := Vector3.INF  ## where the target is headed / holed up (clues 
 var hideout := ""  ## the camp the target is at or riding to (smart ones move)
 var duel: Duel  ## an aggressive target's call-out
 var _temper_done := false  ## the target's temper has shown itself this hunt
+var _train_called := false  ## the train target has called you out (GDD §5 "duel on the train")
+var _train_answered := false  ## ...and you've answered (faced him, or not)
 const PATIENCE := 480.0  ## GDD §12: leave a target alone this long (seconds, nobody near) and they move on
 var waited := 0.0
 var _moved_on := false
@@ -185,18 +187,29 @@ func _guard_hostages() -> void:
 		Notify.push(tr("A miner is dead"), tr("They meant it. Be quicker - or quieter."), Notify.BAD)
 
 
-## Last Train: the compass follows the train; walk into the coach (or show
-## yourself at a window) and the whole party goes for their guns.
+## Last Train: the compass follows the train. Walk into the coach (or show
+## yourself at a window) and he calls you out to a duel there on the train
+## (GDD §5); turn him down, or lose, and the whole party goes for their guns.
 func _ride_the_train(p: Node3D, d: float) -> void:
 	lead = target.global_position
 	lead_radius = 6.0 if d < 60.0 else 20.0
 	lead_changed.emit()
-	if target.state != "scripted":
+	var party: Array = []  # whoever's still sitting quiet in the coach
+	for n in [target] + gang:
+		if is_instance_valid(n) and not n.is_dead() and n.state == "scripted" and not n.get_meta("surrendered", false):
+			party.append(n)
+	if party.is_empty():
 		return
-	var party: Array = [target] + gang
-	if not party.any(func(n: Node3D) -> bool: return is_instance_valid(n) and not n.is_dead() and n.global_position.distance_to(p.global_position) < 9.0 and n.can_see(p)):
+	if _train_called and (not _train_answered or duel.phase in [Duel.Phase.STEADY, Duel.Phase.DRAW]):
+		return  # the duel's on: the boys stay out of it
+	if not party.any(func(n: Node3D) -> bool: return n.global_position.distance_to(p.global_position) < 9.0 and n.can_see(p)):
 		return
-	target.say(tr("Lawman on the train!"), Color(1, 0.5, 0.4), true)
+	if not _train_called and target in party:  # GDD §5 Train Robber: "duel on the train" - between the benches
+		_train_called = true
+		target.say(tr("On my train? Then we settle it here, friend. Just you and me."), Color(1, 0.8, 0.6), true)
+		challenge(p)
+		return
+	party[0].say(tr("Lawman on the train!"), Color(1, 0.5, 0.4), true)
 	for n in party:
 		if is_instance_valid(n) and not n.is_dead():
 			n.rest_behavior = "guard"
@@ -303,6 +316,7 @@ func challenge(p: Node3D) -> void:
 
 
 func _on_challenge_answer(choice: int) -> void:
+	_train_answered = true
 	if status != "hunting" or not is_instance_valid(target) or target.is_dead():
 		return
 	if choice == 0 and duel.start(target, 0, 0.55 - active.danger * 0.04):
@@ -369,6 +383,8 @@ func accept(id: String) -> bool:
 	waited = 0.0
 	_moved_on = false
 	_persuade_tried = false
+	_train_called = false
+	_train_answered = false
 	target = _spawn_outlaw(camp, b, b.target_name, 0, true)
 	_boss_phase = 0
 	if b.unarmed:  # a runaway: no gun, no fight in them - and no running to the law either
