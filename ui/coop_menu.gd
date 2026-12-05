@@ -3,12 +3,13 @@ extends PanelContainer
 
 var _status: Label
 var _address: LineEdit
+var _pvp: CheckButton
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_CENTER)
-	custom_minimum_size = Vector2(420, 230)
-	position = Vector2(-210, -115)
+	custom_minimum_size = Vector2(420, 260)
+	position = Vector2(-210, -130)
 	var box := VBoxContainer.new()
 	add_child(box)
 	var title := Label.new()
@@ -30,6 +31,13 @@ func _ready() -> void:
 	_button(row, tr("Join"), func() -> void:
 		Coop.join(_address.text.strip_edges())
 		_status.text = tr("Connecting..."))
+	_pvp = CheckButton.new()
+	_pvp.text = tr("PvP (players can shoot each other) - host decides")
+	_pvp.toggled.connect(func(on: bool) -> void:
+		if on != Combat.pvp_enabled:
+			Coop.set_pvp(on)
+		_refresh())
+	box.add_child(_pvp)
 	_button(box, tr("Leave co-op"), func() -> void:
 		Coop.leave()
 		_refresh())
@@ -58,6 +66,8 @@ func _refresh() -> void:
 		_status.text = tr("Hosting. Riders connected: %d.") % Coop.peer_count()
 	else:
 		_status.text = tr("Riding with a host (%d others).") % Coop.peer_count()
+	_pvp.set_pressed_no_signal(Combat.pvp_enabled)
+	_pvp.disabled = Coop.is_client()
 
 
 func close() -> void:

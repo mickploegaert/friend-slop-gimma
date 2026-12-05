@@ -155,6 +155,7 @@ func _on_peer_connected(id: int) -> void:
 	_spawn_remote(id)
 	if multiplayer.is_server():
 		_on_bounties_changed()
+		_pvp.rpc_id(id, Combat.pvp_enabled)
 	joined.emit(id)
 	Notify.push(tr("Co-op"), tr("A partner rode into town."))
 
@@ -299,6 +300,23 @@ func _spawn_npc(npc_id: String, display: String, kind: String, max_health: int, 
 		cut.prompt = tr("Cut the miner loose")
 		cut.action = func(_i: Interactor) -> void: bounty_action("free_hostage", npc_id)
 		npc.add_child(cut)
+
+
+## Optional PvP (GDD: co-op first, PvP optional): the host decides for everyone.
+func set_pvp(on: bool) -> void:
+	if is_client():
+		return
+	Combat.pvp_enabled = on
+	if is_online():
+		_pvp.rpc(on)
+	Notify.push(tr("PvP"), tr("Players can now hurt each other. Watch your back.") if on else tr("Off: bullets pass your partners by."), Notify.INFO)
+
+
+@rpc("authority", "reliable")
+func _pvp(on: bool) -> void:
+	if Combat.pvp_enabled != on:
+		Combat.pvp_enabled = on
+		Notify.push(tr("PvP"), tr("The host turned PvP on. Watch your back.") if on else tr("The host turned PvP off."), Notify.INFO)
 
 
 ## Kitty's rumours (the saloon informant): what one rider buys, the posse hears.

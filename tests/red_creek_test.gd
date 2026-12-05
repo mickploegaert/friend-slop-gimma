@@ -701,7 +701,7 @@ func _ready() -> void:
 	check("a stranger has a secret offer", so != null and so.poster.secret and is_instance_valid(so.stranger))
 	if so:
 		var tso := Time.get_ticks_msec()
-		while not so._asked and Time.get_ticks_msec() - tso < 8000:
+		while not so._asked and Time.get_ticks_msec() - tso < 12000:
 			await frames(5)
 		var offer_dlg: Node = get_tree().get_first_node_in_group("choice_dialog")
 		check("he walks up and names his price", so._asked and offer_dlg.visible)

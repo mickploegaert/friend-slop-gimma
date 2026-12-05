@@ -150,6 +150,9 @@ func _host(main: Node, me: CharacterBody3D) -> void:
 	bj.do_action("stand")
 	await _wait_until(func() -> bool: return not bj.busy, 10.0)
 	bj.stand_up()
+	Coop.set_pvp(true)  # optional PvP: the host flips it for everyone
+	await get_tree().create_timer(0.5).timeout
+	Coop.set_pvp(false)
 	# Pings: the partner marks a spot; it shows on our compass and map too.
 	await _wait_until(func() -> bool: return Pings.pings.values().any(func(pg: Dictionary) -> bool: return (pg.position as Vector3).x == 33.0), 15.0)
 	check("the partner's ping shows up here", Pings.pings.values().any(func(pg: Dictionary) -> bool: return (pg.position as Vector3).x == 33.0))
@@ -269,6 +272,10 @@ func _client(main: Node, me: CharacterBody3D) -> void:
 	me.reset_physics_interpolation()
 	await _wait_until(func() -> bool: return bj.last_news != "", 30.0)
 	check("we hear how the host's blackjack round went", bj.last_news.contains("host") and bj.last_news.contains("wins"), bj.last_news)
+	await _wait_until(func() -> bool: return Combat.pvp_enabled, 6.0)
+	check("the host turned PvP on: it's on here too", Combat.pvp_enabled)
+	await _wait_until(func() -> bool: return not Combat.pvp_enabled, 6.0)
+	check("and off again", not Combat.pvp_enabled)
 	Pings.ping(Vector3(33, 0, 44))
 	await get_tree().create_timer(2.0).timeout
 

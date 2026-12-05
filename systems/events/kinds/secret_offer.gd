@@ -10,6 +10,7 @@ const PITCHES := ["Some names never make the sheriff's board. I sell 'em.", "Pss
 var stranger: Node3D
 var poster: BountyData
 var _asked := false
+var _walk := 0.0
 
 
 func can_start(_d: Node) -> bool:
@@ -28,6 +29,10 @@ func start() -> bool:
 	var behind: Vector3 = p.global_basis.z
 	behind.y = 0.0
 	stranger = spawn_npc("criminal", tr("Man in a grey duster"), p.global_position + behind.normalized() * 9.0, false)
+	var walkable: Vector3 = stranger.closest_walkable(stranger.global_position)  # not inside a wall or a porch
+	if walkable.distance_to(p.global_position) < 20.0:
+		stranger.global_position = walkable + Vector3(0, 0.1, 0)
+		stranger.reset_physics_interpolation()
 	stranger.lines = PackedStringArray([tr("Keep your voice down.")])
 	claim(stranger)
 	title = tr("A Secret Offer")
@@ -35,10 +40,16 @@ func start() -> bool:
 	return true
 
 
-func tick(_dt: float) -> void:
+func tick(dt: float) -> void:
 	if not is_instance_valid(stranger) or stranger.is_dead():
 		finish("ended", tr("The stranger's gone."))
 		return
+	_walk += dt
+	if not _asked and _walk > 6.0 and stranger.global_position.distance_to(player().global_position) > 2.6:
+		_walk = 0.0  # stuck behind something: he finds another way round (slips out of the crowd beside you)
+		var side: Vector3 = player().global_basis.x * 2.0
+		stranger.global_position = stranger.closest_walkable(player().global_position + side) + Vector3(0, 0.1, 0)
+		stranger.reset_physics_interpolation()
 	if not _asked and approach(stranger):
 		_asked = true
 		stranger.say(tr(pick(PITCHES)), Color(0.8, 0.8, 0.9), true)
