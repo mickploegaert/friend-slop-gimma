@@ -75,7 +75,7 @@ func claim(npc: Node3D) -> void:
 	npcs.append(npc)
 
 
-func release(npc: Node3D) -> void:
+func release(npc: Variant) -> void:
 	if not is_instance_valid(npc):
 		return
 	npc.remove_meta("event")

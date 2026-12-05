@@ -159,6 +159,9 @@ func _cleanup() -> void:
 	var tree := director.get_tree() if director else null
 	var leftovers: Array = bandits.duplicate()
 	leftovers.append(coach)
+	for n in leftovers + (coach.find_children("*", "CharacterBody3D", true, false) if is_instance_valid(coach) else []):
+		if is_instance_valid(n):
+			n.set_meta("leaving", true)  # gone in a moment: other events mustn't pick the driver
 	if tree:  # let the dust settle before the coach and the bodies go
 		tree.create_timer(20.0).timeout.connect(func() -> void:
 			for n in leftovers:

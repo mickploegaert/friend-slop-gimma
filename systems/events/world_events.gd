@@ -143,7 +143,7 @@ func pick_npc(roles: Array, min_d: float, max_d: float, near: Vector3 = Vector3.
 	var center := p.global_position if near == Vector3.INF else near
 	var found := []
 	for n in get_tree().get_nodes_in_group("npcs"):
-		if n in exclude or n.is_dead() or n.has_meta("event") or n.stay_home or n.shop or not n.visible:
+		if n in exclude or n.is_dead() or n.has_meta("event") or n.has_meta("leaving") or n.stay_home or n.shop or not n.visible:
 			continue
 		if n.state != "routine" or not n.profile.role in roles:
 			continue

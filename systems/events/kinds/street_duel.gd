@@ -39,7 +39,7 @@ func can_start(d: Node) -> bool:
 		return false
 	var pool: Array = d.get_tree().get_nodes_in_group("npcs").filter(func(n: Node3D) -> bool:
 		return not n.is_dead() and n.visible and n.state == "routine" and n.shop == null and not n.has_meta("event") \
-			and not n.has_meta("bounty") and not n.is_in_group("outlaws") and n.profile.role in [R.RESIDENT, R.TOURIST, R.CRIMINAL] \
+			and not n.has_meta("leaving") and not n.has_meta("bounty") and not n.is_in_group("outlaws") and n.profile.role in [R.RESIDENT, R.TOURIST, R.CRIMINAL] \
 			and n.global_position.distance_to(p.global_position) < 60.0)
 	pool.shuffle()
 	for first in pool:

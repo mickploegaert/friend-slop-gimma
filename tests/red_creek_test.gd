@@ -630,7 +630,7 @@ func _ready() -> void:
 		var paid: int = roundi(25 * sd.pays_b)
 		check("the duel is drawn and settled", sd.outcome in ["won", "lost"] and sd.winner != null, sd.outcome)
 		check("bet paid at the odds (or lost)", Economy.cash == (cash0 - 25 + paid if sd.outcome == "won" else cash0 - 25), "%s %d" % [sd.outcome, Economy.cash - cash0])
-		check("nobody dies in a street duel", not sd.a.is_dead() and not sd.b.is_dead())
+		check("nobody dies in a street duel", is_instance_valid(sd.a) and is_instance_valid(sd.b) and not sd.a.is_dead() and not sd.b.is_dead())
 	WorldEvents.reset()
 
 	# Target tempers (GDD §5): scared bolts, smart slips away, aggressive calls you out
